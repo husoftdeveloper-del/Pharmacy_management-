@@ -96,6 +96,25 @@ leaves the owner's computer. A build made without the file still installs and
 renews from the serial's own expiry, but then the issuer cannot be confirmed, so
 ship the file.
 
+### The countdown in Settings → License
+
+The License tab shows the days that are left, right under the key, so nobody has
+to work them out from a date. A customer with a 10-Day key sees:
+
+| Day | The card reads |
+| --- | --- |
+| the day it is installed | **10 days left** · *Your Serial key expires on 2026-11-28* |
+| the next day | **9 days left** — and so on, one less every day |
+| the last valid day | **1 day left** · *Your Serial key expires today* |
+| the day after | **Expired** — with the sentence and the Renew button on the sign-in screen |
+
+The last three days turn amber, like a low-stock row, so a licence that is about
+to end is noticed before it does. A licence for life shows **Lifetime**, and a
+licence that ends at a time (the 10 Minutes plan) counts in **minutes**, refreshed
+once a minute while the tab is open: a ten-minute key never says "1 day left".
+The number comes from the same `license.js` arithmetic the sign-in screen uses, so
+both can never disagree.
+
 Deleting `license.json` does not restart a licence: the first time the application reads a valid licence it copies the same last valid day into its own database (`settings.licence_days`), and that copy decides when the file is gone. Losing the database means losing every sale, so the date cannot be reset without paying the price.
 
 A damaged `license.json`, or a machine that never had one (a development run, a portable copy, an installation made before licences carried an expiry), is treated as no restriction, so an update never locks a paying pharmacy out. The check is repeated on every request, so closing and reopening the window does not help once the date has passed.

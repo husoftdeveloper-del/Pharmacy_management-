@@ -117,6 +117,15 @@ app.whenReady().then(async()=>{
   // The key this computer holds is shown, so "which key is used" is answerable
   // from inside the app. A smoke run has no setup licence, so it stays "—".
   assert.ok(await run("return document.querySelector('#license-key').textContent.length>0"),'the install-key row is filled');
+  // The countdown sits under the key: this smoke run holds a licence for life,
+  // so it says so instead of counting, but the block must be there and filled.
+  assert.ok(await run("return !!document.querySelector('#licence-countdown')"),'the licence countdown block exists');
+  assert.equal(await run("return document.querySelector('#licence-countdown').hidden"),false,'the countdown is visible');
+  assert.ok(await run("return document.querySelector('#licence-count').textContent.trim().length>0"),'the countdown has a number');
+  assert.ok(await run("return document.querySelector('#licence-count-hint').textContent.trim().length>0"),'the countdown has its sentence');
+  // The bar is a share of the licence still to run, so it is never empty while
+  // the licence is alive.
+  assert.ok(await run("return parseFloat(document.querySelector('#licence-count-bar').style.width||'0')>0"),'the countdown bar is filled');
   // Appearance tab: three theme cards and three language rows.
   await run("document.querySelector('[data-tab=appearance]').click();return true;");
   await pause(220);
