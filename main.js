@@ -295,6 +295,78 @@ function installerPharmacy(){
     return found.found?String(found.pharmacy||'').slice(0,120):'';
   }catch{ return ''; }
 }
+/* ---- Renewing the Serial key from the sign-in screen ---------------------
+   The rule lives in renew.js, which is tested on its own; this is the part that
+   touches the disk. A renewal writes the same license.json the Windows setup
+   writes, in the same two places and in the same shape, so nothing else in the
+   application can tell the difference, and it refreshes the copy of the last
+   valid day kept in the database (that copy is what stops a deleted file from
+   restarting a licence). No table of the pharmacy is touched: the sales, the
+   customers and the medicines stay exactly as they were. */
+const renew = requireLocal('./renew');
+
+// The owner's public key, copied from the License Generator ("Copy public key")
+// to build/license-public.pem before the build. It is safe to ship; the private
+// key never leaves the owner's computer. An empty string means the file is not
+// installed, and renew.js then renews from the serial's expiry alone.
+function licencePublicKey() {
+  try { return fs.readFileSync(path.join(__dirname, 'build', renew.PUBLIC_KEY_FILE), 'utf8'); } catch { return ''; }
+}
+
+// Writes the same license.json the setup writes, in the same two places, in the
+// same shape: {"version":1,"key":"7M2K4X","days":696,"pharmacy":"..."}.
+function writeLicenceFile(key, days, pharmacy) {
+  const record = JSON.stringify({ version: 1, key, days, pharmacy: String(pharmacy || '') });
+  const targets = [];
+  try { targets.push(path.join(path.dirname(process.execPath), licence.FILE_NAME)); } catch {}
+  try { targets.push(path.join(app.getPath('appData'), 'Pharmacy Management', licence.FILE_NAME)); } catch {}
+  const written = [];
+  for (const file of targets) {
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, record, { encoding: 'utf8' });
+      written.push(file);
+    } catch (error) {
+      console.warn(`[licence] could not write ${file}: ${error.message}`);
+    }
+  }
+  if (!written.length) throw new Error('licence-write-failed');
+  console.log(`[licence] wrote ${written.join(', ')}`);
+  return written;
+}
+
+// The renewLicence request: check the serial, write the licence, return what the
+// screen shows. The error code is translated by the sign-in screen.
+function renewLicence(payload) {
+  const found = licence.status({ files: licenceFiles() });
+  const result = renew.renewal({
+    serial: payload && payload.serial,
+    pharmacy: payload && payload.pharmacy,
+    publicKeyPem: licencePublicKey(),
+    current: found,
+    remembered: found.found ? null : rememberedLicence()
+  });
+  try {
+    writeLicenceFile(result.key, result.days, result.pharmacy);
+  } catch (error) {
+    throw new Error(error.message);
+  }
+  rememberLicence({ days: result.days, minutes: result.minutes });
+  console.log(`[licence] renewed: ${result.key}, ${result.expiresOn ? `until ${result.expiresOn}` : 'for life'}${result.signed ? ' (signed serial verified)' : ''}`);
+  // Read back what the application will now see, so the screen shows the truth.
+  const state = licence.status({ files: licenceFiles() });
+  return {
+    renewed: true,
+    key: result.key,
+    days: result.days,
+    expiresOn: state.expiresOn || result.expiresOn,
+    expiresAt: state.expiresAt || result.expiresAt,
+    product: result.product,
+    plan: result.plan,
+    pharmacy: result.pharmacy,
+    signed: result.signed
+  };
+}
 function assertLicence(){
   const found=licence.status({files:licenceFiles(),logger:message=>console.warn(message)});
   // A licence that checks out is written down once, so a later deletion of
@@ -318,6 +390,10 @@ async function dispatch(event, request) {
     const found=licence.status({files:licenceFiles()});
     return licence.resolve(found,found.found?null:rememberedLicence());
   }
+  // Public, like the sign-in screen it is used from: a pharmacy whose licence
+  // has run out cannot sign in, so it cannot ask for a licence while signed in.
+  // The request carries both keys and everything else about it is checked above.
+  if (c==='renewLicence') return renewLicence(p);
   if (c==='setup') { assertLicence();const result=service.setup(p);return {...result,token:createSession(event,result.user)}; }
   if (c==='login') {
     // A licence that has run out stops here, before the password is checked, so

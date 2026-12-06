@@ -204,11 +204,17 @@ test('the sign-in screen shows the expiry message and nothing else', () => {
   assert.match(app, /error\.code==='LICENSE_EXPIRED'/, 'the app reacts to the licence code');
   const preload = fs.readFileSync(path.join(root, 'preload.js'), 'utf8');
   assert.match(preload, /result\.code === 'LICENSE_EXPIRED'/, 'the session token is dropped');
-  // Nothing in the app can write the licence back or extend it.
-  for (const file of ['main.js', 'preload.js', 'license.js']) {
+  // The licence is written in exactly one place: the renewal the pharmacist
+  // starts with a serial the owner issued. Reading the app cannot extend it.
+  for (const file of ['preload.js', 'license.js', 'renew.js']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
     assert.doesNotMatch(text, /writeFileSync\([^)]*licen[cs]e\.json/i, `${file} must not write a licence`);
   }
+  const mainText = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+  // The other writeFileSync in main.js saves a printed label, not a licence.
+  const licenceWrites = [...mainText.matchAll(/writeFileSync\(([^;]*)/g)].filter(m => /licence\.FILE_NAME|record/.test(m[1]));
+  assert.equal(licenceWrites.length, 1, 'main.js writes the licence in one place');
+  assert.match(mainText, /fs\.writeFileSync\(file, record, \{ encoding: 'utf8' \}\)/);
   // The sentence the owner asked for, word for word.
   assert.equal(licence.EXPIRED_MESSAGE, 'Your Serial key has expired, please Renew Serial key on the Owner.');
   // assertUsable() refuses with the licence code, so main.js can pass it on.
@@ -397,7 +403,10 @@ test('the useful sentence stays first, the detail comes second', () => {
   assert.ok(app.includes(licence.EXPIRED_MESSAGE), 'the sentence the owner asked for comes first');
   assert.match(app, /t\('licenceEndedAt'\)/, 'the moment it ended is shown under it');
   assert.match(app, /t\('licenceKeyUsed'\)/, 'with the key this computer used');
-  assert.match(app, /line\.className='licence-ended'/);
+  // The detail is a quiet line under the sentence, and it stays empty until the
+  // moment is known.
+  assert.match(app, /class="licence-ended" hidden/);
+  assert.match(app, /line\.hidden=false/);
   // Settings -> License shows the key from the licence file, read-only.
   const settings = fs.readFileSync(path.join(root, 'src', 'pages', 'settings.js'), 'utf8');
   assert.match(settings, /id="license-key"/);

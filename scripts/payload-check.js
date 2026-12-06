@@ -97,7 +97,7 @@ function main() {
   console.log(`payload: ${target}`);
   console.log(`entries: ${payload.size}`);
 
-  const required = new Set(['/main.js', '/preload.js', '/license.js', '/package.json']);
+  const required = new Set(['/main.js', '/preload.js', '/license.js', '/renew.js', '/package.json']);
   for (const file of sources()) {
     required.add(`/${file}`);
     for (const dependency of localRequires(file)) required.add(`/${dependency}`);
@@ -105,6 +105,12 @@ function main() {
   // The renderer is loaded through the pharmacy:// protocol, not by require, so
   // the entry page is listed by hand: it is the file the window opens first.
   required.add('/src/pages/index.html');
+  // The owner's public key (copied from the License Generator) is what makes a
+  // renewed Serial key unforgeable. It is optional: without it renewal still
+  // works from the serial's own expiry. When the owner has installed it, it must
+  // travel inside the payload, or the installed app would stop checking
+  // signatures while the source tree did.
+  if (fs.existsSync(path.join(root, 'build', 'license-public.pem'))) required.add('/build/license-public.pem');
 
   const missing = [...required].filter(file => !payload.has(file)).sort();
   for (const file of missing) console.log(`FAIL  ${file} is loaded at runtime but is not in the payload`);
