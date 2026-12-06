@@ -5,6 +5,7 @@ import {renderUsers} from '../components/user-admin.js';
 import {APP_LABEL,APP_BUILD,APP_VERSION} from '../scripts/version.js';
 import {alertEnabled,desktopPermission,requestDesktopPermission,playSaleSound,notifyDesktop} from '../scripts/alerts.js';
 import {amountInWords} from '../scripts/words.js';
+import {countdown,countdownText} from '../scripts/licence-countdown.js';
 
 /* Settings: eight tabs in one page — Profile, Pharmacy, Receipt, Notifications,
    Appearance, Users, Data and License. Each tab owns its card and its own save
@@ -350,6 +351,10 @@ export async function render(root,params={}){
     </section></div>`;
   };
 
+  // One interval for the open License tab: repainting the tab replaces it.
+  let clock=null;
+  const clearClock=()=>{ if(clock){clearInterval(clock);clock=null;} };
+
   const paintLicense=()=>`<section class="card settings-card settings-license">
       <header class="settings-card-head">${icon('lock',18)}<div><h2>${e(t('license'))}</h2><p>${e(t('licenseHint'))}</p></div></header>
       <div class="license-grid">
@@ -361,6 +366,13 @@ export async function render(root,params={}){
         <div><span>${e(t('licenseValidUntil'))}</span><strong id="license-until" class="mono">—</strong></div>
         <div><span>${e(t('licenceKeyUsed'))}</span><strong id="license-key" class="mono">—</strong></div>
         <div><span>${e(t('signInAs'))}</span><strong>${e(state.user.name)}</strong></div>
+      </div>
+      <!-- How long the key has left, in days, so the owner never has to work it
+           out from the date: 10 days left, then 9, then 1, then expired. -->
+      <div class="licence-countdown" id="licence-countdown" hidden>
+        <div class="licence-countdown-number"><strong id="licence-count">—</strong><small id="licence-count-label"></small></div>
+        <p id="licence-count-hint" class="licence-countdown-hint"></p>
+        <div class="licence-countdown-bar"><i id="licence-count-bar"></i></div>
       </div>
       <p class="settings-note">${e(t('licenseNote'))}</p>
       <p class="app-build-info">${e(APP_LABEL)}</p>
@@ -573,6 +585,7 @@ export async function render(root,params={}){
   };
 
   const paint=async()=>{
+    clearClock();
     if(tab==='receipt')await refreshPreferences();
     if(tab==='data')await loadBackupInfo();
     root.querySelectorAll('[data-tab]').forEach(node=>{const active=node.dataset.tab===tab;node.classList.toggle('active',active);node.setAttribute('aria-selected',String(active));});
@@ -587,20 +600,50 @@ export async function render(root,params={}){
     }else if(tab==='license'){
       body.innerHTML=paintLicense();
       // The setup writes the key; the app only reads it back to show the date.
-      api('licence').then(info=>{
+      const paintCountdown=info=>{
+        const box=body.querySelector('#licence-countdown');
+        if(!box) return;
+        const state=countdown(info,new Date());
+        const text=countdownText(state,t);
+        if(state.state==='none'){ box.hidden=true; return; }
+        box.hidden=false;
+        box.dataset.state=state.state;
+        // Amber once the last three days are running: the same warning colour a
+        // low-stock row uses.
+        box.classList.toggle('is-soon',state.state==='running'&&(state.days!==undefined?state.days<=3:state.minutes<=30));
+        body.querySelector('#licence-count').textContent=text.value;
+        body.querySelector('#licence-count-label').textContent=text.label||'';
+        body.querySelector('#licence-count-hint').textContent=text.hint||'';
+        // The bar is the share of the licence still to run: a 10-Day key starts
+        // full and empties day by day, so the same number is also a picture.
+        const bar=body.querySelector('#licence-count-bar');
+        if(bar){
+          const share=state.state==='lifetime'?1:(state.state==='expired'?0:(state.days!==undefined?Math.min(1,state.days/(state.total||state.days||1)):Math.min(1,state.minutes/1440)));
+          bar.style.width=`${Math.round(share*100)}%`;
+        }
+        return state;
+      };
+      const readLicence=()=>api('licence').then(info=>{
         const until=body.querySelector('#license-until'), status=body.querySelector('#license-status'), keyRow=body.querySelector('#license-key');
         if(!until||!status||!info||!info.found) return;
         // The key this computer holds, so support can match it to the licence
         // record without opening any file.
         if(keyRow) keyRow.textContent=info.key||'—';
-        if(!info.days){ status.textContent=t('licenseLifetime'); until.textContent='—'; return; }
+        if(!info.days){ status.textContent=t('licenseLifetime'); until.textContent='—'; paintCountdown(info); return; }
         // A licence measured in minutes (the 10 Minutes plan) ends at a time,
         // so the card shows the clock too instead of only the date.
         const withTime=info.minutes!==null&&info.minutes!==undefined&&info.expiresAt;
         until.textContent=withTime?info.expiresAt.replace('T',' ').replace(/\.000Z$/,' UTC').replace(/Z$/,' UTC'):(info.expiresOn||'—');
-        if(info.expired){ status.textContent=t('expired'); return; }
+        if(info.expired){ status.textContent=t('expired'); paintCountdown(info); return; }
         status.textContent=withTime?`${info.minutesLeft} ${t('minutesLeft')}`:`${info.daysLeft} ${t('daysLeft')}`;
+        paintCountdown(info);
       }).catch(()=>{});
+      readLicence();
+      // A licence that ends at a time counts down while the tab is open; a
+      // whole-day one changes at midnight, so checking once a minute is enough
+      // for both and costs nothing.
+      clearClock();
+      clock=setInterval(()=>{ if(!document.body.contains(body)){clearClock();return;} readLicence(); },60000);
     }else if(tab==='profile'){
       body.innerHTML=paintProfile();
     }else if(tab==='pharmacy'){
@@ -617,4 +660,6 @@ export async function render(root,params={}){
 
   root.querySelectorAll('[data-tab]').forEach(node=>node.onclick=()=>{tab=node.dataset.tab;run(paint);});
   await run(paint);
+  // Navigate away and the minute clock goes with the page.
+  return ()=>clearClock();
 }
