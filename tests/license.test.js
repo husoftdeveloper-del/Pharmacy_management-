@@ -411,7 +411,7 @@ test('the useful sentence stays first, the detail comes second', () => {
   const settings = fs.readFileSync(path.join(root, 'src', 'pages', 'settings.js'), 'utf8');
   assert.match(settings, /id="license-key"/);
   assert.match(settings, /keyRow\.textContent=info\.key/);
-  for (const key of ['licenceEndedAt', 'licenseKeyUsed']) {
+  for (const key of ['licenceEndedAt', 'licenceKeyUsed']) {
     const i18n = fs.readFileSync(path.join(root, 'src', 'scripts', 'i18n.js'), 'utf8');
     assert.equal((i18n.match(new RegExp(`${key}:'`, 'g')) || []).length, 3, `${key} in all three languages`);
   }

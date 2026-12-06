@@ -250,8 +250,21 @@ test('the sign-in screen offers the button, the form, the message and the dashbo
   assert.match(app, /async function continueToDashboard\(\)\{[^}]*await boot\(\);/, 'the program starts again with the same database');
   const i18n = fs.readFileSync(path.join(root, 'src', 'scripts', 'i18n.js'), 'utf8');
   assert.match(i18n, /renewSuccessTitle:'Congratulation For the new Serial key'/, 'word for word, in English');
-  for (const key of ['renewSerialKey', 'pharmacyNameLabel', 'serialKeyLabel', 'renewSuccessTitle', 'renewedSignIn']) {
+  for (const key of ['renewSerialKey', 'pharmacyNameLabel', 'serialKeyLabel', 'renewSuccessTitle', 'renewedSignIn', 'licenceKeyUsed', 'licenceEndedAt', 'renewOpening', 'renewSerialNotLonger']) {
     assert.equal((i18n.match(new RegExp(`${key}:'`, 'g')) || []).length, 3, `${key} in all three languages`);
+  }
+  // Every sentence the renewal asks for exists: a missing key would show its own
+  // name to the pharmacist instead of the sentence.
+  global.document = { documentElement: { dataset: {}, lang: '', dir: '' } };
+  const source = i18n.replace(/^export /gm, '') + '\nmodule.exports={t,setLanguage};\n';
+  const scratch = path.join(temporaryDir(), 'i18n.cjs');
+  fs.writeFileSync(scratch, source);
+  const dictionary = require(scratch);
+  for (const language of ['en', 'ps', 'fa-AF']) {
+    dictionary.setLanguage(language);
+    for (const key of ['renewSerialKey', 'renewSerialTitle', 'renewSerialIntro', 'pharmacyNameLabel', 'serialKeyLabel', 'serialKeyHint', 'renewSerialSubmit', 'renewBack', 'keyboardEnter', 'renewSuccessTitle', 'renewSuccessBody', 'renewSuccessUntil', 'renewSuccessForLife', 'renewOpening', 'renewedSignIn', 'renewPharmacyRequired', 'renewSerialRequired', 'renewSerialIncomplete', 'renewSerialInvalid', 'renewSerialOtherKeyPair', 'renewSerialSignature', 'renewSerialAlreadyEnded', 'renewSerialNotLonger', 'renewWriteFailed', 'licenceEndedAt', 'licenceKeyUsed']) {
+      assert.notEqual(dictionary.t(key), key, `${key} is translated in ${language}`);
+    }
   }
   // The licence is checked when the sign-in screen opens, not only on sign-in.
   assert.match(app, /licenceNotice=setup\?null:renewPanel\(\);/, 'the screen checks the licence as it opens');

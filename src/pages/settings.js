@@ -359,7 +359,7 @@ export async function render(root,params={}){
         <div><span>${e(t('registeredTo'))}</span><strong>${e(state.preferences.pharmacy_name||'')}</strong></div>
         <div><span>${e(t('licenseStatus'))}</span><strong id="license-status">${e(t('singleInstallation'))}</strong></div>
         <div><span>${e(t('licenseValidUntil'))}</span><strong id="license-until" class="mono">—</strong></div>
-        <div><span>${e(t('licenseKeyUsed'))}</span><strong id="license-key" class="mono">—</strong></div>
+        <div><span>${e(t('licenceKeyUsed'))}</span><strong id="license-key" class="mono">—</strong></div>
         <div><span>${e(t('signInAs'))}</span><strong>${e(state.user.name)}</strong></div>
       </div>
       <p class="settings-note">${e(t('licenseNote'))}</p>
