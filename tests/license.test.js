@@ -186,7 +186,7 @@ test('the first-run screen opens with the name typed into the setup', () => {
   assert.match(main, /function installerPharmacy\(\)/);
   assert.match(main, /licence\.status\(\{files:licenceFiles\(\)\}\)/);
   const app = fs.readFileSync(path.join(root, 'src', 'scripts', 'app.js'), 'utf8');
-  assert.match(app, /async function authScreen\(setup=false,suggestedPharmacy=''\)/);
+  assert.match(app, /async function authScreen\(setup=false,suggestedPharmacy='',licenceMessage=''\)/);
   assert.match(app, /await authScreen\(true,info\.installerPharmacy\|\|''\)/);
   // The value is only a suggestion: the field stays editable, and the name the
   // owner confirms is the one the database keeps.

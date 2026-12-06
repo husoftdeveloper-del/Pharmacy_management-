@@ -256,7 +256,7 @@ test('the sign-in screen offers the button, the form, the message and the dashbo
   // The licence is checked when the sign-in screen opens, not only on sign-in.
   assert.match(app, /licenceNotice=setup\?null:renewPanel\(\);/, 'the screen checks the licence as it opens');
   assert.match(app, /if\(info&&info\.expired\)showLicenceEnded/, 'an expired licence shows the notice');
-  assert.match(app, /if\(licenceNotice\)licenceStatus\(\);/, 'the check runs after the screen is drawn');
+  assert.match(app, /if\(licenceNotice\)licenceStatus\(licenceMessage\);/, 'the check runs after the screen is drawn');
 });
 
 test('the main process renews without touching the pharmacy data', () => {
