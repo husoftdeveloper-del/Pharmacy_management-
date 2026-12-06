@@ -115,6 +115,58 @@ function parseKey(key) {
   return { days, minutes };
 }
 
+/* The short install key a serial produces, for a given expiry.
+   This is the same function the owner's generator prints with Copy Install Key
+   and the same one build/installer.nsh runs, so a serial and the key that comes
+   with it can be checked here without a crypto library:
+       two data characters (a slice of sha256("install:" + serial)),
+       three characters of the last valid day, one check character.
+   A licence shorter than a day keeps its minute, so it still needs the older
+   twelve-character shape. */
+function dataSlice(serial, length) {
+  let bits = 0;
+  let value = 0;
+  let output = '';
+  for (const byte of require('node:crypto').createHash('sha256').update(`install:${String(serial || '')}`, 'utf8').digest()) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5 && output.length < length) {
+      output += ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+    if (output.length >= length) break;
+  }
+  return output;
+}
+function encodeDays(days) {
+  const value = Math.max(0, Math.min(32767, Math.round(Number(days) || 0)));
+  return ALPHABET[Math.floor(value / 1024) % 32] + ALPHABET[Math.floor(value / 32) % 32] + ALPHABET[value % 32];
+}
+// dayNumber() of an expiry (YYYY-MM-DD, or a moment for a minute plan).
+function dayNumberFrom(expiresOn) {
+  const text = String(expiresOn || '').trim().slice(0, 10);
+  if (!text) return 0;
+  const parsed = Date.parse(`${text}T00:00:00Z`);
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.max(0, Math.round((parsed - EPOCH) / DAY_MS));
+}
+function minuteOfDay(expiresOn) {
+  const text = String(expiresOn || '').trim();
+  if (!text.includes('T')) return null;
+  const parsed = Date.parse(text);
+  if (!Number.isFinite(parsed)) return null;
+  return Math.floor((((parsed % DAY_MS) + DAY_MS) % DAY_MS) / 60000) % MINUTES_PER_DAY;
+}
+function installKeyFor(serial, expiresOn) {
+  const minutes = minuteOfDay(expiresOn);
+  if (minutes === null) {
+    const body = dataSlice(serial, SHORT_DATA_LENGTH) + encodeDays(dayNumberFrom(expiresOn));
+    return body + ALPHABET[fold(body) % 32];
+  }
+  const body = dataSlice(serial, DATA_LENGTH) + encodeDays(dayNumberFrom(expiresOn)) + encodeDays(minutes);
+  return body + ALPHABET[fold(body) % 32];
+}
+
 // Days since 2025-01-01, or null when the key does not check out. The two older
 // key shapes carry no expiry and are read as lifetime (0), exactly as the setup
 // treats them.
@@ -272,6 +324,6 @@ module.exports = {
   MINUTE_LENGTH, MINUTE_KEY_LENGTH, MINUTES_PER_DAY,
   SHORT_DATA_LENGTH, SHORT_KEY_LENGTH, LEGACY_KEY_LENGTH, LEGACY_DATA_LENGTH,
   EPOCH, DAY_MS, FILE_NAME, EXPIRED_MESSAGE,
-  normaliseKey, pharmacyName, fold, parseKey, daysFromKey, endsAt, lastsLonger, expiresOn, todayUtc,
+  normaliseKey, pharmacyName, fold, installKeyFor, dayNumberFrom, minuteOfDay, parseKey, daysFromKey, endsAt, lastsLonger, expiresOn, todayUtc,
   candidateFiles, status, fromDays, resolve, assertUsable
 };

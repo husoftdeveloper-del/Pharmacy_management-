@@ -14,7 +14,7 @@ const app=document.querySelector('#app');
 let currentPageCleanup=null,navigateTimer=null;
 function brand(){return `<div class="brand"><div class="brand-mark">${icon('plus',28)}</div><div class="brand-name">Pharmaca<small>MANAGEMENT SYSTEM</small></div></div>`;}
 function languageButtons(){return `<div class="auth-language">${[['en','English'],['ps','پښتو'],['fa-AF','دری']].map(([value,label])=>`<button data-lang="${value}" class="${getLanguage()===value?'active':''}">${label}</button>`).join('')}</div>`;}
-async function authScreen(setup=false,suggestedPharmacy=''){
+async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
   state.user=null;state.permissions=[];
   app.innerHTML=`<main class="auth-screen"><section class="auth-art">${brand()}<div class="auth-art-copy"><div class="eyebrow" data-i18n="${setup?'firstRun':'secure'}"></div><h1 data-i18n="${setup?'setupTitle':'loginTitle'}"></h1><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><div class="auth-illustration"><div class="auth-cross">${icon('plus',65)}</div></div></div><div class="auth-art-bottom"><span>${icon('shield',16)}<span data-i18n="offline"></span></span><span>${icon('lock',16)}<span data-i18n="localData"></span></span></div></section><section class="auth-panel"><div class="auth-form-wrap"><div class="eyebrow" data-i18n="${setup?'firstRun':'welcome'}"></div><h2 data-i18n="${setup?'setup':'loginTitle'}"></h2><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><form id="auth-form"><div class="form-grid">${setup?`<label class="field"><span data-i18n="pharmacyName"></span><input name="pharmacyName" required maxlength="120"></label><label class="field"><span data-i18n="name"></span><input name="name" required maxlength="100" autocomplete="name"></label>`:''}<label class="field"><span data-i18n="username"></span><input name="username" required minlength="3" maxlength="40" autocomplete="username" pattern="[A-Za-z0-9._\\-]+"></label><label class="field"><span data-i18n="password"></span><input name="password" type="password" required minlength="${setup?10:1}" maxlength="128" autocomplete="${setup?'new-password':'current-password'}">${setup?'<small>At least 10 characters. There is no default password.</small>':''}</label></div><div class="form-error" role="alert"></div><div class="form-footer"><button class="btn btn-primary" type="submit"><span data-i18n="${setup?'setup':'login'}"></span>${icon('arrow',18)}</button></div></form>${languageButtons()}<div class="auth-privacy">${icon('shield')}<span data-i18n="privacy"></span><small class="app-build">${APP_BUILD}</small></div></div></section></main>`;
   translatePage(app);
@@ -22,10 +22,24 @@ async function authScreen(setup=false,suggestedPharmacy=''){
   // first-run screen only needs the administrator account. It stays editable.
   const nameField=app.querySelector('[name=pharmacyName]');
   if(nameField&&suggestedPharmacy)nameField.value=suggestedPharmacy;
-  app.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{setLanguage(b.dataset.lang);authScreen(setup,suggestedPharmacy);});
-  app.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const form=ev.currentTarget,button=form.querySelector('button');button.disabled=true;try{const data=Object.fromEntries(new FormData(form));const result=await api(setup?'setup':'login',data);await startSession(result);}catch(error){form.querySelector('.form-error').textContent=error.message;button.disabled=false;}};
+  app.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{setLanguage(b.dataset.lang);authScreen(setup,suggestedPharmacy,licenceMessage);});
+  // A renewal that lands on the sign-in screen says so, so the returned form
+  // never looks like the renewal failed.
+  if(justRenewed){
+   justRenewed=false;
+   const note=document.createElement('small');
+   note.className='licence-renewed';
+   note.textContent=t('renewedSignIn');
+   app.querySelector('#auth-form .form-footer')?.before(note);
+  }
+  // A licence that has run out is visible the moment the screen opens, not only
+  // after a sign-in attempt, so the Renew button is always reachable.
+  licenceNotice=setup?null:renewPanel();
+  if(licenceNotice)licenceStatus(licenceMessage);
+  app.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const form=ev.currentTarget,button=form.querySelector('button');button.disabled=true;try{const data=Object.fromEntries(new FormData(form));const result=await api(setup?'setup':'login',data);await startSession(result);}catch(error){if(error.code==='LICENSE_EXPIRED'&&!setup){licenceEnded(error.message);return;}form.querySelector('.form-error').textContent=error.message;button.disabled=false;}};
 }
 async function startSession(result){
+  justRenewed=false;licenceNotice=null;
   state.user=result.user;state.permissions=result.permissions||[];
   // Preferences and reference data are shell-level: open the app even when the
   // signed-in account has lost a module permission, instead of blocking login.
@@ -76,25 +90,160 @@ export async function navigate(page,params={}){
 }
 window.addEventListener('session-expired',()=>authScreen(false));
 document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key==='k'){ev.preventDefault();app.querySelector('#global-search')?.focus();}if(ev.key==='F2'&&state.user)navigate('pos');});
-/* The setup's key has run out: back to the sign-in screen, where nothing can be
-   typed until the owner issues a new key. The moment it ended is shown under
-   the sentence, so "expired" is never mistaken for a broken program: a 10
-   Minutes key really does end ten minutes after it was issued. */
-async function licenceEnded(message){
-  await authScreen(false);
-  const slot=app.querySelector('#auth-form .form-error');
-  if(!slot)return;
-  slot.textContent=message||'Your Serial key has expired, please Renew Serial key on the Owner.';
+/* The setup's key has run out: the sign-in screen says so and carries the Renew
+   Serial key button. Nothing else changes, so the sentence is never mistaken for
+   a broken program: a 10 Minutes key really does end ten minutes after it was
+   issued.
+
+   With the button the pharmacist types the pharmacy name and the new Serial key
+   the owner sent (two fields, Enter), sees "Congratulation For the new Serial
+   key", and the dashboard opens with the data that is already on this computer.
+   Nothing is installed again, and no password is lost or changed. */
+const RENEW_ERRORS={
+ 'pharmacy-required':'renewPharmacyRequired','serial-required':'renewSerialRequired',
+ 'serial-key-incomplete':'renewSerialIncomplete','serial-key-invalid':'renewSerialInvalid',
+ 'serial-other-key-pair':'renewSerialOtherKeyPair','serial-signature-invalid':'renewSerialSignature',
+ 'serial-already-ended':'renewSerialAlreadyEnded','serial-not-longer':'renewSerialNotLonger',
+ 'licence-write-failed':'renewWriteFailed'
+};
+function renewMessage(error){
+ const key=RENEW_ERRORS[error&&error.code];
+ return key?t(key):((error&&error.message)||t('renewSerialInvalid'));
+}
+let licenceNotice=null;      // the notice on the current sign-in screen
+let justRenewed=false;       // shown once on the screen after a renewal
+// The notice, once per screen. Returns the element the caller fills in.
+function renewPanel(){
+ const form=app.querySelector('#auth-form');
+ if(!form)return null;
+ const notice=document.createElement('div');
+ notice.className='licence-notice';
+ notice.hidden=true;
+ notice.setAttribute('role','status');
+ notice.innerHTML=`<p class="licence-message"></p><small class="licence-ended" hidden></small><div class="licence-renew"><button class="btn btn-primary" type="button" id="renew-open">${icon('key',17)}<span>${e(t('renewSerialKey'))}</span></button><small>${e(t('keyboardEnter'))}</small></div>`;
+ form.after(notice);
+ notice.querySelector('#renew-open').onclick=()=>openRenewForm();
+ // Enter on the sign-in screen opens the form too: once the licence has ended
+ // the button is the only way forward, so one key press is enough. This is a
+ // keydown, not a submit: the sign-in fields are required, so the browser would
+ // not let an empty form submit at all.
+ form.addEventListener('keydown',ev=>{
+  if(ev.key!=='Enter'||notice.hidden)return;
+  ev.preventDefault();
+  openRenewForm();
+ });
+ return notice;
+}
+function showLicenceEnded(message,info){
+ if(!licenceNotice)return;
+ licenceNotice.hidden=false;
+ if(message)licenceNotice.dataset.message=message;
+ // The sentence is the owner's, word for word, until main.js sends its own.
+ licenceNotice.querySelector('.licence-message').textContent=message||'Your Serial key has expired, please Renew Serial key on the Owner.';
+ const line=licenceNotice.querySelector('.licence-ended');
+ if(info&&info.found&&info.expiresAt){
+  const when=info.expiresAt.replace('T',' ').replace(/\.000Z$/,'').replace(/Z$/,'');
+  line.textContent=`${t('licenceEndedAt')} ${when} UTC${info.key?` · ${t('licenceKeyUsed')} ${info.key}`:''}`;
+  line.hidden=false;
+ }else{
+  line.textContent='';
+  line.hidden=true;
+ }
+}
+// Is the licence on this computer spent? If so the notice appears by itself.
+async function licenceStatus(message){
+ try{
+  const info=await api('licence');
+  if(!licenceNotice)return info;
+  if(info&&info.found)licenceNotice.dataset.pharmacy=String(info.pharmacy||'');
+  if(info&&info.expired)showLicenceEnded(message||'',info);
+  else if(message)showLicenceEnded(message,info);
+  return info;
+ }catch{ return null; }
+}
+function openRenewForm(){
+ const root=document.querySelector('#modal-root');
+ const known=(licenceNotice&&licenceNotice.dataset.pharmacy)||'';
+ root.innerHTML=`<div class="modal-backdrop"><section class="modal licence-modal" role="dialog" aria-modal="true" aria-labelledby="renew-title"><header class="modal-header"><h2 id="renew-title">${e(t('renewSerialTitle'))}</h2><button class="icon-btn" type="button" data-close aria-label="${e(t('close'))}">${icon('close')}</button></header><div class="modal-body"><p class="renew-intro">${e(t('renewSerialIntro'))}</p><form id="renew-form" class="renew-form" novalidate><label class="field"><span>${e(t('pharmacyNameLabel'))}</span><input name="pharmacy" required maxlength="120" autocomplete="organization" value="${e(known)}"></label><label class="field"><span>${e(t('serialKeyLabel'))}</span><textarea name="serial" rows="3" required spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="TIT1…"></textarea><small>${e(t('serialKeyHint'))}</small></label><div class="form-error" role="alert"></div><div class="form-footer"><button class="btn btn-secondary" type="button" data-close>${e(t('renewBack'))}</button><button class="btn btn-primary" type="submit">${icon('key',17)}<span>${e(t('renewSerialSubmit'))}</span></button></div></form></div></section></div>`;
+ const form=root.querySelector('#renew-form');
+ const errorSlot=form.querySelector('.form-error');
+ const submit=form.querySelector('[type=submit]');
+ const close=()=>{
+  root.innerHTML='';
+  document.removeEventListener('keydown',onKey);
+  app.querySelector('#renew-open')?.focus();
+ };
+ const send=async()=>{
+  if(submit.disabled)return;
+  submit.disabled=true;
+  errorSlot.textContent='';
   try{
-    const info=await api('licence');
-    if(!info||!info.found||!info.expiresAt)return;
-    const when=info.expiresAt.replace('T',' ').replace(/\.000Z$/,'').replace(/Z$/,'');
-    const line=document.createElement('small');
-    line.className='licence-ended';
-    // The key that expired, so the owner can match it to the licence record.
-    line.textContent=`${t('licenceEndedAt')} ${when} UTC${info.key?` · ${t('licenceKeyUsed')} ${info.key}`:''}`;
-    slot.after(line);
-  }catch{}
+   const values=Object.fromEntries(new FormData(form));
+   const pharmacy=String(values.pharmacy||'').trim();
+   const serial=String(values.serial||'').trim();
+   if(!pharmacy)throw Object.assign(new Error(t('renewPharmacyRequired')),{code:'pharmacy-required'});
+   if(!serial)throw Object.assign(new Error(t('renewSerialRequired')),{code:'serial-required'});
+   const result=await api('renewLicence',{pharmacy,serial});
+   await congratulation(result||{});
+  }catch(error){
+   errorSlot.textContent=renewMessage(error);
+   submit.disabled=false;
+  }
+ };
+ form.onsubmit=ev=>{ev.preventDefault();send();};
+ // Enter sends from either field. In the serial box it must not insert a line:
+ // a serial pasted over several lines is still one key.
+ form.addEventListener('keydown',ev=>{
+  if(ev.key!=='Enter'||ev.shiftKey)return;
+  ev.preventDefault();
+  send();
+ });
+ root.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);
+ root.querySelector('.modal-backdrop').onclick=ev=>{if(ev.target.classList.contains('modal-backdrop'))close();};
+ const onKey=ev=>{if(ev.key==='Escape')close();};
+ document.addEventListener('keydown',onKey);
+ // The name is already known from the licence file, so the cursor starts in the
+ // serial key: it is the only thing left to type.
+ setTimeout(()=>{((known?form.querySelector('textarea[name=serial]'):form.querySelector('input[name=pharmacy]')))?.focus();},30);
+ return {root,close};
+}
+/* The new key is saved: say so in the words the owner asked for, then open the
+   program exactly as a normal start would, with the database that is already
+   here. Enter continues; so does the button, and so does waiting. */
+async function congratulation(result){
+ const root=document.querySelector('#modal-root');
+ const until=result.expiresOn?`${t('renewSuccessUntil')} ${result.expiresOn}`:t('renewSuccessForLife');
+ root.innerHTML=`<div class="modal-backdrop"><section class="modal licence-modal" role="dialog" aria-modal="true" aria-labelledby="renew-done"><header class="modal-header"><h2 id="renew-done">${e(t('renewSerialKey'))}</h2></header><div class="modal-body"><div class="renew-success">${icon('check',30)}<h3>${e(t('renewSuccessTitle'))}</h3><p>${e(t('renewSuccessBody'))}</p><small>${e(until)}${result.key?` · ${e(result.key)}`:''}</small></div><div class="form-footer"><button class="btn btn-primary" type="button" id="renew-continue">${icon('arrow',18)}<span>${e(t('renewOpening'))}</span></button></div></div></section></div>`;
+ let opened=false;
+ const open=()=>{
+  if(opened)return;
+  opened=true;
+  clearTimeout(timer);
+  document.removeEventListener('keydown',onKey);
+  continueToDashboard();
+ };
+ const onKey=ev=>{if(ev.key==='Enter'||ev.key==='Escape'){ev.preventDefault();open();}};
+ const timer=setTimeout(open,2500);
+ root.querySelector('#renew-continue').onclick=open;
+ document.addEventListener('keydown',onKey);
+ root.querySelector('#renew-continue').focus();
+}
+/* The licence is renewed: start the program the ordinary way. If the session
+   survived (the licence ended under a signed-in user but the calls are checked
+   per request) the dashboard opens directly; if the old session was dropped the
+   sign-in screen returns with a note saying the key is renewed, and signing in
+   opens the same dashboard with the data that was always here. */
+async function continueToDashboard(){
+ document.querySelector('#modal-root').innerHTML='';
+ justRenewed=true;
+ await boot();
+}
+/* Called when a page's request was refused with LICENSE_EXPIRED: the sign-in
+   screen again, with the owner's sentence, the moment the old key ended, and the
+   Renew Serial key button. The session is kept, so nothing else has to be typed
+   once the key is renewed. */
+async function licenceEnded(message){
+ await authScreen(false,'',message||'');
 }
 async function boot(){try{const info=await api('bootstrap');if(!info.initialized){await authScreen(true,info.installerPharmacy||'');return;}try{const session=await api('session');await startSession(session);}catch(error){if(error.code==='LICENSE_EXPIRED'){await licenceEnded(error.message);return;}await authScreen(false);}}catch(error){app.innerHTML=`<main class="auth-panel"><div class="auth-form-wrap"><h2>Pharmacy Management</h2><p>${e(error.message)}</p><p>Install dependencies with npm install, then launch with npm start.</p></div></main>`;}}
 boot();

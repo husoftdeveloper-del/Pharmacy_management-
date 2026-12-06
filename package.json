@@ -32,11 +32,13 @@
     "files": [
       "main.js",
       "license.js",
+      "renew.js",
       "preload.js",
       "database/**/*",
       "src/**/*",
       "!src/pages/*.exe",
       "build/icon.png",
+      "build/license-public.pem",
       "package.json"
     ],
     "asar": true,

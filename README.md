@@ -46,18 +46,55 @@ The key is typed once, at install time. The setup then writes a small licence fi
 ```
 
 The key itself is the truth: the application reads the day (and, for a 10 Minute
-licence, the minute) out of it. `pharmacy` is the name the customer typed into
+licence, the minute) out of it. A new Serial key can also be added later from the
+sign-in screen, without a new setup — see *Renewing without reinstalling* below. `pharmacy` is the name the customer typed into
 the setup; the first-run screen offers it so nobody types the same name twice.
 It is only a suggestion — the name is stored in the database when the owner
 finishes the setup, and Settings → Pharmacy can change it at any time.
 
-`days` is the last valid day counted from 2025-01-01 in UTC (the last three characters of the key carry the same number, so a hand-edited `days` cannot extend anything). The application reads that file and nothing else; it never shows a key prompt.
+`days` is the last valid day counted from 2025-01-01 in UTC (the last three characters of the key carry the same number, so a hand-edited `days` cannot extend anything). The application reads that file and nothing else; the only key prompt it ever shows is the renewal on the sign-in screen described below.
 
 **A licence that runs out stops the sign-in screen.** With a 10-Day plan the customer can sign in for ten days. With the generator's **10 Minutes** plan the same rule bites ten minutes after the key was issued — the quickest way to see the whole chain work without waiting a week. On the first moment after the end, sign-in is refused before the password is checked, with:
 
 > Your Serial key has expired, please Renew Serial key on the Owner.
 
 Settings → License also shows the **install key this computer holds** and *Valid until* — a date for day plans, a date and time (UTC) for the 10 Minutes plan — with the days or minutes left while the licence is running. A Lifetime licence (`L`) and both older key shapes never expire. The sign-in screen tells you *when* it ended and *which key* it was, under the message, so a 10 Minutes key that has simply run its course is never mistaken for a fault. When a machine holds more than one licence file (an older folder, a portable copy, a renewal), the app uses the one that lasts longest: a renewed key is never outvoted by an exhausted copy beside it.
+
+### Renewing without reinstalling
+
+When the sentence above appears, the pharmacist does not reinstall anything. The
+sign-in screen shows one button, **Renew Serial key**:
+
+1. Click it (or press Enter) — a form opens with **two fields only**.
+2. Type the **Pharmacy name** and the **new Serial key** the owner sends (the
+   whole `TIT1…` line; dashes, spaces and lower case are all fine).
+3. Press Enter. The screen answers **Congratulation For the new Serial key** and
+   the program starts the ordinary way, so the dashboard opens with the same
+   database, sales, customers and password: nothing was installed, moved or
+   deleted.
+
+A renewal is checked before anything is written:
+
+| Refused when | Why |
+| --- | --- |
+| the signature does not match the owner's key | the Serial key was edited, forged or printed by another generator |
+| the serial has already ended | the owner has to print a new one |
+| the serial ends before the licence on this computer | a renewal moves the end date forward; it never shortens a licence that still has time |
+
+The public half of the owner's key pair makes the signature check possible. Copy
+it once into the repository before a build, from the generator window
+(**Copy public key**), so every setup carries it:
+
+```powershell
+# In Top In Tech License Generator: Source / Keys -> Copy public key
+Set-Content -Path build\license-public.pem -Value (Get-Clipboard) -Encoding ascii
+```
+
+`build/license-public.pem` holds only the public key (it can verify a serial and
+nothing else) and travels inside the installed payload; the private key never
+leaves the owner's computer. A build made without the file still installs and
+renews from the serial's own expiry, but then the issuer cannot be confirmed, so
+ship the file.
 
 Deleting `license.json` does not restart a licence: the first time the application reads a valid licence it copies the same last valid day into its own database (`settings.licence_days`), and that copy decides when the file is gone. Losing the database means losing every sale, so the date cannot be reset without paying the price.
 
