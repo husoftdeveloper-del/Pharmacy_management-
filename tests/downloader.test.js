@@ -71,6 +71,20 @@ test('the .ps1 tells the same story, and keeps its own switches', () => {
   }
 });
 
+test('the Windows scripts are stored with Windows line endings', () => {
+  // cmd.exe silently skips blocks in a .bat that ends lines with a bare \n, so
+  // a double-clicked copy would download nothing at all.
+  const attributes = fs.readFileSync(path.join(root, '.gitattributes'), 'utf8');
+  for (const pattern of ['*.bat', '*.ps1']) {
+    assert.match(attributes, new RegExp(`\\${pattern} text eol=crlf`), `${pattern} keeps CRLF`);
+  }
+  for (const file of ['installer/get-latest.bat', 'installer/get-latest.ps1']) {
+    const raw = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.ok(raw.includes('\r\n'), `${file} has CRLF line endings`);
+    assert.doesNotMatch(raw.replace(/\r\n/g, ''), /\n/, `${file} has no bare LF`);
+  }
+});
+
 test('the downloader really fetches both files for the newest build', () => {
   // The build number in the script is a fallback; CI has to prove that running
   // the script on a bare folder downloads the two setup files it promises.
