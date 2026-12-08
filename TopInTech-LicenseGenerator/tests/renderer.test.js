@@ -320,7 +320,9 @@ test('the customer field is empty-with-placeholder and the row actions are prese
   const first = app.elements.get('license-rows').children[0];
   assert.equal(first.children[6].children[0].value, '');
   assert.equal(first.children[6].children[0].placeholder, 'Unassigned');
-  assert.equal(first.children[7].children[0].children.length, 3, 'copy, save and delete');
+  // Edit, copy, save and delete: the first button changes the duration.
+  assert.equal(first.children[7].children[0].children.length, 4, 'edit, copy, save and delete');
+  assert.equal(first.children[7].children[0].children[0].textContent, '✎', 'edit comes first');
 });
 
 test('generating a license fills the result panel and clears the note', async () => {
@@ -415,7 +417,8 @@ test('a refused delete shows a readable error toast and keeps the row', async ()
   const app = createApp();
   app.document.dispatch('DOMContentLoaded');
   await app.settle();
-  const deleteButton = app.elements.get('license-rows').children[0].children[7].children[0].children[2];
+  // Edit, copy, save, delete: delete is the fourth button now.
+  const deleteButton = app.elements.get('license-rows').children[0].children[7].children[0].children[3];
   deleteButton.dispatch('click');
   await app.settle();
   const toasts = app.elements.get('toasts').children;

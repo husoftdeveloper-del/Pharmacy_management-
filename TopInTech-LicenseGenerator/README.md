@@ -249,6 +249,27 @@ a plain text list.
 Status changes, notes and generation are written to `license_events`, so every
 key has a small audit trail.
 
+### Edit the duration of a licence already sold
+
+A serial is **signed**, so it cannot be edited: the customer application checks
+the signature and would reject a changed one. The **✎ Edit** button in the
+**Actions** column therefore does what a renewal really is — it signs a **new
+serial for the same customer, product and note, with the new duration**:
+
+1. click **✎** on the row (for example a customer who bought **1 Month**),
+2. choose the new duration (**1 Year**) and press **Change duration**,
+3. the window shows the **new install key** (6 characters) and its end date:
+   press **Copy Install Key** and send it to the customer,
+4. the customer presses **Renew Serial key** on the sign-in screen of the
+   Pharmacy app, types the pharmacy name and that key, presses Enter, and the
+   dashboard opens with every sale and record — no reinstall.
+
+The old serial stays in the list, marked **Used**, with a note saying which new
+serial replaced it, so the customer's history is never lost. A licence can only be
+re-issued once: the button is disabled on a row that was already replaced (or was
+itself a replacement), so two different durations can never be sent by mistake,
+and pressing it twice hands out nothing new.
+
 ## Command line
 
 ```powershell

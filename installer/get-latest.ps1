@@ -2,7 +2,7 @@
 # script sits in, and names them the way this folder already does:
 #
 #   Pharmacy-Setup-build88.exe
-#   Generator-Setup-2.3.9.exe
+#   Generator-Setup-2.3.10.exe
 #   Pharmacy-Setup-Portable-build88.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
@@ -27,7 +27,7 @@ $base = "https://github.com/$repo/releases/download"
 # files came from.
 $pharmacyVersion = '1.0.1'
 $buildLabel = 'build.88'
-$generatorVersion = '2.3.9'
+$generatorVersion = '2.3.10'
 
 $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
 if (Test-Path $versionFile) {

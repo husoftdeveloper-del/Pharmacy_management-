@@ -6,6 +6,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 const ALLOWED = new Set([
   'status', 'licenses', 'events', 'generate', 'verify',
   'setStatus', 'saveNote', 'removeLicense', 'export',
+  'renewLicense', 'licenseForEdit',
   'openDataFolder', 'copyPublicKey', 'backupKeys', 'createShortcut', 'showShortcut',
   'authState', 'signIn', 'register', 'signOut',
   'settingsInfo', 'changePassword', 'changeUsername'

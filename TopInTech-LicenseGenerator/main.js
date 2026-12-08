@@ -80,6 +80,9 @@ function decorate(row) {
     installKey: setupkey.makeInstallKey(row.serial, row.expires_on),
     // A moment (a 10-minute licence) is shown as a moment; a date stays a date.
     installKeyExpires: setupkey.expiryOfKey(row.expires_on),
+    // Whether the Edit button is offered: a license that was already re-issued
+    // (or was itself a re-issue) must not be re-issued a second time.
+    canEdit: Boolean(store.canReissue(db, row.id).allowed),
     // The table and the CSV show the same reading as the card.
     expiresLabel: setupkey.expiryOfKey(row.expires_on),
     installKeyMoment: String(row.expires_on || '').includes('T')
@@ -221,6 +224,57 @@ const inner = {
       issued: result.payload?.i || '',
       expires: result.payload?.x || '',
       keyId: result.payload?.k || ''
+    };
+  },
+
+  /* Change the duration of a license that was already sold.
+
+     A serial is signed, so it cannot be edited: the customer app would reject
+     the changed serial. This signs a new serial for the same product, plan
+     length, customer and note, marks the old row as used, and returns both, so
+     the owner can print or copy the new install key and send it to the customer.
+     The customer renews their licence with that new key on the sign-in screen
+     (Renew Serial key) — no reinstall, no data loss. */
+  renewLicense: payload => {
+    const id = Number(payload?.id);
+    const plan = String(payload?.plan || '');
+    if (!serial.PLANS[plan]) throw new Error('Choose the new license duration.');
+    const allowed = store.canReissue(db, id);
+    if (!allowed.allowed) throw new Error(allowed.reason);
+    const row = allowed.row;
+    const product = String(row.product || '').trim();
+    if (!product) throw new Error('The license has no product name.');
+    const privatePem = keys.readPrivate(keyFolder);
+    const kid = keys.describe(keyFolder).keyId;
+    const licenseId = newLicenseId();
+    const record = serial.buildPayload({ product, plan, licenseId, kid });
+    const key = serial.signPayload(record, privatePem);
+    const check = serial.verifySerial(key, keys.readPublic(keyFolder));
+    if (!check.valid) throw new Error(`The new serial did not verify: ${check.reason}`);
+    const result = store.reissueLicense(db, id, {
+      serial: key,
+      product,
+      plan: serial.PLANS[plan].key,
+      issuedOn: record.i,
+      expiresOn: record.x,
+      keyId: kid
+    });
+    return {
+      previous: decorate(result.previous),
+      license: decorate(result.license),
+      counts: counts(),
+      payload: record
+    };
+  },
+
+  // What the edit window needs before it opens: the durations to choose from and
+  // the row as it stands now.
+  licenseForEdit: payload => {
+    const allowed = store.canReissue(db, payload?.id);
+    if (!allowed.allowed) throw new Error(allowed.reason);
+    return {
+      license: decorate(allowed.row),
+      plans: Object.entries(serial.PLANS).map(([id, plan]) => ({ id, label: plan.label }))
     };
   },
 

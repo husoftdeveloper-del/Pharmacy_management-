@@ -229,6 +229,64 @@
     </section>
   </main>
 
+  <!-- Edit a license's duration. A serial is signed and cannot be edited, so the
+       tool signs a new one for the new duration: the customer then renews with
+       the new install key on the application's sign-in screen and keeps every
+       record. The old serial stays in the history, marked Used. -->
+  <div class="modal-backdrop" id="edit-window" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+      <header class="modal-head">
+        <div>
+          <h2 id="edit-title">Edit license duration</h2>
+          <p>Sign a new serial for this customer with a different duration.</p>
+        </div>
+        <button type="button" class="icon-btn" id="edit-close" aria-label="Close" title="Close (Esc)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <dl class="edit-summary">
+          <div><dt>Serial</dt><dd><code id="edit-serial">—</code></dd></div>
+          <div><dt>Customer</dt><dd id="edit-customer">—</dd></div>
+          <div><dt>Ends now</dt><dd id="edit-expires">—</dd></div>
+        </dl>
+
+        <form class="form" id="edit-form" novalidate>
+          <label class="field">
+            <span>New license duration <b>*</b></span>
+            <select id="edit-plan" aria-label="New license duration"></select>
+          </label>
+          <p class="form-error" id="edit-error" role="alert"></p>
+          <div class="edit-actions">
+            <button type="button" class="btn btn-ghost" id="edit-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="edit-confirm">Change duration</button>
+          </div>
+        </form>
+
+        <section class="edit-result" id="edit-result" hidden aria-live="polite">
+          <h3>Send this to the customer</h3>
+          <p>On the application's sign-in screen the customer presses <strong>Renew Serial key</strong>, types the pharmacy name and the install key below, and presses Enter. The dashboard opens again with the same data — no reinstall.</p>
+          <label class="field">
+            <span>New install key — the short key the customer types</span>
+            <output id="edit-new-install" aria-label="New install key">—</output>
+          </label>
+          <button type="button" class="btn btn-secondary" id="edit-copy-install">Copy Install Key</button>
+          <p class="install-key-expiry" id="edit-new-expires"></p>
+          <details class="public-key">
+            <summary>Full serial (for the customer's records)</summary>
+            <textarea id="edit-new-serial" readonly spellcheck="false" aria-label="New serial key"></textarea>
+            <button type="button" class="btn btn-ghost" id="edit-copy-serial">Copy Serial Key</button>
+          </details>
+          <p class="edit-note" id="edit-old-note"></p>
+          <div class="edit-actions">
+            <button type="button" class="btn btn-primary" id="edit-done">Done</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+
   <!-- Settings: owner account, data locations and the running version. It is a
        plain dialog, drawn by the renderer; every change goes through the main
        process, which checks the current password itself. -->

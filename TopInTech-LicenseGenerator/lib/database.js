@@ -116,6 +116,70 @@ function saveNote(db, id, note, assignedTo) {
   return db.prepare('SELECT * FROM licenses WHERE id=?').get(row.id);
 }
 
+/* Re-issue a license that was already sold, with a new duration.
+
+   The old serial cannot be "edited": it is signed, and the customer app checks
+   that signature, so changing the duration inside it would only produce a key
+   the app refuses. What changes instead is the record:
+
+     * the old row keeps its serial and history, but is marked "used" and its
+       note says which new serial replaced it, so the customer list still shows
+       what was sold and when;
+     * a new row holds the re-issued serial, carrying the same product, plan,
+       customer and note, and the new duration.
+
+   The caller supplies the new serial's details, because only the owner's key
+   pair can sign them (see main.js renewLicense). */
+function reissueLicense(db, id, replacement) {
+  const row = db.prepare('SELECT * FROM licenses WHERE id=?').get(Number(id));
+  if (!row) throw new Error('License not found.');
+  const day = value => String(value || '').slice(0, 10);
+  const next = {
+    serial: String(replacement.serial || ''),
+    product: String(replacement.product || row.product),
+    plan: String(replacement.plan || row.plan),
+    issuedOn: String(replacement.issuedOn || ''),
+    expiresOn: String(replacement.expiresOn || ''),
+    keyId: String(replacement.keyId || row.key_id),
+    status: 'assigned',
+    assignedTo: row.assigned_to,
+    note: row.note
+  };
+  if (!next.serial) throw new Error('The new serial is missing.');
+  if (!next.issuedOn) throw new Error('The new issue date is missing.');
+
+  // One transaction: a customer is never left without the row that replaced the
+  // old one, and the old row is never closed without a replacement.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const id2 = insertLicense(db, next);
+    const detail = `${row.plan}→${next.plan} (${day(row.expires_on) || 'never'} → ${day(next.expiresOn) || 'never'}), replacement serial #${id2}`;
+    db.prepare("UPDATE licenses SET status='used', updated_at=datetime('now') WHERE id=?").run(row.id);
+    event(db, row.id, 'replaced', detail);
+    event(db, id2, 'reissued', `from serial #${row.id}`);
+    db.exec('COMMIT');
+    return {
+      previous: db.prepare('SELECT * FROM licenses WHERE id=?').get(row.id),
+      license: db.prepare('SELECT * FROM licenses WHERE id=?').get(id2)
+    };
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+// When a license may be re-issued: any row that has not already been replaced,
+// so pressing the button twice cannot hand out two different new durations.
+function canReissue(db, id) {
+  const row = db.prepare('SELECT * FROM licenses WHERE id=?').get(Number(id));
+  if (!row) return { allowed: false, reason: 'This license does not exist any more.' };
+  const replaced = db.prepare("SELECT COUNT(*) AS n FROM license_events WHERE license_id=? AND action='replaced'").get(row.id).n;
+  if (replaced) return { allowed: false, reason: 'This license was already re-issued. Edit the replacement instead.' };
+  const used = db.prepare("SELECT COUNT(*) AS n FROM license_events WHERE license_id=? AND action='reissued'").get(row.id).n;
+  if (used) return { allowed: false, reason: 'This license was itself a re-issue. Edit the original, or generate a new one.' };
+  return { allowed: true, row };
+}
+
 function deleteLicense(db, id) {
   const row = db.prepare('SELECT * FROM licenses WHERE id=?').get(Number(id));
   if (!row) throw new Error('License not found.');
@@ -138,4 +202,4 @@ function events(db, id) {
   return db.prepare('SELECT action, detail, at FROM license_events WHERE license_id=? ORDER BY id DESC LIMIT 50').all(Number(id));
 }
 
-module.exports = { openDatabase, setSetting, getSetting, insertLicense, listLicenses, updateStatus, saveNote, deleteLicense, stats, events, event };
+module.exports = { openDatabase, setSetting, getSetting, insertLicense, listLicenses, updateStatus, saveNote, deleteLicense, reissueLicense, canReissue, stats, events, event };
