@@ -96,6 +96,27 @@ leaves the owner's computer. A build made without the file still installs and
 renews from the serial's own expiry, but then the issuer cannot be confirmed, so
 ship the file.
 
+### Getting the newest setup onto your own computer
+
+The download scripts are in `installer/`. **One file is enough:** copy
+`installer/get-latest.bat` to the Desktop (or any empty folder), double-click it,
+and it downloads the newest **Pharmacy setup** and **License Generator** right
+beside itself, with the build in the name:
+
+```
+Pharmacy-Setup-build88.exe          ← install this on the pharmacy PC
+Generator-Setup-2.3.10.exe          ← install this on the owner's PC
+old\                                ← any older copies, never deleted
+```
+
+Older copies in the same folder move into `old\`; nothing is installed by the
+script and nothing outside that folder is touched. `-WithPortable` adds the
+portable copy, `-KeepOld` keeps older files in place. A download that breaks
+(smaller than 10 MB) is deleted so it cannot be mistaken for a setup. The
+scripts read the build from `src/scripts/version.js` and the generator version
+from `TopInTech-LicenseGenerator/package.json`, so a new release never leaves
+them pointing at an old file.
+
 ### Changing a customer's duration from the Generator
 
 When a customer bought **1 Month** and later pays for **1 Year**, the owner does

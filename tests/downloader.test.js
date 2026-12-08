@@ -1,0 +1,72 @@
+'use strict';
+/* The one-click downloader for the owner's own computer.
+
+   The owner asked how to get these builds onto his Desktop. The answer is a
+   single file: installer/get-latest.bat. It must stand on its own — copied to
+   the Desktop, double-clicked, and it fetches the two setup files beside itself
+   — so these tests pin exactly that. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+
+const bat = read('installer/get-latest.bat');
+const ps1 = read('installer/get-latest.ps1');
+const pkg = JSON.parse(read('package.json'));
+const generatorPkg = JSON.parse(read('TopInTech-LicenseGenerator/package.json'));
+const versionFile = read('src/scripts/version.js');
+const build = versionFile.match(/APP_BUILD='(build\.\d+)'/)[1];
+const version = versionFile.match(/APP_VERSION='([^']+)'/)[1];
+
+test('the .bat is one file that works on its own, on the Desktop', () => {
+  // No helper is called by path: the PowerShell is inline, so the .bat can be
+  // the only file in the folder.
+  assert.doesNotMatch(bat, /-File\s+"?%~dp0get-latest\.ps1/i, 'the .bat must not need the .ps1 beside it');
+  assert.match(bat, /powershell -NoProfile -ExecutionPolicy Bypass -Command/, 'the work is inline PowerShell');
+  assert.match(bat, /%~dp0/, 'it downloads into its own folder, wherever that is');
+  assert.match(bat, /-WithPortable/, 'the portable build is optional');
+  assert.match(bat, /-KeepOld/, 'older copies can be kept in place');
+  // Nothing is installed, and nothing outside the folder is touched.
+  assert.doesNotMatch(bat, /\bmsiexec|Start-Process|\.exe"|reg add|schtasks/i, 'it must not install or start anything');
+});
+
+test('the names it writes are the newest build and generator, read from the repository', () => {
+  // The fallbacks in the file match the code in this repository ...
+  assert.ok(bat.includes(`'build.${build.replace('build.', '')}'`), 'the .bat knows the newest build');
+  assert.ok(bat.includes(`$generatorVersion='${generatorPkg.version}'`), 'the .bat knows the generator version');
+  // ... and both are re-read from src/scripts/version.js and the generator's
+  // package.json when the script sits inside the repository.
+  assert.match(bat, /src\/scripts\/version\.js/);
+  assert.match(bat, /TopInTech-LicenseGenerator\/package\.json/);
+  assert.ok(bat.includes(`Pharmacy-Setup-build$number.exe`));
+  assert.ok(bat.includes(`Generator-Setup-$generatorVersion.exe`));
+  // The exact release URLs the assets really have.
+  assert.ok(bat.includes('releases/download'));
+  assert.ok(bat.includes(`$base/v$pharmacyVersion-$buildLabel/Pharmacy-$pharmacyVersion-x64.exe`));
+  assert.ok(bat.includes(`$base/generator-v$generatorVersion/Top-In-Tech-License-Generator-Setup-$generatorVersion.exe`));
+  assert.equal(pkg.version, version, 'package.json and version.js agree');
+});
+
+test('older copies go to old\\ and nothing is deleted', () => {
+  assert.match(bat, /'old'/, 'there is an old folder');
+  assert.match(bat, /Move-Item/);
+  assert.doesNotMatch(bat, /Remove-Item \$folder|Remove-Item \$old|Remove-Item -Recurse|del \//i, 'the folder is never emptied');
+  // A half download is removed so it can never be mistaken for a setup.
+  assert.match(bat, /Remove-Item \$target -Force -ErrorAction SilentlyContinue/);
+  assert.match(bat, /10MB/, 'a tiny file is treated as a broken download');
+});
+
+test('the .ps1 tells the same story, and keeps its own switches', () => {
+  assert.match(ps1, /\[switch\]\$WithPortable/);
+  assert.match(ps1, /\[switch\]\$KeepOld/);
+  assert.match(ps1, /Invoke-WebRequest/);
+  assert.match(ps1, /10MB/);
+  assert.doesNotMatch(ps1, /50MB/, 'a 45 MB build is not a broken download');
+  // Both files name the same output names.
+  for (const name of ['Pharmacy-Setup-build', 'Generator-Setup-']) {
+    assert.ok(bat.includes(name) && ps1.includes(name), `${name} in both`);
+  }
+});

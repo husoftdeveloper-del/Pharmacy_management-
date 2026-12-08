@@ -18,24 +18,32 @@ Portable build is optional and only for testing:
 powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
 ```
 
-## 1. Replace the two old files with the newest ones (double-click)
+## 1. Put the newest two files in any folder (double-click)
 
-Open this `installer` folder in File Explorer and **double-click
-`get-latest.bat`**. It:
+**`get-latest.bat` works on its own.** Copy that one file anywhere — a new folder
+on the Desktop, a USB stick, this `installer` folder — and double-click it. It
+downloads the two setup files **next to itself**, with the names in the table
+above, and moves any older `Pharmacy-Setup-build*.exe` / `Generator-Setup-*.exe`
+in that folder into `old\` (nothing is deleted).
 
-* reads the newest build from the repository (`build.88`, generator `2.3.10`),
-* downloads `Pharmacy-Setup-build88.exe` and `Generator-Setup-2.3.10.exe` here,
-* moves any **older** `Pharmacy-Setup-build*.exe` / `Generator-Setup-*.exe` into
-  `.\old\` (nothing is deleted),
-* prints the folder listing and the size of each file.
+```
+Desktop\installes\
+    get-latest.bat            <- the only file you copy
+    Pharmacy-Setup-build88.exe        (downloaded by it)
+    Generator-Setup-2.3.10.exe        (downloaded by it)
+    old\                      <- older builds, kept
+```
 
-The same from a terminal:
+Options: `get-latest.bat -WithPortable` also fetches the portable copy, and
+`get-latest.bat -KeepOld` leaves older files where they are.
+
+The same from a terminal (needs `get-latest.ps1` beside it):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 ```
 
-A download that is interrupted (smaller than 50 MB) is deleted and reported, so a
+A download that is interrupted (smaller than 10 MB) is deleted and reported, so a
 half file can never be mistaken for an installer.
 
 ## 2. Download by hand, then rename

@@ -13,7 +13,9 @@
 # folder is touched. The version numbers are read from the repository when it is
 # available, so this script does not go stale.
 param(
-  [switch]$WithPortable
+  [switch]$WithPortable,
+  # Leave older setup files in place instead of moving them into .\old.
+  [switch]$KeepOld
 )
 $ErrorActionPreference = 'Stop'
 
@@ -87,7 +89,9 @@ foreach ($file in $files) {
     continue
   }
   $size = (Get-Item $target).Length
-  if ($size -lt 50MB) {
+  # A real setup is tens of megabytes. A tiny file means the download broke, or
+  # (the usual mistake) a browser saved the release page instead of the program.
+  if ($size -lt 10MB) {
     Write-Host "FAILED  $($file.Name): only $size bytes, the download is incomplete"
     Remove-Item $target -Force -ErrorAction SilentlyContinue
     $failed += 1
@@ -107,6 +111,7 @@ if ($failed -gt 0) {
 $old = Join-Path $folder 'old'
 $patterns = @('Pharmacy-Setup-build*.exe', 'Generator-Setup-*.exe', 'Pharmacy-Setup-Portable-build*.exe')
 $moved = 0
+if ($KeepOld) { $patterns = @() }
 foreach ($pattern in $patterns) {
   Get-ChildItem $folder -Filter $pattern -File | Where-Object { $downloaded -notcontains $_.FullName } | ForEach-Object {
     if (-not (Test-Path $old)) { New-Item -ItemType Directory -Path $old | Out-Null }
