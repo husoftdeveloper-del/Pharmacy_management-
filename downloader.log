@@ -17,25 +17,25 @@ get-latest.bat   5795
 
 
 total 85
-drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:58 .
-drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:52 ..
--rw-r--r-- 1 runneradmin 197121  118 Dec  8 10:53 28f67f82-a411-4323-bf16-fa8e06933281.ps1
--rw-r--r-- 1 runneradmin 197121 3732 Dec  8 10:57 31fb266f-2797-4fb9-9967-77a361d6380f.ps1
--rw-r--r-- 1 runneradmin 197121  723 Dec  8 10:58 8703273d-695d-4c80-86aa-585921a14ba9.sh
-drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:53 8e876fa8-202d-4e09-a421-cc9868adb7c2
-drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:52 _github_workflow
-drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:58 _runner_file_commands
--rw-r--r-- 1 runneradmin 197121  235 Dec  8 10:57 af38feed-8d15-46d1-b8a3-01db148f8847.sh
--rw-r--r-- 1 runneradmin 197121 1409 Dec  8 10:57 b74c3c32-bab7-4ab4-83d3-d44e7b7f4b6c.ps1
--rw-r--r-- 1 runneradmin 197121  116 Dec  8 10:53 ba336dc5-4a55-4e68-ba63-dafec90e55b0.ps1
--rw-r--r-- 1 runneradmin 197121 5783 Dec  8 10:57 c155e281-6e81-464b-b0e3-65103e7676c7.ps1
--rw-r--r-- 1 runneradmin 197121  146 Dec  8 10:54 d5a3eebc-5f73-4d27-8fda-9c50c18e1a5b.ps1
--rw-r--r-- 1 runneradmin 197121 1518 Dec  8 10:58 d80946f0-5c22-464f-ae3e-553ae34989a5.sh
-drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:58 desktop-folder
--rw-r--r-- 1 runneradmin 197121 3839 Dec  8 10:58 e1f68c70-8e12-44cc-8470-49914b32c1b3.ps1
--rw-r--r-- 1 runneradmin 197121   74 Dec  8 10:54 e1fee521-4d47-4a21-9e9e-a7ed1e36e8ee.sh
--rw-r--r-- 1 runneradmin 197121  123 Dec  8 10:53 f391950f-b9c3-43c5-9145-791b80d9400f.ps1
--rw-r--r-- 1 runneradmin 197121  636 Dec  8 10:58 f90ebf39-9c86-4cd8-935d-a07d6e981ce4.sh
--rw-r--r-- 1 runneradmin 197121 1641 Dec  8 10:58 fffd1e80-0713-4916-8645-947a3fb060c3.ps1
--rw-r--r-- 1 runneradmin 197121  436 Dec  8 10:58 get-latest.log
--rw-r--r-- 1 runneradmin 197121  479 Dec  8 10:57 pharmacy-activation.nsi
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:07 .
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:00 ..
+-rw-r--r-- 1 runneradmin 197121  118 Dec  8 11:01 02f281a3-d7b7-4b1f-8f11-10f8870274e0.ps1
+-rw-r--r-- 1 runneradmin 197121 3839 Dec  8 11:06 09057c6b-5eb4-47e6-bff4-0c6d348e9bca.ps1
+-rw-r--r-- 1 runneradmin 197121 1641 Dec  8 11:07 3184d538-aedf-47a7-af52-d0009919fcbe.ps1
+-rw-r--r-- 1 runneradmin 197121  116 Dec  8 11:01 377c2640-7a15-4c31-a3ff-17810113517a.ps1
+-rw-r--r-- 1 runneradmin 197121 1518 Dec  8 11:07 67c410da-fe77-4efd-98a1-2210b29d9280.sh
+-rw-r--r-- 1 runneradmin 197121 3732 Dec  8 11:06 7ea50169-1e98-4090-a248-a3877ee45532.ps1
+-rw-r--r-- 1 runneradmin 197121  723 Dec  8 11:07 9910a7dd-fe34-428b-ad59-2907da18e73a.sh
+-rw-r--r-- 1 runneradmin 197121 1409 Dec  8 11:06 9dac1e90-43b4-43f4-a670-f0e2d9a29741.ps1
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:00 _github_workflow
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:07 _runner_file_commands
+-rw-r--r-- 1 runneradmin 197121  123 Dec  8 11:01 a1e9b66f-927c-4cf6-a6bf-158c9b39992a.ps1
+-rw-r--r-- 1 runneradmin 197121  636 Dec  8 11:07 d64b4d89-1a6e-438b-96ee-11d99f24f24a.sh
+-rw-r--r-- 1 runneradmin 197121 5783 Dec  8 11:06 d76c2bae-4c6e-4d86-8442-bc275371de96.ps1
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:07 desktop-folder
+-rw-r--r-- 1 runneradmin 197121  235 Dec  8 11:06 e5f91a3d-c618-4e72-b9ab-f986d8eae07e.sh
+-rw-r--r-- 1 runneradmin 197121   74 Dec  8 11:02 f8dc4f96-2f9b-4fc5-b73e-2465890e59c0.sh
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:01 fa5acb66-8fe1-41d5-81aa-86ce0214f2c0
+-rw-r--r-- 1 runneradmin 197121  146 Dec  8 11:02 ff5acae6-20e2-4262-9db5-b4bac4fa18c4.ps1
+-rw-r--r-- 1 runneradmin 197121  436 Dec  8 11:07 get-latest.log
+-rw-r--r-- 1 runneradmin 197121  479 Dec  8 11:06 pharmacy-activation.nsi
