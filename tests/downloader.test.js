@@ -24,14 +24,16 @@ const build = versionFile.match(/APP_BUILD='(build\.\d+)'/)[1];
 const version = versionFile.match(/APP_VERSION='([^']+)'/)[1];
 // The PowerShell the .bat really runs.
 const embedded = (() => {
-  const chunks = [...bat.matchAll(/^set "SCRIPT=%SCRIPT%([A-Za-z0-9+/=]+)"\r?$/gm)].map(m => m[1]);
+  const chunks = [...bat.matchAll(/^set "GETLATEST_(\d+)=([A-Za-z0-9+/=]+)"\r?$/gm)]
+    .map(m => ({ index: Number(m[1]), text: m[2] }))
+    .sort((a, b) => a.index - b.index);
   assert.ok(chunks.length > 0, 'the .bat carries the program');
-  return Buffer.from(chunks.join(''), 'base64').toString('utf8');
+  return Buffer.from(chunks.map(c => c.text).join(''), 'base64').toString('utf8');
 })();
 test('the .bat is one file that works on its own, on the Desktop', () => {
   // No helper is called by path: the program travels inside the .bat, so the
   // .bat can be the only file in the folder.
-  assert.doesNotMatch(bat, /other get-latest\.ps1/i, 'the .bat must not need the .ps1 beside it');
+  assert.doesNotMatch(bat, /-File\s+"?[^\r\n]*get-latest\.ps1/i, 'the .bat must not need the .ps1 beside it');
   assert.match(bat, /powershell -NoProfile -ExecutionPolicy Bypass -Command/, 'it starts PowerShell itself');
   assert.match(bat, /set "GETLATEST_FOLDER=%HERE%"/, 'it downloads into its own folder, wherever that is');
   assert.match(bat, /-WithPortable/, 'the portable build is optional');
@@ -41,6 +43,15 @@ test('the .bat is one file that works on its own, on the Desktop', () => {
   // cmd.exe must never see a caret continuation or a stray quote in the program.
   assert.doesNotMatch(bat, /\^\r?$/m, 'no caret continuations');
   assert.doesNotMatch(bat, /%[^%"]+%[^%"]+%/, 'no doubled percent signs');
+  // cmd.exe refuses a line that grows past ~8 KB once variables are expanded:
+  // the program is therefore cut into numbered pieces, each set on its own line.
+  assert.match(bat, /set "GETLATEST_PARTS=\d+"/, 'the number of pieces is known');
+  const parts = Number(bat.match(/set "GETLATEST_PARTS=(\d+)"/)[1]);
+  const pieceCount = [...bat.matchAll(/^set "GETLATEST_\d+=/gm)].length;
+  assert.equal(pieceCount, parts, 'every piece is present');
+  const longest = Math.max(...bat.split('\r\n').map((line) => line.length));
+  assert.ok(longest < 8000, `no line is longer than cmd.exe allows (longest ${longest})`);
+  assert.match(bat, /GetEnvironmentVariable\('GETLATEST_'\+\$i\)/, 'PowerShell joins the pieces back together');
   // The base64 program really is the .ps1 program with the folder and switches
   // taken from the batch file's environment.
   assert.match(embedded, /\$folder = \$env:GETLATEST_FOLDER/, 'the folder comes from the .bat');

@@ -145,8 +145,11 @@ function program() {
 }
 
 function bat() {
+  // cmd.exe refuses a line that grows past ~8 KB once its variables are
+  // expanded. So the program is cut into small numbered variables — each line
+  // expands only itself — and PowerShell puts them back together.
   const encoded = Buffer.from(program(), 'utf8').toString('base64');
-  const chunks = encoded.match(/.{1,240}/g);
+  const chunks = encoded.match(/.{1,700}/g);
 
   const header = [
     '@echo off',
@@ -191,13 +194,19 @@ function bat() {
     'set "GETLATEST_FOLDER=%HERE%"',
     'set "GETLATEST_WITH_PORTABLE=%WITH_PORTABLE%"',
     'set "GETLATEST_KEEP_OLD=%KEEP_OLD%"',
+    'set "GETLATEST_PARTS=' + String(chunks.length) + '"',
     '',
-    'rem The PowerShell program below is base64, so no cmd.exe escaping applies to',
-    'rem it. Regenerate this file with: npm run downloader',
-    "set \"SCRIPT=\"",
+    'rem The PowerShell program is base64, split into numbered pieces so no line',
+    'rem gets longer than cmd.exe allows. Regenerate with: npm run downloader',
   ].join('\r\n');
 
-  const data = chunks.map((chunk) => `set "SCRIPT=%SCRIPT%${chunk}"`).join('\r\n');
+  const data = chunks
+    .map((chunk, index) => `set "GETLATEST_${index + 1}=${chunk}"`)
+    .join('\r\n');
+
+  const loader = [
+    'powershell -NoProfile -ExecutionPolicy Bypass -Command "$b=for($i=1;$i -le [int]$env:GETLATEST_PARTS;$i++){[Environment]::GetEnvironmentVariable(\'GETLATEST_\'+$i)}; iex ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b -join \'\')))"',
+  ].join('\r\n');
 
   const footer = [
     '',
@@ -205,7 +214,7 @@ function bat() {
     'echo   Folder: %HERE%',
     'echo   Downloading the newest Pharmacy setup and License Generator ...',
     'echo.',
-    'powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:SCRIPT)))"',
+    loader,
     'set "CODE=%ERRORLEVEL%"',
     'if not "%CODE%"=="0" goto failed',
     'if not "%NOPAUSE%"=="1" pause',
