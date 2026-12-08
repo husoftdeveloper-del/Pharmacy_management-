@@ -71,6 +71,19 @@ test('the .ps1 tells the same story, and keeps its own switches', () => {
   }
 });
 
+test('the downloader really fetches both files for the newest build', () => {
+  // The build number in the script is a fallback; CI has to prove that running
+  // the script on a bare folder downloads the two setup files it promises.
+  const workflow = fs.readFileSync(path.join(root, '.github/workflows/windows.yml'), 'utf8');
+  const step = workflow.slice(workflow.indexOf('- name: End-to-end downloader check'), workflow.indexOf('- name: Update installer in pages folder'));
+  assert.ok(step.length > 0, 'there is a downloader check');
+  assert.match(step, /Copy-Item installer\/get-latest\.bat \$folder/, 'the .bat is copied alone into an empty folder');
+  assert.match(step, /& "\$folder\/get-latest\.bat" -NoPause/, 'it is run there');
+  assert.match(step, /Pharmacy-Setup-build\$build\.exe/, 'the pharmacy setup is expected');
+  assert.match(step, /Generator-Setup-\$generator\.exe/, 'the generator setup is expected');
+  assert.match(step, /0x4D -or \$bytes\[1\] -ne 0x5A/, 'the download must be a real Windows program');
+});
+
 test('publishing a build that is already released does not fail the run', () => {
   // The app is unchanged when only the download scripts move, so the same build
   // number is published twice. The workflow must refresh the assets instead of

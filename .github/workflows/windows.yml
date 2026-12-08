@@ -436,6 +436,30 @@ jobs:
             sleep 5
           done
           gh release view "$tag" --json tagName,isPrerelease --jq '"progress: \(.tagName) prerelease=\(.isPrerelease)"' || true
+      - name: End-to-end downloader check
+        if: success()
+        shell: pwsh
+        run: |
+          # Downloading with the newest build number must really fetch the two
+          # files from the releases, so run the downloadable script once.
+          $folder = Join-Path $env:RUNNER_TEMP 'desktop-folder'
+          New-Item -ItemType Directory -Path $folder | Out-Null
+          Copy-Item installer/get-latest.bat $folder
+          $log = Join-Path $env:RUNNER_TEMP 'get-latest.log'
+          & "$folder/get-latest.bat" -NoPause *>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { Write-Error "get-latest.bat exited with $LASTEXITCODE"; exit 1 }
+          $version = (Get-Content src/scripts/version.js -Raw)
+          $build = [regex]::Match($version, "APP_BUILD='(build\.(\d+))'").Groups[2].Value
+          $generator = (Get-Content TopInTech-LicenseGenerator/package.json -Raw | ConvertFrom-Json).version
+          foreach ($name in @("Pharmacy-Setup-build$build.exe", "Generator-Setup-$generator.exe")) {
+            $file = Join-Path $folder $name
+            if (-not (Test-Path $file)) { throw "$name was not downloaded" }
+            $size = (Get-Item $file).Length
+            if ($size -lt 10MB) { throw "$name is only $size bytes" }
+            $bytes = [System.IO.File]::ReadAllBytes($file)[0..1]
+            if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "$name is not a Windows program" }
+            Write-Host ("ok  {0}  {1:N0} KB" -f $name, [math]::Round($size/1KB))
+          }
       - name: Update installer in pages folder
         if: success()
         shell: bash
