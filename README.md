@@ -96,6 +96,25 @@ leaves the owner's computer. A build made without the file still installs and
 renews from the serial's own expiry, but then the issuer cannot be confirmed, so
 ship the file.
 
+### Changing a customer's duration from the Generator
+
+When a customer bought **1 Month** and later pays for **1 Year**, the owner does
+not print an unrelated key. In **Top In Tech License Generator** (2.3.10 and
+later) the records table has an **✎ Edit** button in the **Actions** column:
+
+1. click **✎** on the customer's row, choose **1 Year**, press **Change duration**;
+2. the window prints the **new install key** — press **Copy Install Key**;
+3. the customer presses **Renew Serial key** on the sign-in screen, types the
+   pharmacy name and that key, presses Enter, and carries on with the same data;
+4. the old serial is kept in the records, marked **Used**, noting which serial
+   replaced it.
+
+A serial is signed, so it is never edited in place: the Generator signs a new one
+with the new expiry, and the application checks it like any other renewal (the new
+licence must end later than the one on the computer, which is exactly what a
+1 Month → 1 Year change does). The button is disabled once a row has been
+re-issued, so the same licence cannot be handed two different durations.
+
 ### The countdown in Settings → License
 
 The License tab shows the days that are left, right under the key, so nobody has

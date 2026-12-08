@@ -1,7 +1,7 @@
 @echo off
 rem Double-click this file: it downloads the newest Pharmacy Setup and the
 rem License Generator into the folder this file is in, named like the files
-rem already here (Pharmacy-Setup-build88.exe, Generator-Setup-2.3.9.exe).
+rem already here (Pharmacy-Setup-build88.exe, Generator-Setup-2.3.10.exe).
 rem Older copies are moved into .\old\ and nothing is deleted.
 rem   get-latest.bat               two files
 rem   get-latest.bat -WithPortable two files plus the portable build

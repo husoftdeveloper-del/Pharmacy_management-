@@ -77,10 +77,17 @@ function pill(status) {
 function iconButton(label, title, onClick, className = '') {
   const button = document.createElement('button');
   button.type = 'button';
+  const disabled = className === 'disabled';
   button.className = `icon-btn${className ? ` ${className}` : ''}`;
   button.title = title;
   button.setAttribute('aria-label', title);
   button.textContent = label;
+  if (disabled) {
+    // A license that was already re-issued (or was itself a re-issue) has
+    // nothing left to edit; the tooltip says why instead of failing on click.
+    button.disabled = true;
+    button.title = `${title} — already re-issued`;
+  }
   button.addEventListener('click', onClick);
   return button;
 }
@@ -198,6 +205,9 @@ function renderRows() {
     const group = document.createElement('div');
     group.className = 'actions-cell';
     group.append(
+      // Edit: change how long this customer's licence lasts. The serial is
+      // signed, so the tool signs a new one for the new duration instead.
+      iconButton('✎', 'Edit the duration of this license', () => openEdit(row.id), row.canEdit === false ? 'disabled' : 'edit'),
       iconButton('⧉', 'Copy serial key', () => copyText(row.formatted, 'Serial key')),
       iconButton('↧', 'Save this serial as a text file', async () => {
         try {
@@ -404,6 +414,106 @@ function wire() {
     } catch (error) {
       toast(error.message, 'error');
     }
+  });
+}
+
+/* ---- Editing a license's duration --------------------------------------
+   Add this at the very bottom of the file, after the existing wiring.
+   The owner opens Edit on a sold license, chooses the new duration, and the
+   tool signs a NEW serial for it. The customer then renews with the new key on
+   the app's sign-in screen (Renew Serial key) and keeps every sale and record. */
+
+function editOpen() {
+  return $('#edit-window') && $('#edit-window').hidden === false;
+}
+
+function closeEdit() {
+  const win = $('#edit-window');
+  if (!win) return;
+  win.hidden = true;
+  $('#edit-error').textContent = '';
+  $('#edit-result').hidden = true;
+  $('#edit-form').hidden = false;
+}
+
+/* Open the window for one row. `id` lets the main process re-read the row, so a
+   stale table can never re-issue something twice. */
+async function openEdit(id) {
+  const row = state.licenses.find(item => item.id === id);
+  const win = $('#edit-window');
+  if (!win) { toast('The edit window is missing from this build.', 'error'); return; }
+  $('#edit-error').textContent = '';
+  $('#edit-result').hidden = true;
+  $('#edit-form').hidden = false;
+  $('#edit-serial').textContent = row ? row.formatted : '';
+  $('#edit-customer').textContent = row && row.assigned_to ? row.assigned_to : 'Unassigned';
+  $('#edit-expires').textContent = row ? (row.expiresLabel || row.expires_on || 'Never') : '';
+  $('#edit-plan').replaceChildren();
+  $('#edit-plan').append(new Option('Loading…', ''));
+  win.hidden = false;
+  try {
+    const info = await call('licenseForEdit', { id });
+    $('#edit-serial').textContent = info.license.formatted;
+    $('#edit-customer').textContent = info.license.assigned_to || 'Unassigned';
+    $('#edit-expires').textContent = info.license.expiresLabel || info.license.expires_on || 'Never';
+    $('#edit-plan').replaceChildren();
+    for (const plan of info.plans) {
+      $('#edit-plan').append(new Option(plan.label, plan.id, false, plan.id === info.license.planId));
+    }
+    // The row being edited lives on the select, so a table repaint cannot
+    // lose track of it.
+    $('#edit-plan').dataset.id = String(id);
+    $('#edit-plan').focus();
+  } catch (error) {
+    $('#edit-error').textContent = error.message;
+    $('#edit-plan').replaceChildren();
+    $('#edit-confirm').disabled = true;
+  }
+}
+
+async function saveEdit(event) {
+  event.preventDefault();
+  const win = $('#edit-window');
+  const button = $('#edit-confirm');
+  const id = Number($('#edit-plan').dataset.id || 0);
+  const plan = $('#edit-plan').value;
+  if (!id || !plan) { $('#edit-error').textContent = 'Choose a duration.'; return; }
+  button.disabled = true;
+  $('#edit-error').textContent = '';
+  try {
+    const result = await call('renewLicense', { id, plan });
+    // The new key, ready to copy or save, and the day it ends.
+    $('#edit-new-serial').value = result.license.formatted;
+    $('#edit-new-install').value = result.license.installKey;
+    $('#edit-new-expires').textContent = result.license.installKeyExpires
+      ? `Ends ${result.license.installKeyExpires}`
+      : 'Never expires';
+    $('#edit-old-note').textContent = `The old serial is kept in the history, marked Used, so the customer list still shows what was sold first.`;
+    $('#edit-form').hidden = true;
+    $('#edit-result').hidden = false;
+    $('#edit-copy-install').focus();
+    toast('License re-issued — send the new key to the customer');
+    await refresh();
+  } catch (error) {
+    $('#edit-error').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function wireEditWindow() {
+  if (!$('#edit-window')) return;
+  $('#edit-close').addEventListener('click', closeEdit);
+  $('#edit-cancel').addEventListener('click', closeEdit);
+  $('#edit-form').addEventListener('submit', saveEdit);
+  $('#edit-window').addEventListener('mousedown', event => {
+    if (event.target === $('#edit-window')) closeEdit();
+  });
+  $('#edit-copy-install').addEventListener('click', () => copyText($('#edit-new-install').value, 'Install key'));
+  $('#edit-copy-serial').addEventListener('click', () => copyText($('#edit-new-serial').value, 'Serial key'));
+  $('#edit-done').addEventListener('click', closeEdit);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && editOpen()) { event.preventDefault(); closeEdit(); }
   });
 }
 
@@ -682,6 +792,7 @@ async function boot() {
   wire();
   wireLogin();
   wireSettings();
+  wireEditWindow();
   let stateInfo = { configured: true, signedIn: false };
   try {
     stateInfo = await call('authState', {});

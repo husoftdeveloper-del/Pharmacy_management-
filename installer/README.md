@@ -9,7 +9,7 @@ The folder holds exactly two files, named the way it always has:
 | File | What it is |
 | --- | --- |
 | `Pharmacy-Setup-build88.exe` | The Pharmacy **setup** the customer installs. Asks for **Enter your Pharmacy Name** and the **six-character serial key**. |
-| `Generator-Setup-2.3.9.exe` | The owner's licence generator. It prints the six-character install key and has the ⚙ Settings window. |
+| `Generator-Setup-2.3.10.exe` | The owner's licence generator. It prints the six-character install key and has the ⚙ Settings window. |
 
 Install the generator first, create the licence, then run the Pharmacy setup. The
 Portable build is optional and only for testing:
@@ -23,8 +23,8 @@ powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
 Open this `installer` folder in File Explorer and **double-click
 `get-latest.bat`**. It:
 
-* reads the newest build from the repository (`build.88`, generator `2.3.9`),
-* downloads `Pharmacy-Setup-build88.exe` and `Generator-Setup-2.3.9.exe` here,
+* reads the newest build from the repository (`build.88`, generator `2.3.10`),
+* downloads `Pharmacy-Setup-build88.exe` and `Generator-Setup-2.3.10.exe` here,
 * moves any **older** `Pharmacy-Setup-build*.exe` / `Generator-Setup-*.exe` into
   `.\old\` (nothing is deleted),
 * prints the folder listing and the size of each file.
@@ -44,11 +44,11 @@ Open the two links, save into this folder, and rename the saved files to the two
 names in the table above:
 
 * Setup: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/v1.0.1-build.88/Pharmacy-1.0.1-x64.exe
-* Generator 2.3.9: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/generator-v2.3.9/Top-In-Tech-License-Generator-Setup-2.3.9.exe
+* Generator 2.3.10: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/generator-v2.3.10/Top-In-Tech-License-Generator-Setup-2.3.10.exe
 
 ```powershell
 Rename-Item .\Pharmacy-1.0.1-x64.exe                     .\Pharmacy-Setup-build88.exe
-Rename-Item .\Top-In-Tech-License-Generator-Setup-2.3.9.exe .\Generator-Setup-2.3.9.exe
+Rename-Item .\Top-In-Tech-License-Generator-Setup-2.3.10.exe .\Generator-Setup-2.3.10.exe
 ```
 
 The Releases page lists the same files, newest first:
