@@ -104,13 +104,17 @@ and it downloads the newest **Pharmacy setup** and **License Generator** right
 beside itself, with the build in the name:
 
 ```
-Pharmacy-Setup-build93.exe          ← install this on the pharmacy PC
+Pharmacy-Setup-build94.exe          ← install this on the pharmacy PC
 Generator-Setup-2.3.10.exe          ← install this on the owner's PC
 old\                                ← any older copies, never deleted
 ```
 
-Older copies in the same folder move into `old\`; nothing is installed by the
-script and nothing outside that folder is touched. `-WithPortable` adds the
+Every run downloads again (a copy already in the folder is replaced, never
+skipped), and the script asks GitHub which build is the newest, so a `.bat`
+copied to the Desktop months ago still fetches today's build. A download lands in
+a `.part` file first, so a broken one never destroys the setup that was there.
+Older copies in the same folder then move into `old\`; nothing is installed by
+the script and nothing outside that folder is touched. `-WithPortable` adds the
 portable copy, `-KeepOld` keeps older files in place. A download that breaks
 (smaller than 10 MB) is deleted so it cannot be mistaken for a setup. The
 scripts read the build from `src/scripts/version.js` and the generator version

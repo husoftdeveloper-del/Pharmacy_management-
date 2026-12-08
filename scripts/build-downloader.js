@@ -60,7 +60,7 @@ function program() {
   const paramBlock = /param\([\s\S]*?\n\)\n/;
   if (!paramBlock.test(text)) throw new Error('get-latest.ps1 no longer starts with a param() block');
   text = text.replace(
-    paramBlock,
+    paramBlock, () =>
     [
       '$WithPortable = $env:GETLATEST_WITH_PORTABLE -eq \'1\'',
       '$KeepOld = $env:GETLATEST_KEEP_OLD -eq \'1\'',
@@ -68,14 +68,59 @@ function program() {
     ].join('\n'),
   );
 
+  // The script asks GitHub for the newest published build instead of trusting a
+  // number written into itself, so a copy on the Desktop stays useful after the
+  // next release.
+  const fallbackBlock = /# --- Which version is the newest\?[\s\S]*?^\$generatorVersion = '[^']*'\n/m;
+  if (!fallbackBlock.test(text)) throw new Error('get-latest.ps1 no longer holds the newest-version block');
+  const lines = [
+    '# --- Which version is the newest? ------------------------------------------',
+    '# GitHub is asked first: the highest build number that was published wins, so',
+    '# a copy of this script sitting on the Desktop never goes out of date.',
+    "$pharmacyVersion = '1.0.1'",
+    "$buildLabel = '{build}'",
+    "$generatorVersion = '{generator}'",
+    '',
+    'function Get-NewestBuild {',
+    '  $api = "https://api.github.com/repos/$repo/releases?per_page=30"',
+    '  $releases = Invoke-RestMethod -Uri $api -UseBasicParsing -Headers @{',
+    "    'User-Agent' = 'get-latest'",
+    "    'Accept'     = 'application/vnd.github+json'",
+    '  }',
+    '  $app = $releases |',
+    "    Where-Object { $_.tag_name -match '^v\\d+\\.\\d+\\.\\d+-build\\.\\d+$' } |",
+    "    Sort-Object { [int]($_.tag_name -replace '^.*build\\.', '') } -Descending |",
+    '    Select-Object -First 1',
+    '  if ($app) {',
+    "    $pharmacyVersion = $app.tag_name -replace '^v(.*)-build\\..*$', '$1'",
+    "    $buildLabel = 'build.' + ($app.tag_name -replace '^.*build\\.', '')",
+    '  }',
+    '  $generator = $releases |',
+    "    Where-Object { $_.tag_name -match '^generator-v\\d+\\.\\d+\\.\\d+$' } |",
+    "    Sort-Object { [version]($_.tag_name -replace '^generator-v', '') } -Descending |",
+    '    Select-Object -First 1',
+    "  if ($generator) { $generatorVersion = $generator.tag_name -replace '^generator-v', '' }",
+    '}',
+    'try { Get-NewestBuild } catch {',
+    '  Write-Host "could not ask GitHub which build is the newest: $($_.Exception.Message)"',
+    "  Write-Host 'using the numbers this copy was made with'",
+    '}',
+    '',
+    '# A working copy of the repository is the most exact answer when it is there.',
+    "$repoRoot = $env:GETLATEST_REPO",
+    'if (-not $repoRoot) { $repoRoot = Split-Path -Parent $folder }',
+  ];
+  // A function replacement keeps `$'` and `$&` inside the PowerShell literal.
+  text = text.replace(fallbackBlock, () => lines.join('\n'));
+
   const folderLine = '$folder = Split-Path -Parent $MyInvocation.MyCommand.Path';
   if (!text.includes(folderLine)) throw new Error('get-latest.ps1 no longer finds its own folder');
-  text = text.replace(folderLine, "$folder = $env:GETLATEST_FOLDER.TrimEnd('\\')");
+  text = text.replace(folderLine, () => "$folder = $env:GETLATEST_FOLDER.TrimEnd('\\')");
 
   const stopLine = "$ErrorActionPreference = 'Stop'";
   if (!text.includes(stopLine)) throw new Error('get-latest.ps1 no longer stops on errors');
   text = text.replace(
-    stopLine,
+    stopLine, () =>
     [
       stopLine,
       "# Older PowerShell may still default to TLS 1.0, which GitHub refuses.",
@@ -84,6 +129,10 @@ function program() {
       "$ProgressPreference = 'SilentlyContinue'",
     ].join('\n'),
   );
+
+  // The numbers this copy was made with, for when GitHub cannot be reached.
+  const numbers = newest();
+  text = text.split('{build}').join(numbers.build).split('{generator}').join(numbers.generator);
 
   // Nothing may keep the console open on its own: the batch file does that.
   return text.replace(/\n+$/, '\n');

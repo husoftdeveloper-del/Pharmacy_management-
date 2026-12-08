@@ -446,6 +446,10 @@ jobs:
           $folder = Join-Path $env:RUNNER_TEMP 'desktop-folder'
           New-Item -ItemType Directory -Path $folder -Force | Out-Null
           Copy-Item installer/get-latest.bat $folder
+          # Pretend the folder was used before: an old build must be replaced, not
+          # skipped, and its bytes must not survive.
+          $stale = Join-Path $folder 'Pharmacy-Setup-build85.exe'
+          [System.IO.File]::WriteAllBytes($stale, [byte[]](0x4D, 0x5A) + [byte[]](1..64))
           $log = Join-Path $env:RUNNER_TEMP 'get-latest.log'
           & cmd.exe /c "`"$folder\get-latest.bat`" < NUL" *>&1 | Tee-Object -FilePath $log
           $code = $LASTEXITCODE
@@ -453,6 +457,21 @@ jobs:
           "exit=$code" | Out-File -FilePath $log -Append
           Get-ChildItem $folder -Force | Format-Table Name, Length | Out-String | Out-File -FilePath $log -Append
           if ($code -ne 0) { throw "get-latest.bat exited with $code" }
+          # The old build must have been replaced and put aside, and no .part file
+          # may be left behind.
+          if (Test-Path (Join-Path $folder 'Pharmacy-Setup-build85.exe')) { throw 'the old build is still in the folder' }
+          if (-not (Test-Path (Join-Path $folder 'old/Pharmacy-Setup-build85.exe'))) { throw 'the old build was not moved into old\' }
+          if (Get-ChildItem $folder -Filter '*.part') { throw 'a .part file was left behind' }
+          # Ask GitHub which build is the newest, the way the script does, so the
+          # check proves the numbers are not simply hard-coded.
+          try {
+            $releases = Invoke-RestMethod -Uri 'https://api.github.com/repos/husoftdeveloper-del/Pharmacy_management-/releases?per_page=30' -UseBasicParsing -Headers @{ 'User-Agent' = 'ci' }
+            $newest = ($releases | Where-Object { $_.tag_name -match '^v\d+\.\d+\.\d+-build\.\d+$' } | Sort-Object { [int]($_.tag_name -replace '^.*build\.', '') } -Descending | Select-Object -First 1).tag_name
+            Write-Host "GitHub's newest build: $newest"
+          } catch {
+            Write-Host "could not read the release list: $($_.Exception.Message)"
+            $newest = $null
+          }
           $version = (Get-Content src/scripts/version.js -Raw)
           $build = [regex]::Match($version, "APP_BUILD='(build\.(\d+))'").Groups[2].Value
           $generator = (Get-Content TopInTech-LicenseGenerator/package.json -Raw | ConvertFrom-Json).version
@@ -464,6 +483,9 @@ jobs:
             $bytes = [System.IO.File]::ReadAllBytes($file)[0..1]
             if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "$name is not a Windows program" }
             Write-Host ("ok  {0}  {1:N0} KB" -f $name, [math]::Round($size/1KB))
+          }
+          if ($newest -and $newest -notmatch "build\.$build$") {
+            Write-Host "note: the published build $newest is newer than this checkout's build.$build"
           }
       - name: Keep the downloader log
         if: always()

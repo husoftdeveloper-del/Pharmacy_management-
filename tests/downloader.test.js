@@ -71,8 +71,10 @@ test('older copies go to old\\ and nothing is deleted', () => {
   assert.match(embedded, /'old'/, 'there is an old folder');
   assert.match(embedded, /Move-Item/);
   assert.doesNotMatch(embedded, /Remove-Item \$folder|Remove-Item \$old|Remove-Item -Recurse|del \//i, 'the folder is never emptied');
-  // A half download is removed so it can never be mistaken for a setup.
-  assert.match(embedded, /Remove-Item \$target -Force -ErrorAction SilentlyContinue/);
+  // A half download is removed so it can never be mistaken for a setup, and the
+  // file that was already in the folder is never deleted before a new one works.
+  assert.match(embedded, /Remove-Item \$part -Force -ErrorAction SilentlyContinue/);
+  assert.doesNotMatch(embedded, /Remove-Item \$target .*\n[\s\S]{0,400}Invoke-WebRequest/, 'the old file is not deleted first');
   assert.match(embedded, /10MB/, 'a tiny file is treated as a broken download');
 });
 
@@ -85,6 +87,37 @@ test('the downloader files already carry the newest build number', () => {
   assert.match(ps1, new RegExp(`\\$buildLabel = '${build}'`), 'the .ps1 fallback is the newest build: run npm run downloader');
   assert.match(ps1, new RegExp(`\\$generatorVersion = '${generatorPkg.version.replace(/\./g, '\\.')}'`), 'the .ps1 fallback is the newest generator: run npm run downloader');
   assert.ok(ps1.includes(`Pharmacy-Setup-build${build.replace('build.', '')}.exe`), 'the .ps1 comments name the newest file');
+});
+
+test('a file that is already in the folder is downloaded again', () => {
+  // The owner's report: the second double-click said "is already here" and did
+  // nothing. Whatever is in the folder is fetched again, through a .part file.
+  assert.doesNotMatch(embedded, /is already here/, 'a copy is never skipped');
+  assert.match(embedded, /\$part = Join-Path \$folder \(\$file\.Name \+ '\.part'\)/);
+  assert.match(embedded, /Invoke-WebRequest -Uri \$file\.Url -OutFile \$part/);
+  assert.match(embedded, /Move-Item \$part \$target/, 'the checked download replaces the old file');
+  // No .part file is left behind when something goes wrong.
+  assert.equal((embedded.match(/Remove-Item \$part -Force -ErrorAction SilentlyContinue/g) || []).length, 2);
+});
+
+test('it asks GitHub which build is the newest, so a Desktop copy never goes stale', () => {
+  // The owner's copy knows build.85 / 2.3.9 only because it is old. A new copy
+  // must not depend on the numbers written inside it.
+  assert.match(embedded, /api\.github\.com\/repos\/\$repo\/releases/);
+  assert.match(embedded, /Sort-Object \{ \[int\]\(\$_\.[^)]*build[^)]*', ''\) \} -Descending/);
+  assert.match(embedded, /if \(\$app\) \{/, 'the newest published build wins');
+  assert.match(embedded, /if \(\$generator\) \{ \$generatorVersion/, 'the newest generator wins');
+  assert.match(embedded, /try \{ Get-NewestBuild \} catch \{/, 'a network problem falls back to the built-in numbers');
+  assert.match(embedded, /\$env:GETLATEST_REPO/, 'a repository copy is the final answer when it is there');
+});
+
+test('the text it prints is plain ASCII, so the console never shows A-with-a-dot', () => {
+  // The owner's screenshot showed "1.0.1) A. Generator" where a middle dot was
+  // meant: the console code page cannot show it.
+  for (const [name, text] of [['get-latest.ps1', ps1], ['the .bat program', embedded]]) {
+    const bad = [...text].filter((ch) => ch.charCodeAt(0) > 126 && ch !== '\r' && ch !== '\n');
+    assert.deepEqual(bad, [], `${name} is ASCII only`);
+  }
 });
 
 test('the .ps1 tells the same story, and keeps its own switches', () => {
@@ -124,6 +157,11 @@ test('the downloader really fetches both files for the newest build', () => {
   assert.match(step, /Pharmacy-Setup-build\$build\.exe/, 'the pharmacy setup is expected');
   assert.match(step, /Generator-Setup-\$generator\.exe/, 'the generator setup is expected');
   assert.match(step, /0x4D -or \$bytes\[1\] -ne 0x5A/, 'the download must be a real Windows program');
+  // The owner's folder already held an old build: it must be replaced and set
+  // aside, not skipped, and no .part file may survive.
+  assert.match(step, /Pharmacy-Setup-build85\.exe/, 'an old build is put in the folder first');
+  assert.match(step, /the old build was not moved into old/, 'the old build goes into old\\');
+  assert.match(step, /a \.part file was left behind/, 'no half download survives');
 });
 
 test('publishing a build that is already released does not fail the run', () => {

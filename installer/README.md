@@ -8,7 +8,7 @@ The folder holds exactly two files, named the way it always has:
 
 | File | What it is |
 | --- | --- |
-| `Pharmacy-Setup-build93.exe` | The Pharmacy **setup** the customer installs. Asks for **Enter your Pharmacy Name** and the **six-character serial key**. |
+| `Pharmacy-Setup-build94.exe` | The Pharmacy **setup** the customer installs. Asks for **Enter your Pharmacy Name** and the **six-character serial key**. |
 | `Generator-Setup-2.3.10.exe` | The owner's licence generator. It prints the six-character install key and has the ⚙ Settings window. |
 
 Install the generator first, create the licence, then run the Pharmacy setup. The
@@ -22,14 +22,20 @@ powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
 
 **`get-latest.bat` works on its own.** Copy that one file anywhere — a new folder
 on the Desktop, a USB stick, this `installer` folder — and double-click it. It
-downloads the two setup files **next to itself**, with the names in the table
-above, and moves any older `Pharmacy-Setup-build*.exe` / `Generator-Setup-*.exe`
-in that folder into `old\` (nothing is deleted).
+asks GitHub which build is the newest (so an old copy of the `.bat` is fine),
+downloads the two setup files **next to itself**, and moves any older
+`Pharmacy-Setup-build*.exe` / `Generator-Setup-*.exe` in that folder into `old\`
+(nothing is deleted).
+
+Every run downloads again — a file that is already in the folder is replaced,
+never skipped — so double-clicking twice is safe and is how you refresh the
+folder. A download goes to `<name>.part` first: if it breaks, the setup that was
+already there stays as it was.
 
 ```
 Desktop\installes\
     get-latest.bat            <- the only file you copy
-    Pharmacy-Setup-build93.exe        (downloaded by it)
+    Pharmacy-Setup-build94.exe        (downloaded by it)
     Generator-Setup-2.3.10.exe        (downloaded by it)
     old\                      <- older builds, kept
 ```
@@ -61,11 +67,11 @@ half file can never be mistaken for an installer.
 Open the two links, save into this folder, and rename the saved files to the two
 names in the table above:
 
-* Setup: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/v1.0.1-build.93/Pharmacy-1.0.1-x64.exe
+* Setup: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/v1.0.1-build.94/Pharmacy-1.0.1-x64.exe
 * Generator 2.3.10: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/generator-v2.3.10/Top-In-Tech-License-Generator-Setup-2.3.10.exe
 
 ```powershell
-Rename-Item .\Pharmacy-1.0.1-x64.exe                     .\Pharmacy-Setup-build93.exe
+Rename-Item .\Pharmacy-1.0.1-x64.exe                     .\Pharmacy-Setup-build94.exe
 Rename-Item .\Top-In-Tech-License-Generator-Setup-2.3.10.exe .\Generator-Setup-2.3.10.exe
 ```
 
@@ -80,7 +86,7 @@ Every green Windows build also commits the setup into the repository at
 ```powershell
 git -C "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro" pull origin main
 Copy-Item "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro\src\pages\Pharmacy-Setup.exe" `
-          "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro\installer\Pharmacy-Setup-build93.exe"
+          "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro\installer\Pharmacy-Setup-build94.exe"
 ```
 
 That file is byte-for-byte the `Pharmacy-1.0.1-x64.exe` from the release: CI
