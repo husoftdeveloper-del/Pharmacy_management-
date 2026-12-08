@@ -7,7 +7,7 @@ rem  folder (Desktop, a USB stick, the installer folder) and double-click it.
 rem  It does not need get-latest.ps1 sitting next to it.
 rem
 rem  It downloads, into the folder this file is in:
-rem    Pharmacy-Setup-build91.exe      the Pharmacy setup (asks for the name and
+rem    Pharmacy-Setup-build92.exe      the Pharmacy setup (asks for the name and
 rem                                    the six-character serial key)
 rem    Generator-Setup-2.3.10.exe      the owner's License Generator, with the
 rem                                    Edit button for a sold licence's duration
@@ -16,7 +16,7 @@ rem  Older copies of those same two names are moved into .\old\ (nothing is
 rem  deleted). Nothing is installed and nothing outside this folder is touched.
 rem
 rem    get-latest.bat                 two files
-rem    get-latest.bat -WithPortable   also Pharmacy-Setup-Portable-build91.exe
+rem    get-latest.bat -WithPortable   also Pharmacy-Setup-Portable-build92.exe
 rem    get-latest.bat -KeepOld        leave older copies in place instead of
 rem                                   moving them into old\
 rem ===========================================================================
@@ -42,7 +42,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$folder='%HERE%';" ^
   "$repo='husoftdeveloper-del/Pharmacy_management-';" ^
   "$base=\"https://github.com/$repo/releases/download\";" ^
-  "$pharmacyVersion='1.0.1'; $buildLabel='build.91'; $generatorVersion='2.3.10';" ^
+  "$pharmacyVersion='1.0.1'; $buildLabel='build.92'; $generatorVersion='2.3.10';" ^
   "$repoRoot=Split-Path -Parent $folder;" ^
   "$versionFile=Join-Path $repoRoot 'src/scripts/version.js';" ^
   "if (Test-Path $versionFile) { $t=Get-Content $versionFile -Raw; if ($t -match \"APP_VERSION='([^']+)'\") { $pharmacyVersion=$Matches[1] }; if ($t -match \"APP_BUILD='(build\.\d+)'\") { $buildLabel=$Matches[1] } };" ^

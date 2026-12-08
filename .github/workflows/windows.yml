@@ -428,9 +428,14 @@ jobs:
           version=$(node -p "require('./package.json').version")
           tag="v$version-$build"
           echo "offering $tag as the latest normal download"
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
-            -F prerelease=false -F make_latest=true >/dev/null
-          gh release view "$tag" --json tagName,isPrerelease --jq '"${tag}: prerelease=\(.isPrerelease)"'
+          # The files are already uploaded at this point, so a hiccup here never
+          # costs a build: retry, and only warn if the flag cannot be cleared.
+          for attempt in 1 2 3; do
+            if gh release edit "$tag" --prerelease=false --latest; then break; fi
+            echo "attempt $attempt could not promote $tag yet, retrying"
+            sleep 5
+          done
+          gh release view "$tag" --json tagName,isPrerelease --jq '"progress: \(.tagName) prerelease=\(.isPrerelease)"' || true
       - name: Update installer in pages folder
         if: success()
         shell: bash
