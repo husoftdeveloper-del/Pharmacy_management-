@@ -489,15 +489,16 @@ jobs:
             "ok  $name  $([math]::Round($size/1KB)) KB" | Out-File -FilePath $log -Append
           }
 
-          # Record the result in the branch: the job log and the artifacts cannot
-          # be read from every environment.
-          Get-ChildItem $folder -Force -Recurse | Format-Table FullName, Length | Out-String | Out-File -FilePath $log -Append
           "problems: $($problems -join '; ')" | Out-File -FilePath $log -Append
-          Copy-Item $log 'downloader.log' -Force
-          Get-Content 'downloader.log'
-          git add -f downloader.log
-          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Record the downloader check output [skip ci]"
-          git push || Write-Host 'could not push the log'
+          Get-Content $log
+          # A failure is recorded in the branch, because the job log and the
+          # artifacts cannot be read from every environment.
+          if ($problems.Count -gt 0) {
+            Copy-Item $log 'downloader.log' -Force
+            git add -f downloader.log
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Record why the downloader check failed [skip ci]"
+            git push || Write-Host 'could not push the log'
+          }
 
           if ($newest -and $newest -notmatch "build\.$build$") {
             Write-Host "note: the published build $newest is newer than this checkout's build.$build"
