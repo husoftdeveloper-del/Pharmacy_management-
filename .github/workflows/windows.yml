@@ -441,13 +441,18 @@ jobs:
         shell: pwsh
         run: |
           # Downloading with the newest build number must really fetch the two
-          # files from the releases, so run the downloadable script once.
+          # files from the releases, so run the downloadable script once, from a
+          # bare folder that contains nothing but the .bat itself.
           $folder = Join-Path $env:RUNNER_TEMP 'desktop-folder'
-          New-Item -ItemType Directory -Path $folder | Out-Null
+          New-Item -ItemType Directory -Path $folder -Force | Out-Null
           Copy-Item installer/get-latest.bat $folder
           $log = Join-Path $env:RUNNER_TEMP 'get-latest.log'
-          & "$folder/get-latest.bat" -NoPause *>&1 | Tee-Object -FilePath $log
-          if ($LASTEXITCODE -ne 0) { Write-Error "get-latest.bat exited with $LASTEXITCODE"; exit 1 }
+          & cmd.exe /c "`"$folder\get-latest.bat`" < NUL" *>&1 | Tee-Object -FilePath $log
+          $code = $LASTEXITCODE
+          Write-Host "get-latest.bat exited with $code"
+          "exit=$code" | Out-File -FilePath $log -Append
+          Get-ChildItem $folder -Force | Format-Table Name, Length | Out-String | Out-File -FilePath $log -Append
+          if ($code -ne 0) { throw "get-latest.bat exited with $code" }
           $version = (Get-Content src/scripts/version.js -Raw)
           $build = [regex]::Match($version, "APP_BUILD='(build\.(\d+))'").Groups[2].Value
           $generator = (Get-Content TopInTech-LicenseGenerator/package.json -Raw | ConvertFrom-Json).version
@@ -460,6 +465,13 @@ jobs:
             if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "$name is not a Windows program" }
             Write-Host ("ok  {0}  {1:N0} KB" -f $name, [math]::Round($size/1KB))
           }
+      - name: Keep the downloader log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: downloader-log
+          path: ${{ runner.temp }}/get-latest.log
+          if-no-files-found: ignore
       - name: Update installer in pages folder
         if: success()
         shell: bash

@@ -78,7 +78,7 @@ test('the downloader really fetches both files for the newest build', () => {
   const step = workflow.slice(workflow.indexOf('- name: End-to-end downloader check'), workflow.indexOf('- name: Update installer in pages folder'));
   assert.ok(step.length > 0, 'there is a downloader check');
   assert.match(step, /Copy-Item installer\/get-latest\.bat \$folder/, 'the .bat is copied alone into an empty folder');
-  assert.match(step, /& "\$folder\/get-latest\.bat" -NoPause/, 'it is run there');
+  assert.match(step, /cmd\.exe \/c .*get-latest\.bat/, 'it is run there, the way a double-click runs it');
   assert.match(step, /Pharmacy-Setup-build\$build\.exe/, 'the pharmacy setup is expected');
   assert.match(step, /Generator-Setup-\$generator\.exe/, 'the generator setup is expected');
   assert.match(step, /0x4D -or \$bytes\[1\] -ne 0x5A/, 'the download must be a real Windows program');
