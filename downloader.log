@@ -1,0 +1,41 @@
+
+  Folder: D:\a\_temp\desktop-folder\
+  Downloading the newest Pharmacy setup and License Generator ...
+
+The system cannot find the path specified.
+
+  Order: install Generator-Setup first and create the licence,
+         then run Pharmacy-Setup and type the pharmacy name and the
+         six-character key.
+
+Press any key to continue . . . 
+exit=0
+
+Name           Length
+----           ------
+get-latest.bat   5795
+
+
+total 85
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:58 .
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:52 ..
+-rw-r--r-- 1 runneradmin 197121  118 Dec  8 10:53 28f67f82-a411-4323-bf16-fa8e06933281.ps1
+-rw-r--r-- 1 runneradmin 197121 3732 Dec  8 10:57 31fb266f-2797-4fb9-9967-77a361d6380f.ps1
+-rw-r--r-- 1 runneradmin 197121  723 Dec  8 10:58 8703273d-695d-4c80-86aa-585921a14ba9.sh
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:53 8e876fa8-202d-4e09-a421-cc9868adb7c2
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:52 _github_workflow
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:58 _runner_file_commands
+-rw-r--r-- 1 runneradmin 197121  235 Dec  8 10:57 af38feed-8d15-46d1-b8a3-01db148f8847.sh
+-rw-r--r-- 1 runneradmin 197121 1409 Dec  8 10:57 b74c3c32-bab7-4ab4-83d3-d44e7b7f4b6c.ps1
+-rw-r--r-- 1 runneradmin 197121  116 Dec  8 10:53 ba336dc5-4a55-4e68-ba63-dafec90e55b0.ps1
+-rw-r--r-- 1 runneradmin 197121 5783 Dec  8 10:57 c155e281-6e81-464b-b0e3-65103e7676c7.ps1
+-rw-r--r-- 1 runneradmin 197121  146 Dec  8 10:54 d5a3eebc-5f73-4d27-8fda-9c50c18e1a5b.ps1
+-rw-r--r-- 1 runneradmin 197121 1518 Dec  8 10:58 d80946f0-5c22-464f-ae3e-553ae34989a5.sh
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 10:58 desktop-folder
+-rw-r--r-- 1 runneradmin 197121 3839 Dec  8 10:58 e1f68c70-8e12-44cc-8470-49914b32c1b3.ps1
+-rw-r--r-- 1 runneradmin 197121   74 Dec  8 10:54 e1fee521-4d47-4a21-9e9e-a7ed1e36e8ee.sh
+-rw-r--r-- 1 runneradmin 197121  123 Dec  8 10:53 f391950f-b9c3-43c5-9145-791b80d9400f.ps1
+-rw-r--r-- 1 runneradmin 197121  636 Dec  8 10:58 f90ebf39-9c86-4cd8-935d-a07d6e981ce4.sh
+-rw-r--r-- 1 runneradmin 197121 1641 Dec  8 10:58 fffd1e80-0713-4916-8645-947a3fb060c3.ps1
+-rw-r--r-- 1 runneradmin 197121  436 Dec  8 10:58 get-latest.log
+-rw-r--r-- 1 runneradmin 197121  479 Dec  8 10:57 pharmacy-activation.nsi
