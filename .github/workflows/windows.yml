@@ -400,7 +400,17 @@ jobs:
           if [ -z "$build" ]; then echo "Cannot read APP_BUILD"; exit 1; fi
           version=$(node -p "require('./package.json').version")
           tag="v$version-$build"
-          gh release create "$tag" release/*.exe release/*.blockmap release/latest.yml --target "$GITHUB_SHA" --title "Pharmacy Management $version — ${build} Windows" --notes "Windows x64 installer and portable application. Electron + HTML/CSS/Vanilla JavaScript + SQLite. Unsigned build: verify the source commit and checksums. See README.md for setup and operational limitations." --prerelease
+          notes="Windows x64 installer and portable application. Electron + HTML/CSS/Vanilla JavaScript + SQLite. Unsigned build: verify the source commit and checksums. See README.md for setup and operational limitations."
+          # A build number is usually published once, but a later commit can keep
+          # the same number when only the docs, the download scripts or the
+          # workflow changed. Publishing again must refresh the files, not fail
+          # the whole run because the tag is already there.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "the release $tag already exists: replacing its files with this build"
+            gh release upload "$tag" release/*.exe release/*.blockmap release/latest.yml --clobber
+          else
+            gh release create "$tag" release/*.exe release/*.blockmap release/latest.yml --target "$GITHUB_SHA" --title "Pharmacy Management $version — ${build} Windows" --notes "$notes" --prerelease
+          fi
       - name: Update installer in pages folder
         if: success()
         shell: bash

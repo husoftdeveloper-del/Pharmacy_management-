@@ -104,7 +104,7 @@ and it downloads the newest **Pharmacy setup** and **License Generator** right
 beside itself, with the build in the name:
 
 ```
-Pharmacy-Setup-build88.exe          ← install this on the pharmacy PC
+Pharmacy-Setup-build89.exe          ← install this on the pharmacy PC
 Generator-Setup-2.3.10.exe          ← install this on the owner's PC
 old\                                ← any older copies, never deleted
 ```

@@ -70,3 +70,14 @@ test('the .ps1 tells the same story, and keeps its own switches', () => {
     assert.ok(bat.includes(name) && ps1.includes(name), `${name} in both`);
   }
 });
+
+test('publishing a build that is already released does not fail the run', () => {
+  // The app is unchanged when only the download scripts move, so the same build
+  // number is published twice. The workflow must refresh the assets instead of
+  // dying on "release already exists".
+  const workflow = fs.readFileSync(path.join(root, '.github/workflows/windows.yml'), 'utf8');
+  const step = workflow.slice(workflow.indexOf('- name: Publish downloadable Windows release'), workflow.indexOf('- name: Update installer in pages folder'));
+  assert.match(step, /gh release view "\$tag" >\/dev\/null 2>&1/, 'it asks whether the tag exists first');
+  assert.match(step, /gh release upload "\$tag" [^\n]*--clobber/, 'an existing release gets the new files');
+  assert.match(step, /gh release create "\$tag"/, 'a new build still creates its release');
+});
