@@ -1,9 +1,9 @@
 # Downloads the newest Pharmacy Setup and License Generator into the folder this
 # script sits in, and names them the way this folder already does:
 #
-#   Pharmacy-Setup-build93.exe
+#   Pharmacy-Setup-build96.exe
 #   Generator-Setup-2.3.10.exe
-#   Pharmacy-Setup-Portable-build93.exe   (only with -WithPortable)
+#   Pharmacy-Setup-Portable-build96.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
@@ -28,7 +28,7 @@ $base = "https://github.com/$repo/releases/download"
 # Ask the working copy first; fall back to the numbers of the release these
 # files came from.
 $pharmacyVersion = '1.0.1'
-$buildLabel = 'build.93'
+$buildLabel = 'build.96'
 $generatorVersion = '2.3.10'
 
 $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
@@ -41,7 +41,7 @@ $generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json
 if (Test-Path $generatorPackage) {
   $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
 }
-# build.93 -> 93, so the file is named like the ones already in this folder.
+# build.96 -> 96, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')
 
 $files = @(
@@ -64,7 +64,7 @@ if ($WithPortable) {
   }
 }
 
-Write-Host "Newest build : $buildLabel (Pharmacy $pharmacyVersion) · Generator $generatorVersion"
+Write-Host "Newest build : Pharmacy $pharmacyVersion $buildLabel   Generator $generatorVersion"
 Write-Host "Folder       : $folder"
 Write-Host ''
 
@@ -73,29 +73,31 @@ $downloaded = @()
 
 foreach ($file in $files) {
   $target = Join-Path $folder $file.Name
-  if (Test-Path $target) {
-    Write-Host "ok      $($file.Name) is already here"
-    $downloaded += $target
-    continue
-  }
   Write-Host "downloading $($file.Name) ..."
+  # The file is always fetched again: a copy already in the folder may be an old
+  # build, or half a download from an interrupted run. It is never deleted first,
+  # so a failed download leaves the file that was already there untouched.
+  $part = Join-Path $folder ($file.Name + '.part')
   try {
     # A release asset answers with a redirect to storage; Invoke-WebRequest
     # follows it and writes the real file.
-    Invoke-WebRequest -Uri $file.Url -OutFile $target -UseBasicParsing
+    Invoke-WebRequest -Uri $file.Url -OutFile $part -UseBasicParsing
   } catch {
+    Remove-Item $part -Force -ErrorAction SilentlyContinue
     Write-Host "FAILED  $($file.Name): $($_.Exception.Message)"
     $failed += 1
     continue
   }
-  $size = (Get-Item $target).Length
+  $size = (Get-Item $part).Length
   # A real setup is tens of megabytes. A tiny file means the download broke, or
   # (the usual mistake) a browser saved the release page instead of the program.
   if ($size -lt 10MB) {
     Write-Host "FAILED  $($file.Name): only $size bytes, the download is incomplete"
-    Remove-Item $target -Force -ErrorAction SilentlyContinue
+    Remove-Item $part -Force -ErrorAction SilentlyContinue
     $failed += 1
   } else {
+    if (Test-Path $target) { Remove-Item $target -Force }
+    Move-Item $part $target
     Write-Host ("ok      {0}  {1:N0} KB" -f $file.Name, [math]::Round($size / 1KB))
     $downloaded += $target
   }

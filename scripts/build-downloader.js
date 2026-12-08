@@ -60,7 +60,7 @@ function program() {
   const paramBlock = /param\([\s\S]*?\n\)\n/;
   if (!paramBlock.test(text)) throw new Error('get-latest.ps1 no longer starts with a param() block');
   text = text.replace(
-    paramBlock,
+    paramBlock, () =>
     [
       '$WithPortable = $env:GETLATEST_WITH_PORTABLE -eq \'1\'',
       '$KeepOld = $env:GETLATEST_KEEP_OLD -eq \'1\'',
@@ -68,14 +68,65 @@ function program() {
     ].join('\n'),
   );
 
+  // The script asks GitHub for the newest published build instead of trusting a
+  // number written into itself, so a copy on the Desktop stays useful after the
+  // next release.
+  const fallbackBlock = /# --- Which version is the newest\?[\s\S]*?^\$generatorVersion = '[^']*'\n/m;
+  if (!fallbackBlock.test(text)) throw new Error('get-latest.ps1 no longer holds the newest-version block');
+  const lines = [
+    '# --- Which version is the newest? ------------------------------------------',
+    '# GitHub is asked first: the highest build number that was published wins, so',
+    '# a copy of this script sitting on the Desktop never goes out of date.',
+    "$pharmacyVersion = '1.0.1'",
+    "$buildLabel = '{build}'",
+    "$generatorVersion = '{generator}'",
+    '',
+    'function Get-NewestBuild {',
+    '  $api = "https://api.github.com/repos/$repo/releases?per_page=30"',
+    '  $releases = Invoke-RestMethod -Uri $api -UseBasicParsing -Headers @{',
+    "    'User-Agent' = 'get-latest'",
+    "    'Accept'     = 'application/vnd.github+json'",
+    '  }',
+    '  $app = $releases |',
+    "    Where-Object { $_.tag_name -match '^v\\d+\\.\\d+\\.\\d+-build\\.\\d+$' } |",
+    "    Sort-Object { [int]($_.tag_name -replace '^.*build\\.', '') } -Descending |",
+    '    Select-Object -First 1',
+    '  $generator = $releases |',
+    "    Where-Object { $_.tag_name -match '^generator-v\\d+\\.\\d+\\.\\d+$' } |",
+    "    Sort-Object { [version]($_.tag_name -replace '^generator-v', '') } -Descending |",
+    '    Select-Object -First 1',
+    '  $found = @{ }',
+    "  if ($app) {",
+    "    $found.Version = $app.tag_name -replace '^v(.*)-build\\..*$', '$1'",
+    "    $found.Build = 'build.' + ($app.tag_name -replace '^.*build\\.', '')",
+    '  }',
+    "  if ($generator) { $found.Generator = $generator.tag_name -replace '^generator-v', '' }",
+    '  return $found',
+    '}',
+    'try {',
+    '  $found = Get-NewestBuild',
+    '  if ($found.Version) { $pharmacyVersion = $found.Version }',
+    '  if ($found.Build) { $buildLabel = $found.Build }',
+    '  if ($found.Generator) { $generatorVersion = $found.Generator }',
+    '} catch {',
+    '  Write-Host "could not ask GitHub which build is the newest: $($_.Exception.Message)"',
+    "  Write-Host 'using the numbers this copy was made with'",
+    '}',
+    '',
+    '# A working copy of the repository is the most exact answer when it is there.',
+    "$repoRoot = $env:GETLATEST_REPO",
+    'if (-not $repoRoot) { $repoRoot = Split-Path -Parent $folder }',
+  ];
+  text = text.replace(fallbackBlock, () => lines.join('\n'));
+
   const folderLine = '$folder = Split-Path -Parent $MyInvocation.MyCommand.Path';
   if (!text.includes(folderLine)) throw new Error('get-latest.ps1 no longer finds its own folder');
-  text = text.replace(folderLine, "$folder = $env:GETLATEST_FOLDER.TrimEnd('\\')");
+  text = text.replace(folderLine, () => "$folder = $env:GETLATEST_FOLDER.TrimEnd('\\')");
 
   const stopLine = "$ErrorActionPreference = 'Stop'";
   if (!text.includes(stopLine)) throw new Error('get-latest.ps1 no longer stops on errors');
   text = text.replace(
-    stopLine,
+    stopLine, () =>
     [
       stopLine,
       "# Older PowerShell may still default to TLS 1.0, which GitHub refuses.",
@@ -85,13 +136,20 @@ function program() {
     ].join('\n'),
   );
 
+  // The numbers this copy was made with, for when GitHub cannot be reached.
+  const numbers = newest();
+  text = text.split('{build}').join(numbers.build).split('{generator}').join(numbers.generator);
+
   // Nothing may keep the console open on its own: the batch file does that.
   return text.replace(/\n+$/, '\n');
 }
 
 function bat() {
+  // cmd.exe refuses a line that grows past ~8 KB once its variables are
+  // expanded. So the program is cut into small numbered variables — each line
+  // expands only itself — and PowerShell puts them back together.
   const encoded = Buffer.from(program(), 'utf8').toString('base64');
-  const chunks = encoded.match(/.{1,240}/g);
+  const chunks = encoded.match(/.{1,700}/g);
 
   const header = [
     '@echo off',
@@ -136,13 +194,19 @@ function bat() {
     'set "GETLATEST_FOLDER=%HERE%"',
     'set "GETLATEST_WITH_PORTABLE=%WITH_PORTABLE%"',
     'set "GETLATEST_KEEP_OLD=%KEEP_OLD%"',
+    'set "GETLATEST_PARTS=' + String(chunks.length) + '"',
     '',
-    'rem The PowerShell program below is base64, so no cmd.exe escaping applies to',
-    'rem it. Regenerate this file with: npm run downloader',
-    "set \"SCRIPT=\"",
+    'rem The PowerShell program is base64, split into numbered pieces so no line',
+    'rem gets longer than cmd.exe allows. Regenerate with: npm run downloader',
   ].join('\r\n');
 
-  const data = chunks.map((chunk) => `set "SCRIPT=%SCRIPT%${chunk}"`).join('\r\n');
+  const data = chunks
+    .map((chunk, index) => `set "GETLATEST_${index + 1}=${chunk}"`)
+    .join('\r\n');
+
+  const loader = [
+    'powershell -NoProfile -ExecutionPolicy Bypass -Command "$b=for($i=1;$i -le [int]$env:GETLATEST_PARTS;$i++){[Environment]::GetEnvironmentVariable(\'GETLATEST_\'+$i)}; iex ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b -join \'\')))"',
+  ].join('\r\n');
 
   const footer = [
     '',
@@ -150,7 +214,7 @@ function bat() {
     'echo   Folder: %HERE%',
     'echo   Downloading the newest Pharmacy setup and License Generator ...',
     'echo.',
-    'powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:SCRIPT)))"',
+    loader,
     'set "CODE=%ERRORLEVEL%"',
     'if not "%CODE%"=="0" goto failed',
     'if not "%NOPAUSE%"=="1" pause',

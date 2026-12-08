@@ -440,31 +440,70 @@ jobs:
         if: success()
         shell: pwsh
         run: |
-          # Downloading with the newest build number must really fetch the two
-          # files from the releases, so run the downloadable script once, from a
-          # bare folder that contains nothing but the .bat itself.
+          # Downloading must really fetch the two files, so the downloadable file
+          # is run once, exactly like a double-click, from a folder that holds
+          # nothing but the .bat and an old build (the owner's situation).
+          $problems = @()
           $folder = Join-Path $env:RUNNER_TEMP 'desktop-folder'
           New-Item -ItemType Directory -Path $folder -Force | Out-Null
           Copy-Item installer/get-latest.bat $folder
+          $stale = Join-Path $folder 'Pharmacy-Setup-build85.exe'
+          [System.IO.File]::WriteAllBytes($stale, [byte[]](0x4D, 0x5A) + [byte[]](1..64))
+
           $log = Join-Path $env:RUNNER_TEMP 'get-latest.log'
-          & cmd.exe /c "`"$folder\get-latest.bat`" < NUL" *>&1 | Tee-Object -FilePath $log
+          "folder: $folder" | Out-File -FilePath $log -Encoding utf8
+          & cmd.exe /c "`"$folder\get-latest.bat`" < NUL" *>&1 | Tee-Object -FilePath $log -Append
           $code = $LASTEXITCODE
-          Write-Host "get-latest.bat exited with $code"
           "exit=$code" | Out-File -FilePath $log -Append
-          Get-ChildItem $folder -Force | Format-Table Name, Length | Out-String | Out-File -FilePath $log -Append
-          if ($code -ne 0) { throw "get-latest.bat exited with $code" }
+          Get-ChildItem $folder -Force -Recurse | Format-Table FullName, Length | Out-String | Out-File -FilePath $log -Append
+          Get-Content $log
+          if ($code -ne 0) { $problems += "get-latest.bat exited with $code" }
+
+          # An old build must be replaced, not skipped, and put aside; no half
+          # download may survive.
+          if (Test-Path (Join-Path $folder 'Pharmacy-Setup-build85.exe')) { $problems += 'the old build is still in the folder' }
+          if (-not (Test-Path (Join-Path $folder 'old\Pharmacy-Setup-build85.exe'))) { $problems += 'the old build was not moved into old\' }
+          if (Get-ChildItem -Path $folder -Filter '*.part') { $problems += 'a .part file was left behind' }
+
+          # What GitHub says is the newest build, to compare with what arrived.
+          $newest = $null
+          try {
+            $releases = Invoke-RestMethod -Uri 'https://api.github.com/repos/husoftdeveloper-del/Pharmacy_management-/releases?per_page=30' -UseBasicParsing -Headers @{ 'User-Agent' = 'ci' }
+            $newest = ($releases | Where-Object { $_.tag_name -match '^v\d+\.\d+\.\d+-build\.\d+$' } | Sort-Object { [int]($_.tag_name -replace '^.*build\.', '') } -Descending | Select-Object -First 1).tag_name
+            "github newest: $newest" | Out-File -FilePath $log -Append
+          } catch {
+            "could not read the release list: $($_.Exception.Message)" | Out-File -FilePath $log -Append
+          }
+
           $version = (Get-Content src/scripts/version.js -Raw)
           $build = [regex]::Match($version, "APP_BUILD='(build\.(\d+))'").Groups[2].Value
           $generator = (Get-Content TopInTech-LicenseGenerator/package.json -Raw | ConvertFrom-Json).version
+          "expected: Pharmacy-Setup-build$build.exe and Generator-Setup-$generator.exe" | Out-File -FilePath $log -Append
           foreach ($name in @("Pharmacy-Setup-build$build.exe", "Generator-Setup-$generator.exe")) {
             $file = Join-Path $folder $name
-            if (-not (Test-Path $file)) { throw "$name was not downloaded" }
+            if (-not (Test-Path $file)) { $problems += "$name was not downloaded"; continue }
             $size = (Get-Item $file).Length
-            if ($size -lt 10MB) { throw "$name is only $size bytes" }
+            if ($size -lt 10MB) { $problems += "$name is only $size bytes"; continue }
             $bytes = [System.IO.File]::ReadAllBytes($file)[0..1]
-            if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "$name is not a Windows program" }
-            Write-Host ("ok  {0}  {1:N0} KB" -f $name, [math]::Round($size/1KB))
+            if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { $problems += "$name is not a Windows program" }
+            "ok  $name  $([math]::Round($size/1KB)) KB" | Out-File -FilePath $log -Append
           }
+
+          "problems: $($problems -join '; ')" | Out-File -FilePath $log -Append
+          Get-Content $log
+          # A failure is recorded in the branch, because the job log and the
+          # artifacts cannot be read from every environment.
+          if ($problems.Count -gt 0) {
+            Copy-Item $log 'downloader.log' -Force
+            git add -f downloader.log
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Record why the downloader check failed [skip ci]"
+            git push || Write-Host 'could not push the log'
+          }
+
+          if ($newest -and $newest -notmatch "build\.$build$") {
+            Write-Host "note: the published build $newest is newer than this checkout's build.$build"
+          }
+          if ($problems.Count -gt 0) { throw ($problems -join '; ') }
       - name: Keep the downloader log
         if: always()
         uses: actions/upload-artifact@v4
