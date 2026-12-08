@@ -451,7 +451,11 @@ jobs:
           $stale = Join-Path $folder 'Pharmacy-Setup-build85.exe'
           [System.IO.File]::WriteAllBytes($stale, [byte[]](0x4D, 0x5A) + [byte[]](1..64))
           $log = Join-Path $env:RUNNER_TEMP 'get-latest.log'
+          # Show the summary as the job runs, not only when it fails.
+          $summary = $env:GITHUB_STEP_SUMMARY
+          $env:GITHUB_STEP_SUMMARY = $null
           & cmd.exe /c "`"$folder\get-latest.bat`" < NUL" *>&1 | Tee-Object -FilePath $log
+          $env:GITHUB_STEP_SUMMARY = $summary
           $code = $LASTEXITCODE
           Write-Host "get-latest.bat exited with $code"
           "exit=$code" | Out-File -FilePath $log -Append
