@@ -1,0 +1,157 @@
+'use strict';
+/* The one-click downloader for the owner's own computer.
+
+   The owner asked how to get these builds onto his Desktop. The answer is a
+   single file: installer/get-latest.bat. It must stand on its own — copied to
+   the Desktop, double-clicked, and it fetches the two setup files beside itself
+   — so these tests pin exactly that. The batch file is generated from the .ps1
+   by scripts/build-downloader.js, so they cannot drift apart. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+const { program } = require('../scripts/build-downloader.js');
+
+const bat = read('installer/get-latest.bat');
+const ps1 = read('installer/get-latest.ps1');
+const pkg = JSON.parse(read('package.json'));
+const generatorPkg = JSON.parse(read('TopInTech-LicenseGenerator/package.json'));
+const versionFile = read('src/scripts/version.js');
+const build = versionFile.match(/APP_BUILD='(build\.\d+)'/)[1];
+const version = versionFile.match(/APP_VERSION='([^']+)'/)[1];
+// The PowerShell the .bat really runs.
+const embedded = (() => {
+  const chunks = [...bat.matchAll(/^set "SCRIPT=%SCRIPT%([A-Za-z0-9+/=]+)"\r?$/gm)].map(m => m[1]);
+  assert.ok(chunks.length > 0, 'the .bat carries the program');
+  return Buffer.from(chunks.join(''), 'base64').toString('utf8');
+})();
+test('the .bat is one file that works on its own, on the Desktop', () => {
+  // No helper is called by path: the program travels inside the .bat, so the
+  // .bat can be the only file in the folder.
+  assert.doesNotMatch(bat, /other get-latest\.ps1/i, 'the .bat must not need the .ps1 beside it');
+  assert.match(bat, /powershell -NoProfile -ExecutionPolicy Bypass -Command/, 'it starts PowerShell itself');
+  assert.match(bat, /set "GETLATEST_FOLDER=%HERE%"/, 'it downloads into its own folder, wherever that is');
+  assert.match(bat, /-WithPortable/, 'the portable build is optional');
+  assert.match(bat, /-KeepOld/, 'older copies can be kept in place');
+  // Nothing is installed, and nothing outside the folder is touched.
+  assert.doesNotMatch(bat, /\bmsiexec|Start-Process|reg add|schtasks/i, 'it must not install or start anything');
+  // cmd.exe must never see a caret continuation or a stray quote in the program.
+  assert.doesNotMatch(bat, /\^\r?$/m, 'no caret continuations');
+  assert.doesNotMatch(bat, /%[^%"]+%[^%"]+%/, 'no doubled percent signs');
+  // The base64 program really is the .ps1 program with the folder and switches
+  // taken from the batch file's environment.
+  assert.match(embedded, /\$folder = \$env:GETLATEST_FOLDER/, 'the folder comes from the .bat');
+  assert.match(embedded, /\$WithPortable = \$env:GETLATEST_WITH_PORTABLE -eq '1'/);
+  assert.match(embedded, /\$KeepOld = \$env:GETLATEST_KEEP_OLD -eq '1'/);
+  assert.doesNotMatch(embedded, /\$MyInvocation/, 'the program no longer depends on being a file');
+  assert.equal(embedded, program(), 'the .bat is what scripts/build-downloader.js writes');
+});
+
+test('the program it runs names the newest build and generator, read from the repository', () => {
+  // The fallbacks match the code in this repository ...
+  assert.ok(embedded.includes(`$buildLabel = '${build}'`), 'it knows the newest build');
+  assert.ok(embedded.includes(`$generatorVersion = '${generatorPkg.version}'`), 'it knows the generator version');
+  // ... and both are re-read from src/scripts/version.js and the generator's
+  // package.json when the script sits inside the repository.
+  assert.match(embedded, /src\/scripts\/version\.js/);
+  assert.match(embedded, /TopInTech-LicenseGenerator\/package\.json/);
+  assert.ok(embedded.includes('Pharmacy-Setup-build$buildNumber.exe'));
+  assert.ok(embedded.includes('Generator-Setup-$generatorVersion.exe'));
+  // The exact release URLs the assets really have.
+  assert.ok(embedded.includes('releases/download'));
+  assert.ok(embedded.includes('$base/v$pharmacyVersion-$buildLabel/Pharmacy-$pharmacyVersion-x64.exe'));
+  assert.ok(embedded.includes('$base/generator-v$generatorVersion/Top-In-Tech-License-Generator-Setup-$generatorVersion.exe'));
+  assert.equal(pkg.version, version, 'package.json and version.js agree');
+});
+
+test('older copies go to old\\ and nothing is deleted', () => {
+  assert.match(embedded, /'old'/, 'there is an old folder');
+  assert.match(embedded, /Move-Item/);
+  assert.doesNotMatch(embedded, /Remove-Item \$folder|Remove-Item \$old|Remove-Item -Recurse|del \//i, 'the folder is never emptied');
+  // A half download is removed so it can never be mistaken for a setup.
+  assert.match(embedded, /Remove-Item \$target -Force -ErrorAction SilentlyContinue/);
+  assert.match(embedded, /10MB/, 'a tiny file is treated as a broken download');
+});
+
+test('the downloader files already carry the newest build number', () => {
+  // install/get-latest.ps1 and .bat keep a fallback for a folder that is not
+  // inside the repository. After a build bump they must be regenerated:
+  //   npm run downloader
+  assert.ok(embedded.includes(`$buildLabel = '${build}'`), 'the .bat fallback is the newest build: run npm run downloader');
+  assert.ok(embedded.includes(`$generatorVersion = '${generatorPkg.version}'`), 'the .bat fallback is the newest generator: run npm run downloader');
+  assert.match(ps1, new RegExp(`\\$buildLabel = '${build}'`), 'the .ps1 fallback is the newest build: run npm run downloader');
+  assert.match(ps1, new RegExp(`\\$generatorVersion = '${generatorPkg.version.replace(/\./g, '\\.')}'`), 'the .ps1 fallback is the newest generator: run npm run downloader');
+  assert.ok(ps1.includes(`Pharmacy-Setup-build${build.replace('build.', '')}.exe`), 'the .ps1 comments name the newest file');
+});
+
+test('the .ps1 tells the same story, and keeps its own switches', () => {
+  assert.match(ps1, /\[switch\]\$WithPortable/);
+  assert.match(ps1, /\[switch\]\$KeepOld/);
+  assert.match(ps1, /Invoke-WebRequest/);
+  assert.match(ps1, /10MB/);
+  assert.doesNotMatch(ps1, /50MB/, 'a 45 MB build is not a broken download');
+  // Both files name the same output names.
+  for (const name of ['Pharmacy-Setup-build', 'Generator-Setup-']) {
+    assert.ok(embedded.includes(name) && ps1.includes(name), `${name} in both`);
+  }
+});
+
+test('the Windows scripts are stored with Windows line endings', () => {
+  // cmd.exe silently skips blocks in a .bat that ends lines with a bare \n, so
+  // a double-clicked copy would download nothing at all.
+  const attributes = fs.readFileSync(path.join(root, '.gitattributes'), 'utf8');
+  for (const pattern of ['*.bat', '*.ps1']) {
+    assert.match(attributes, new RegExp(`\\${pattern} text eol=crlf`), `${pattern} keeps CRLF`);
+  }
+  for (const file of ['installer/get-latest.bat', 'installer/get-latest.ps1']) {
+    const raw = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.ok(raw.includes('\r\n'), `${file} has CRLF line endings`);
+    assert.doesNotMatch(raw.replace(/\r\n/g, ''), /\n/, `${file} has no bare LF`);
+  }
+});
+
+test('the downloader really fetches both files for the newest build', () => {
+  // The build number in the script is a fallback; CI has to prove that running
+  // the script on a bare folder downloads the two setup files it promises.
+  const workflow = fs.readFileSync(path.join(root, '.github/workflows/windows.yml'), 'utf8');
+  const step = workflow.slice(workflow.indexOf('- name: End-to-end downloader check'), workflow.indexOf('- name: Update installer in pages folder'));
+  assert.ok(step.length > 0, 'there is a downloader check');
+  assert.match(step, /Copy-Item installer\/get-latest\.bat \$folder/, 'the .bat is copied alone into an empty folder');
+  assert.match(step, /cmd\.exe \/c .*get-latest\.bat/, 'it is run there, the way a double-click runs it');
+  assert.match(step, /Pharmacy-Setup-build\$build\.exe/, 'the pharmacy setup is expected');
+  assert.match(step, /Generator-Setup-\$generator\.exe/, 'the generator setup is expected');
+  assert.match(step, /0x4D -or \$bytes\[1\] -ne 0x5A/, 'the download must be a real Windows program');
+});
+
+test('publishing a build that is already released does not fail the run', () => {
+  // The app is unchanged when only the download scripts move, so the same build
+  // number is published twice. The workflow must refresh the assets instead of
+  // dying on "release already exists".
+  const workflow = fs.readFileSync(path.join(root, '.github/workflows/windows.yml'), 'utf8');
+  const step = workflow.slice(workflow.indexOf('- name: Publish downloadable Windows release'), workflow.indexOf('- name: Update installer in pages folder'));
+  assert.match(step, /gh release view "\$tag" >\/dev\/null 2>&1/, 'it asks whether the tag exists first');
+  assert.match(step, /gh release upload "\$tag" [^\n]*--clobber/, 'an existing release gets the new files');
+  assert.match(step, /gh release create "\$tag"/, 'a new build still creates its release');
+});
+
+test('a published build is offered as a normal download, not a pre-release', () => {
+  // The downloader asks for the release by tag, and GitHub hides pre-releases
+  // from the latest release and from the website's "Latest" button. A build
+  // must therefore be promoted after its files are uploaded.
+  const workflow = fs.readFileSync(path.join(root, '.github/workflows/windows.yml'), 'utf8');
+  const promote = workflow.slice(workflow.indexOf('- name: Offer this build as a normal download'), workflow.indexOf('- name: Update installer in pages folder'));
+  assert.ok(promote.length > 0, 'there is a promotion step');
+  assert.match(promote, /gh release edit "\$tag" --prerelease=false --latest/, 'the build becomes the latest normal release');
+  assert.match(promote, /for attempt in 1 2 3/, 'a hiccup is retried before the run is marked failed');
+  assert.doesNotMatch(promote, /\$\{tag\}/, 'the tag is never expanded inside a jq program');
+  // version.js is an ES module: require() would throw and leave an empty tag.
+  assert.match(promote, /sed -n "s\/\.\*APP_BUILD=/, 'the build label is read with sed');
+  assert.doesNotMatch(promote, /require\('\.\/src\/scripts\/version\.js'\)/, 'version.js is never require()d');
+  // It must run after the download scripts and setup have been published.
+  assert.ok(workflow.indexOf('Publish downloadable Windows release') < workflow.indexOf('Offer this build as a normal download'), 'promotion happens last');
+  // Re-publishing an existing build leaves it downloadable while files change.
+  assert.match(workflow.slice(workflow.indexOf('Publish downloadable Windows release'), workflow.indexOf('Offer this build as a normal download')), /gh release edit "\$tag" --prerelease\b/);
+});

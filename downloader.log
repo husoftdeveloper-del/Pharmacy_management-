@@ -1,0 +1,55 @@
+
+  Folder: D:\a\_temp\desktop-folder\
+  Downloading the newest Pharmacy setup and License Generator ...
+
+Newest build : build.93 (Pharmacy 1.0.1) · Generator 2.3.10
+Folder       : D:\a\_temp\desktop-folder
+
+downloading Pharmacy-Setup-build93.exe ...
+ok      Pharmacy-Setup-build93.exe  100,634 KB
+downloading Generator-Setup-2.3.10.exe ...
+ok      Generator-Setup-2.3.10.exe  100,301 KB
+
+This folder now holds:
+  Generator-Setup-2.3.10.exe                  100,301 KB
+  Pharmacy-Setup-build93.exe                  100,634 KB
+
+Order: install the Generator first and create the licence, then run the Pharmacy setup.
+The setup asks for: Enter your Pharmacy Name, then the six-character serial key.
+
+  Order: install Generator-Setup first and create the licence,
+         then run Pharmacy-Setup and type the pharmacy name and the
+         six-character key.
+Press any key to continue . . . 
+exit=0
+
+Name                          Length
+----                          ------
+Generator-Setup-2.3.10.exe 102708142
+get-latest.bat                 10843
+Pharmacy-Setup-build93.exe 103049098
+
+
+total 88
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:16 .
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:10 ..
+-rw-r--r-- 1 runneradmin 197121   74 Dec  8 11:12 030085a5-fe77-4855-9a34-5e875e41050a.sh
+-rw-r--r-- 1 runneradmin 197121  636 Dec  8 11:16 3da8746a-e917-45e1-b35a-958003530dcc.sh
+-rw-r--r-- 1 runneradmin 197121 3839 Dec  8 11:15 43becd4e-008a-413c-92b9-fbf617560453.ps1
+-rw-r--r-- 1 runneradmin 197121  118 Dec  8 11:11 54ef4d15-8759-4333-845a-75fe0068af2d.ps1
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:11 7c43e24a-a756-4591-89e5-03f645d47894
+-rw-r--r-- 1 runneradmin 197121 5783 Dec  8 11:15 8704f04b-4283-4c9f-b17b-b0bd7212dd40.ps1
+-rw-r--r-- 1 runneradmin 197121  235 Dec  8 11:15 87cc9339-ae50-4411-ae8b-7c26f78386cb.sh
+-rw-r--r-- 1 runneradmin 197121  723 Dec  8 11:16 88834a64-cb72-4a77-9957-91663a30c536.sh
+-rw-r--r-- 1 runneradmin 197121 1641 Dec  8 11:16 8ffa2f32-e959-48a7-a5d2-a28dca9c0a58.ps1
+-rw-r--r-- 1 runneradmin 197121  116 Dec  8 11:11 95af7bf1-50f1-4ee0-8279-c1c2d5ea81da.ps1
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:10 _github_workflow
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:16 _runner_file_commands
+-rw-r--r-- 1 runneradmin 197121  146 Dec  8 11:12 ab0ea3e3-99e7-4a8c-abd1-77aecdce995d.ps1
+-rw-r--r-- 1 runneradmin 197121 3732 Dec  8 11:15 b4ec7e63-325d-49a4-8c61-e6cca64ecefc.ps1
+-rw-r--r-- 1 runneradmin 197121  123 Dec  8 11:11 d63a65d5-b25c-4de8-9201-8a4b1dc6a222.ps1
+drwxr-xr-x 1 runneradmin 197121    0 Dec  8 11:16 desktop-folder
+-rw-r--r-- 1 runneradmin 197121 1409 Dec  8 11:15 f6aaa790-cdf0-4d2e-99f0-7eff77533f79.ps1
+-rw-r--r-- 1 runneradmin 197121 1518 Dec  8 11:16 f6b71133-7224-4efb-b19a-4f774b1db73f.sh
+-rw-r--r-- 1 runneradmin 197121 1116 Dec  8 11:16 get-latest.log
+-rw-r--r-- 1 runneradmin 197121  479 Dec  8 11:15 pharmacy-activation.nsi

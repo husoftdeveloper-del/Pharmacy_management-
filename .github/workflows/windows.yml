@@ -400,7 +400,78 @@ jobs:
           if [ -z "$build" ]; then echo "Cannot read APP_BUILD"; exit 1; fi
           version=$(node -p "require('./package.json').version")
           tag="v$version-$build"
-          gh release create "$tag" release/*.exe release/*.blockmap release/latest.yml --target "$GITHUB_SHA" --title "Pharmacy Management $version — ${build} Windows" --notes "Windows x64 installer and portable application. Electron + HTML/CSS/Vanilla JavaScript + SQLite. Unsigned build: verify the source commit and checksums. See README.md for setup and operational limitations." --prerelease
+          notes="Windows x64 installer and portable application. Electron + HTML/CSS/Vanilla JavaScript + SQLite. Unsigned build: verify the source commit and checksums. See README.md for setup and operational limitations."
+          # A build number is usually published once, but a later commit can keep
+          # the same number when only the docs, the download scripts or the
+          # workflow changed. Publishing again must refresh the files, not fail
+          # the whole run because the tag is already there.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "the release $tag already exists: replacing its files with this build"
+            gh release upload "$tag" release/*.exe release/*.blockmap release/latest.yml --clobber
+            # A build starts as a pre-release so half-published releases are never
+            # offered as the official download. The last step, once everything is
+            # uploaded, promotes it so ordinary visitors can download it again.
+            gh release edit "$tag" --prerelease --title "Pharmacy Management $version — ${build} Windows"
+          else
+            gh release create "$tag" release/*.exe release/*.blockmap release/latest.yml --target "$GITHUB_SHA" --title "Pharmacy Management $version — ${build} Windows" --notes "$notes" --prerelease
+          fi
+      - name: Offer this build as a normal download
+        if: success()
+        shell: bash
+        # version.js is an ES module, so its build label is read with sed here
+        # exactly as the publishing step above does it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build=$(sed -n "s/.*APP_BUILD='\(build\.[0-9]*\)'.*/\1/p" src/scripts/version.js)
+          if [ -z "$build" ]; then echo "Cannot read APP_BUILD"; exit 1; fi
+          version=$(node -p "require('./package.json').version")
+          tag="v$version-$build"
+          echo "offering $tag as the latest normal download"
+          # The files are already uploaded at this point, so a hiccup here never
+          # costs a build: retry, and only warn if the flag cannot be cleared.
+          for attempt in 1 2 3; do
+            if gh release edit "$tag" --prerelease=false --latest; then break; fi
+            echo "attempt $attempt could not promote $tag yet, retrying"
+            sleep 5
+          done
+          gh release view "$tag" --json tagName,isPrerelease --jq '"progress: \(.tagName) prerelease=\(.isPrerelease)"' || true
+      - name: End-to-end downloader check
+        if: success()
+        shell: pwsh
+        run: |
+          # Downloading with the newest build number must really fetch the two
+          # files from the releases, so run the downloadable script once, from a
+          # bare folder that contains nothing but the .bat itself.
+          $folder = Join-Path $env:RUNNER_TEMP 'desktop-folder'
+          New-Item -ItemType Directory -Path $folder -Force | Out-Null
+          Copy-Item installer/get-latest.bat $folder
+          $log = Join-Path $env:RUNNER_TEMP 'get-latest.log'
+          & cmd.exe /c "`"$folder\get-latest.bat`" < NUL" *>&1 | Tee-Object -FilePath $log
+          $code = $LASTEXITCODE
+          Write-Host "get-latest.bat exited with $code"
+          "exit=$code" | Out-File -FilePath $log -Append
+          Get-ChildItem $folder -Force | Format-Table Name, Length | Out-String | Out-File -FilePath $log -Append
+          if ($code -ne 0) { throw "get-latest.bat exited with $code" }
+          $version = (Get-Content src/scripts/version.js -Raw)
+          $build = [regex]::Match($version, "APP_BUILD='(build\.(\d+))'").Groups[2].Value
+          $generator = (Get-Content TopInTech-LicenseGenerator/package.json -Raw | ConvertFrom-Json).version
+          foreach ($name in @("Pharmacy-Setup-build$build.exe", "Generator-Setup-$generator.exe")) {
+            $file = Join-Path $folder $name
+            if (-not (Test-Path $file)) { throw "$name was not downloaded" }
+            $size = (Get-Item $file).Length
+            if ($size -lt 10MB) { throw "$name is only $size bytes" }
+            $bytes = [System.IO.File]::ReadAllBytes($file)[0..1]
+            if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "$name is not a Windows program" }
+            Write-Host ("ok  {0}  {1:N0} KB" -f $name, [math]::Round($size/1KB))
+          }
+      - name: Keep the downloader log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: downloader-log
+          path: ${{ runner.temp }}/get-latest.log
+          if-no-files-found: ignore
       - name: Update installer in pages folder
         if: success()
         shell: bash

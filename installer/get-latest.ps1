@@ -1,9 +1,9 @@
 # Downloads the newest Pharmacy Setup and License Generator into the folder this
 # script sits in, and names them the way this folder already does:
 #
-#   Pharmacy-Setup-build88.exe
+#   Pharmacy-Setup-build93.exe
 #   Generator-Setup-2.3.10.exe
-#   Pharmacy-Setup-Portable-build88.exe   (only with -WithPortable)
+#   Pharmacy-Setup-Portable-build93.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
@@ -13,7 +13,9 @@
 # folder is touched. The version numbers are read from the repository when it is
 # available, so this script does not go stale.
 param(
-  [switch]$WithPortable
+  [switch]$WithPortable,
+  # Leave older setup files in place instead of moving them into .\old.
+  [switch]$KeepOld
 )
 $ErrorActionPreference = 'Stop'
 
@@ -26,7 +28,7 @@ $base = "https://github.com/$repo/releases/download"
 # Ask the working copy first; fall back to the numbers of the release these
 # files came from.
 $pharmacyVersion = '1.0.1'
-$buildLabel = 'build.88'
+$buildLabel = 'build.93'
 $generatorVersion = '2.3.10'
 
 $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
@@ -39,7 +41,7 @@ $generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json
 if (Test-Path $generatorPackage) {
   $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
 }
-# build.88 -> 88, so the file is named like the ones already in this folder.
+# build.93 -> 93, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')
 
 $files = @(
@@ -87,7 +89,9 @@ foreach ($file in $files) {
     continue
   }
   $size = (Get-Item $target).Length
-  if ($size -lt 50MB) {
+  # A real setup is tens of megabytes. A tiny file means the download broke, or
+  # (the usual mistake) a browser saved the release page instead of the program.
+  if ($size -lt 10MB) {
     Write-Host "FAILED  $($file.Name): only $size bytes, the download is incomplete"
     Remove-Item $target -Force -ErrorAction SilentlyContinue
     $failed += 1
@@ -107,6 +111,7 @@ if ($failed -gt 0) {
 $old = Join-Path $folder 'old'
 $patterns = @('Pharmacy-Setup-build*.exe', 'Generator-Setup-*.exe', 'Pharmacy-Setup-Portable-build*.exe')
 $moved = 0
+if ($KeepOld) { $patterns = @() }
 foreach ($pattern in $patterns) {
   Get-ChildItem $folder -Filter $pattern -File | Where-Object { $downloaded -notcontains $_.FullName } | ForEach-Object {
     if (-not (Test-Path $old)) { New-Item -ItemType Directory -Path $old | Out-Null }

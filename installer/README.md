@@ -8,7 +8,7 @@ The folder holds exactly two files, named the way it always has:
 
 | File | What it is |
 | --- | --- |
-| `Pharmacy-Setup-build88.exe` | The Pharmacy **setup** the customer installs. Asks for **Enter your Pharmacy Name** and the **six-character serial key**. |
+| `Pharmacy-Setup-build93.exe` | The Pharmacy **setup** the customer installs. Asks for **Enter your Pharmacy Name** and the **six-character serial key**. |
 | `Generator-Setup-2.3.10.exe` | The owner's licence generator. It prints the six-character install key and has the ⚙ Settings window. |
 
 Install the generator first, create the licence, then run the Pharmacy setup. The
@@ -18,24 +18,42 @@ Portable build is optional and only for testing:
 powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
 ```
 
-## 1. Replace the two old files with the newest ones (double-click)
+## 1. Put the newest two files in any folder (double-click)
 
-Open this `installer` folder in File Explorer and **double-click
-`get-latest.bat`**. It:
+**`get-latest.bat` works on its own.** Copy that one file anywhere — a new folder
+on the Desktop, a USB stick, this `installer` folder — and double-click it. It
+downloads the two setup files **next to itself**, with the names in the table
+above, and moves any older `Pharmacy-Setup-build*.exe` / `Generator-Setup-*.exe`
+in that folder into `old\` (nothing is deleted).
 
-* reads the newest build from the repository (`build.88`, generator `2.3.10`),
-* downloads `Pharmacy-Setup-build88.exe` and `Generator-Setup-2.3.10.exe` here,
-* moves any **older** `Pharmacy-Setup-build*.exe` / `Generator-Setup-*.exe` into
-  `.\old\` (nothing is deleted),
-* prints the folder listing and the size of each file.
+```
+Desktop\installes\
+    get-latest.bat            <- the only file you copy
+    Pharmacy-Setup-build93.exe        (downloaded by it)
+    Generator-Setup-2.3.10.exe        (downloaded by it)
+    old\                      <- older builds, kept
+```
 
-The same from a terminal:
+Options: `get-latest.bat -WithPortable` also fetches the portable copy,
+`get-latest.bat -KeepOld` leaves older files where they are, and
+`get-latest.bat -NoPause` closes the window by itself (used by the CI check).
+
+The `.bat` is generated, and it is one file on purpose: the whole PowerShell
+program travels inside it. After changing `get-latest.ps1`, or after a build
+bump, regenerate both files — this also writes the newest version numbers into
+them — and commit the result:
+
+```powershell
+npm run downloader
+```
+
+The same from a terminal (needs `get-latest.ps1` beside it):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 ```
 
-A download that is interrupted (smaller than 50 MB) is deleted and reported, so a
+A download that is interrupted (smaller than 10 MB) is deleted and reported, so a
 half file can never be mistaken for an installer.
 
 ## 2. Download by hand, then rename
@@ -43,11 +61,11 @@ half file can never be mistaken for an installer.
 Open the two links, save into this folder, and rename the saved files to the two
 names in the table above:
 
-* Setup: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/v1.0.1-build.88/Pharmacy-1.0.1-x64.exe
+* Setup: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/v1.0.1-build.93/Pharmacy-1.0.1-x64.exe
 * Generator 2.3.10: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/generator-v2.3.10/Top-In-Tech-License-Generator-Setup-2.3.10.exe
 
 ```powershell
-Rename-Item .\Pharmacy-1.0.1-x64.exe                     .\Pharmacy-Setup-build88.exe
+Rename-Item .\Pharmacy-1.0.1-x64.exe                     .\Pharmacy-Setup-build93.exe
 Rename-Item .\Top-In-Tech-License-Generator-Setup-2.3.10.exe .\Generator-Setup-2.3.10.exe
 ```
 
@@ -62,7 +80,7 @@ Every green Windows build also commits the setup into the repository at
 ```powershell
 git -C "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro" pull origin main
 Copy-Item "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro\src\pages\Pharmacy-Setup.exe" `
-          "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro\installer\Pharmacy-Setup-build88.exe"
+          "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro\installer\Pharmacy-Setup-build93.exe"
 ```
 
 That file is byte-for-byte the `Pharmacy-1.0.1-x64.exe` from the release: CI

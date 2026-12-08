@@ -1,0 +1,6 @@
+# Windows script files must keep Windows line endings in the checkout. cmd.exe
+# mis-reads a batch file whose blocks and ^-continuations end in a bare \n: the
+# lines are silently skipped, so a double-clicked .bat appears to do nothing.
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf

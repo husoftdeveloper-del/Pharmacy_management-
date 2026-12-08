@@ -1,0 +1,178 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * Builds installer/get-latest.bat from installer/get-latest.ps1.
+ *
+ * The .bat has to work when it is the ONLY file in a folder (the Desktop), so it
+ * cannot call the .ps1 next to it and it cannot carry a second copy of the logic
+ * that could drift. Instead, the whole PowerShell program is embedded in it as
+ * base64 and decoded while it runs. The batch file therefore never contains a
+ * PowerShell quotation mark, a caret continuation or a % sign that cmd.exe could
+ * swallow, which is what used to make a double-clicked copy do nothing.
+ *
+ * Usage: node scripts/build-downloader.js        (rewrite the .bat)
+ */
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const ps1Path = path.join(root, 'installer/get-latest.ps1');
+const batPath = path.join(root, 'installer/get-latest.bat');
+
+/** The newest version numbers, read from the source of truth in the repository. */
+function newest() {
+  const versionFile = fs.readFileSync(path.join(root, 'src/scripts/version.js'), 'utf8');
+  const version = versionFile.match(/APP_VERSION='([^']+)'/);
+  const build = versionFile.match(/APP_BUILD='(build\.[0-9]+)'/);
+  if (!version || !build) throw new Error('src/scripts/version.js has no APP_VERSION / APP_BUILD');
+  const generator = JSON.parse(
+    fs.readFileSync(path.join(root, 'TopInTech-LicenseGenerator/package.json'), 'utf8'),
+  ).version;
+  return { version: version[1], build: build[1], generator };
+}
+
+/**
+ * Writes the newest numbers into get-latest.ps1, so the .ps1 and the .bat work
+ * on their own even where the repository is not next to them.
+ */
+function refreshFallbacks() {
+  const { version, build, generator } = newest();
+  const number = build.replace('build.', '');
+  let text = fs.readFileSync(ps1Path, 'utf8').replace(/\r\n/g, '\n');
+  text = text
+    .replace(/^(#\s+Pharmacy-Setup-build)\d+(\.exe)$/m, `$1${number}$2`)
+    .replace(/^(#\s+Pharmacy-Setup-Portable-build)\d+(\.exe)/m, `$1${number}$2`)
+    .replace(/^(#\s+Generator-Setup-)\S+(\.exe)$/m, `$1${generator}$2`)
+    .replace(/^(#\s+build\.)\d+( -> )\d+/m, `$1${number}$2${number}`)
+    .replace(/^\$pharmacyVersion = '[^']*'/m, `$pharmacyVersion = '${version}'`)
+    .replace(/^\$buildLabel = '[^']*'/m, `$buildLabel = '${build}'`)
+    .replace(/^\$generatorVersion = '[^']*'/m, `$generatorVersion = '${generator}'`);
+  fs.writeFileSync(ps1Path, text.replace(/\n/g, '\r\n'), 'utf8');
+  return { version, build, generator };
+}
+
+/** The PowerShell program that the .bat carries, taken from get-latest.ps1. */
+function program() {
+  let text = fs.readFileSync(ps1Path, 'utf8').replace(/\r\n/g, '\n');
+
+  // The switches come from the batch file's own arguments, through the
+  // environment, because a base64 program has no parameter block.
+  const paramBlock = /param\([\s\S]*?\n\)\n/;
+  if (!paramBlock.test(text)) throw new Error('get-latest.ps1 no longer starts with a param() block');
+  text = text.replace(
+    paramBlock,
+    [
+      '$WithPortable = $env:GETLATEST_WITH_PORTABLE -eq \'1\'',
+      '$KeepOld = $env:GETLATEST_KEEP_OLD -eq \'1\'',
+      '',
+    ].join('\n'),
+  );
+
+  const folderLine = '$folder = Split-Path -Parent $MyInvocation.MyCommand.Path';
+  if (!text.includes(folderLine)) throw new Error('get-latest.ps1 no longer finds its own folder');
+  text = text.replace(folderLine, "$folder = $env:GETLATEST_FOLDER.TrimEnd('\\')");
+
+  const stopLine = "$ErrorActionPreference = 'Stop'";
+  if (!text.includes(stopLine)) throw new Error('get-latest.ps1 no longer stops on errors');
+  text = text.replace(
+    stopLine,
+    [
+      stopLine,
+      "# Older PowerShell may still default to TLS 1.0, which GitHub refuses.",
+      "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12",
+      "# The progress bar makes a 100 MB download several times slower.",
+      "$ProgressPreference = 'SilentlyContinue'",
+    ].join('\n'),
+  );
+
+  // Nothing may keep the console open on its own: the batch file does that.
+  return text.replace(/\n+$/, '\n');
+}
+
+function bat() {
+  const encoded = Buffer.from(program(), 'utf8').toString('base64');
+  const chunks = encoded.match(/.{1,240}/g);
+
+  const header = [
+    '@echo off',
+    'rem ===========================================================================',
+    'rem  get-latest.bat - download the two newest setup files, by double-click.',
+    'rem',
+    'rem  This file is self-contained on purpose: copy ONLY this file to any folder',
+    'rem  (the Desktop, a USB stick, the installer folder) and double-click it. It',
+    'rem  does not need get-latest.ps1 sitting next to it.',
+    'rem',
+    'rem  It downloads, into the folder this file is in:',
+    'rem    Pharmacy-Setup-buildNN.exe',
+    'rem        the Pharmacy setup (asks for the pharmacy name and the',
+    'rem        six-character serial key)',
+    'rem    Generator-Setup-N.N.N.exe',
+    'rem        the owner License Generator, with the Edit button that changes',
+    'rem        how long a sold licence lasts',
+    'rem',
+    'rem  Older copies of those same names are moved into the old subfolder',
+    'rem  (nothing is deleted). Nothing is installed and nothing outside this',
+    'rem  folder is touched.',
+    'rem',
+    'rem    get-latest.bat                 two files',
+    'rem    get-latest.bat -WithPortable   also Pharmacy-Setup-Portable-buildNN.exe',
+    'rem    get-latest.bat -KeepOld        leave older copies in place',
+    'rem    get-latest.bat -NoPause        do not wait for a key at the end',
+    'rem ===========================================================================',
+    'setlocal EnableExtensions',
+    'title Download the latest Pharmacy and Generator setup files',
+    'set "HERE=%~dp0"',
+    'set "WITH_PORTABLE=0"',
+    'set "KEEP_OLD=0"',
+    'set "NOPAUSE=0"',
+    'for %%A in (%*) do (',
+    '  if /I "%%~A"=="-WithPortable" set "WITH_PORTABLE=1"',
+    '  if /I "%%~A"=="/WithPortable" set "WITH_PORTABLE=1"',
+    '  if /I "%%~A"=="-KeepOld" set "KEEP_OLD=1"',
+    '  if /I "%%~A"=="/KeepOld" set "KEEP_OLD=1"',
+    '  if /I "%%~A"=="-NoPause" set "NOPAUSE=1"',
+    '  if /I "%%~A"=="/NoPause" set "NOPAUSE=1"',
+    ')',
+    'set "GETLATEST_FOLDER=%HERE%"',
+    'set "GETLATEST_WITH_PORTABLE=%WITH_PORTABLE%"',
+    'set "GETLATEST_KEEP_OLD=%KEEP_OLD%"',
+    '',
+    'rem The PowerShell program below is base64, so no cmd.exe escaping applies to',
+    'rem it. Regenerate this file with: npm run downloader',
+    "set \"SCRIPT=\"",
+  ].join('\r\n');
+
+  const data = chunks.map((chunk) => `set "SCRIPT=%SCRIPT%${chunk}"`).join('\r\n');
+
+  const footer = [
+    '',
+    'echo.',
+    'echo   Folder: %HERE%',
+    'echo   Downloading the newest Pharmacy setup and License Generator ...',
+    'echo.',
+    'powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:SCRIPT)))"',
+    'set "CODE=%ERRORLEVEL%"',
+    'if not "%CODE%"=="0" goto failed',
+    'if not "%NOPAUSE%"=="1" pause',
+    'exit /b 0',
+    '',
+    ':failed',
+    'echo.',
+    'echo   Something did not download. Check the connection, or open:',
+    'echo   https://github.com/husoftdeveloper-del/Pharmacy_management-/releases',
+    'if not "%NOPAUSE%"=="1" pause',
+    'exit /b 1',
+    '',
+  ].join('\r\n');
+
+  return `${header}\r\n${data}\r\n${footer}`;
+}
+
+module.exports = { program, bat, newest, refreshFallbacks, ps1Path, batPath };
+
+if (require.main === module) {
+  const { version, build, generator } = refreshFallbacks();
+  fs.writeFileSync(batPath, bat(), 'utf8');
+  console.log(`wrote ${path.relative(root, ps1Path)} and ${path.relative(root, batPath)}`);
+  console.log(`Pharmacy ${version} ${build}, Generator ${generator}`);
+}
