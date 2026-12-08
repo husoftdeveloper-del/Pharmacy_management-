@@ -8,7 +8,7 @@ The folder holds exactly two files, named the way it always has:
 
 | File | What it is |
 | --- | --- |
-| `Pharmacy-Setup-build92.exe` | The Pharmacy **setup** the customer installs. Asks for **Enter your Pharmacy Name** and the **six-character serial key**. |
+| `Pharmacy-Setup-build93.exe` | The Pharmacy **setup** the customer installs. Asks for **Enter your Pharmacy Name** and the **six-character serial key**. |
 | `Generator-Setup-2.3.10.exe` | The owner's licence generator. It prints the six-character install key and has the ⚙ Settings window. |
 
 Install the generator first, create the licence, then run the Pharmacy setup. The
@@ -29,13 +29,23 @@ in that folder into `old\` (nothing is deleted).
 ```
 Desktop\installes\
     get-latest.bat            <- the only file you copy
-    Pharmacy-Setup-build92.exe        (downloaded by it)
+    Pharmacy-Setup-build93.exe        (downloaded by it)
     Generator-Setup-2.3.10.exe        (downloaded by it)
     old\                      <- older builds, kept
 ```
 
-Options: `get-latest.bat -WithPortable` also fetches the portable copy, and
-`get-latest.bat -KeepOld` leaves older files where they are.
+Options: `get-latest.bat -WithPortable` also fetches the portable copy,
+`get-latest.bat -KeepOld` leaves older files where they are, and
+`get-latest.bat -NoPause` closes the window by itself (used by the CI check).
+
+The `.bat` is generated, and it is one file on purpose: the whole PowerShell
+program travels inside it. After changing `get-latest.ps1`, or after a build
+bump, regenerate both files — this also writes the newest version numbers into
+them — and commit the result:
+
+```powershell
+npm run downloader
+```
 
 The same from a terminal (needs `get-latest.ps1` beside it):
 
@@ -51,11 +61,11 @@ half file can never be mistaken for an installer.
 Open the two links, save into this folder, and rename the saved files to the two
 names in the table above:
 
-* Setup: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/v1.0.1-build.92/Pharmacy-1.0.1-x64.exe
+* Setup: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/v1.0.1-build.93/Pharmacy-1.0.1-x64.exe
 * Generator 2.3.10: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/generator-v2.3.10/Top-In-Tech-License-Generator-Setup-2.3.10.exe
 
 ```powershell
-Rename-Item .\Pharmacy-1.0.1-x64.exe                     .\Pharmacy-Setup-build92.exe
+Rename-Item .\Pharmacy-1.0.1-x64.exe                     .\Pharmacy-Setup-build93.exe
 Rename-Item .\Top-In-Tech-License-Generator-Setup-2.3.10.exe .\Generator-Setup-2.3.10.exe
 ```
 
@@ -70,7 +80,7 @@ Every green Windows build also commits the setup into the repository at
 ```powershell
 git -C "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro" pull origin main
 Copy-Item "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro\src\pages\Pharmacy-Setup.exe" `
-          "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro\installer\Pharmacy-Setup-build92.exe"
+          "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro\installer\Pharmacy-Setup-build93.exe"
 ```
 
 That file is byte-for-byte the `Pharmacy-1.0.1-x64.exe` from the release: CI

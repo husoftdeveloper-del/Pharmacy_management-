@@ -4,7 +4,8 @@
    The owner asked how to get these builds onto his Desktop. The answer is a
    single file: installer/get-latest.bat. It must stand on its own — copied to
    the Desktop, double-clicked, and it fetches the two setup files beside itself
-   — so these tests pin exactly that. */
+   — so these tests pin exactly that. The batch file is generated from the .ps1
+   by scripts/build-downloader.js, so they cannot drift apart. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -12,6 +13,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+const { program } = require('../scripts/build-downloader.js');
 
 const bat = read('installer/get-latest.bat');
 const ps1 = read('installer/get-latest.ps1');
@@ -20,43 +22,69 @@ const generatorPkg = JSON.parse(read('TopInTech-LicenseGenerator/package.json'))
 const versionFile = read('src/scripts/version.js');
 const build = versionFile.match(/APP_BUILD='(build\.\d+)'/)[1];
 const version = versionFile.match(/APP_VERSION='([^']+)'/)[1];
-
+// The PowerShell the .bat really runs.
+const embedded = (() => {
+  const chunks = [...bat.matchAll(/^set "SCRIPT=%SCRIPT%([A-Za-z0-9+/=]+)"\r?$/gm)].map(m => m[1]);
+  assert.ok(chunks.length > 0, 'the .bat carries the program');
+  return Buffer.from(chunks.join(''), 'base64').toString('utf8');
+})();
 test('the .bat is one file that works on its own, on the Desktop', () => {
-  // No helper is called by path: the PowerShell is inline, so the .bat can be
-  // the only file in the folder.
-  assert.doesNotMatch(bat, /-File\s+"?%~dp0get-latest\.ps1/i, 'the .bat must not need the .ps1 beside it');
-  assert.match(bat, /powershell -NoProfile -ExecutionPolicy Bypass -Command/, 'the work is inline PowerShell');
-  assert.match(bat, /%~dp0/, 'it downloads into its own folder, wherever that is');
+  // No helper is called by path: the program travels inside the .bat, so the
+  // .bat can be the only file in the folder.
+  assert.doesNotMatch(bat, /other get-latest\.ps1/i, 'the .bat must not need the .ps1 beside it');
+  assert.match(bat, /powershell -NoProfile -ExecutionPolicy Bypass -Command/, 'it starts PowerShell itself');
+  assert.match(bat, /set "GETLATEST_FOLDER=%HERE%"/, 'it downloads into its own folder, wherever that is');
   assert.match(bat, /-WithPortable/, 'the portable build is optional');
   assert.match(bat, /-KeepOld/, 'older copies can be kept in place');
   // Nothing is installed, and nothing outside the folder is touched.
-  assert.doesNotMatch(bat, /\bmsiexec|Start-Process|\.exe"|reg add|schtasks/i, 'it must not install or start anything');
+  assert.doesNotMatch(bat, /\bmsiexec|Start-Process|reg add|schtasks/i, 'it must not install or start anything');
+  // cmd.exe must never see a caret continuation or a stray quote in the program.
+  assert.doesNotMatch(bat, /\^\r?$/m, 'no caret continuations');
+  assert.doesNotMatch(bat, /%[^%"]+%[^%"]+%/, 'no doubled percent signs');
+  // The base64 program really is the .ps1 program with the folder and switches
+  // taken from the batch file's environment.
+  assert.match(embedded, /\$folder = \$env:GETLATEST_FOLDER/, 'the folder comes from the .bat');
+  assert.match(embedded, /\$WithPortable = \$env:GETLATEST_WITH_PORTABLE -eq '1'/);
+  assert.match(embedded, /\$KeepOld = \$env:GETLATEST_KEEP_OLD -eq '1'/);
+  assert.doesNotMatch(embedded, /\$MyInvocation/, 'the program no longer depends on being a file');
+  assert.equal(embedded, program(), 'the .bat is what scripts/build-downloader.js writes');
 });
 
-test('the names it writes are the newest build and generator, read from the repository', () => {
-  // The fallbacks in the file match the code in this repository ...
-  assert.ok(bat.includes(`'build.${build.replace('build.', '')}'`), 'the .bat knows the newest build');
-  assert.ok(bat.includes(`$generatorVersion='${generatorPkg.version}'`), 'the .bat knows the generator version');
+test('the program it runs names the newest build and generator, read from the repository', () => {
+  // The fallbacks match the code in this repository ...
+  assert.ok(embedded.includes(`$buildLabel = '${build}'`), 'it knows the newest build');
+  assert.ok(embedded.includes(`$generatorVersion = '${generatorPkg.version}'`), 'it knows the generator version');
   // ... and both are re-read from src/scripts/version.js and the generator's
   // package.json when the script sits inside the repository.
-  assert.match(bat, /src\/scripts\/version\.js/);
-  assert.match(bat, /TopInTech-LicenseGenerator\/package\.json/);
-  assert.ok(bat.includes(`Pharmacy-Setup-build$number.exe`));
-  assert.ok(bat.includes(`Generator-Setup-$generatorVersion.exe`));
+  assert.match(embedded, /src\/scripts\/version\.js/);
+  assert.match(embedded, /TopInTech-LicenseGenerator\/package\.json/);
+  assert.ok(embedded.includes('Pharmacy-Setup-build$buildNumber.exe'));
+  assert.ok(embedded.includes('Generator-Setup-$generatorVersion.exe'));
   // The exact release URLs the assets really have.
-  assert.ok(bat.includes('releases/download'));
-  assert.ok(bat.includes(`$base/v$pharmacyVersion-$buildLabel/Pharmacy-$pharmacyVersion-x64.exe`));
-  assert.ok(bat.includes(`$base/generator-v$generatorVersion/Top-In-Tech-License-Generator-Setup-$generatorVersion.exe`));
+  assert.ok(embedded.includes('releases/download'));
+  assert.ok(embedded.includes('$base/v$pharmacyVersion-$buildLabel/Pharmacy-$pharmacyVersion-x64.exe'));
+  assert.ok(embedded.includes('$base/generator-v$generatorVersion/Top-In-Tech-License-Generator-Setup-$generatorVersion.exe'));
   assert.equal(pkg.version, version, 'package.json and version.js agree');
 });
 
 test('older copies go to old\\ and nothing is deleted', () => {
-  assert.match(bat, /'old'/, 'there is an old folder');
-  assert.match(bat, /Move-Item/);
-  assert.doesNotMatch(bat, /Remove-Item \$folder|Remove-Item \$old|Remove-Item -Recurse|del \//i, 'the folder is never emptied');
+  assert.match(embedded, /'old'/, 'there is an old folder');
+  assert.match(embedded, /Move-Item/);
+  assert.doesNotMatch(embedded, /Remove-Item \$folder|Remove-Item \$old|Remove-Item -Recurse|del \//i, 'the folder is never emptied');
   // A half download is removed so it can never be mistaken for a setup.
-  assert.match(bat, /Remove-Item \$target -Force -ErrorAction SilentlyContinue/);
-  assert.match(bat, /10MB/, 'a tiny file is treated as a broken download');
+  assert.match(embedded, /Remove-Item \$target -Force -ErrorAction SilentlyContinue/);
+  assert.match(embedded, /10MB/, 'a tiny file is treated as a broken download');
+});
+
+test('the downloader files already carry the newest build number', () => {
+  // install/get-latest.ps1 and .bat keep a fallback for a folder that is not
+  // inside the repository. After a build bump they must be regenerated:
+  //   npm run downloader
+  assert.ok(embedded.includes(`$buildLabel = '${build}'`), 'the .bat fallback is the newest build: run npm run downloader');
+  assert.ok(embedded.includes(`$generatorVersion = '${generatorPkg.version}'`), 'the .bat fallback is the newest generator: run npm run downloader');
+  assert.match(ps1, new RegExp(`\\$buildLabel = '${build}'`), 'the .ps1 fallback is the newest build: run npm run downloader');
+  assert.match(ps1, new RegExp(`\\$generatorVersion = '${generatorPkg.version.replace(/\./g, '\\.')}'`), 'the .ps1 fallback is the newest generator: run npm run downloader');
+  assert.ok(ps1.includes(`Pharmacy-Setup-build${build.replace('build.', '')}.exe`), 'the .ps1 comments name the newest file');
 });
 
 test('the .ps1 tells the same story, and keeps its own switches', () => {
@@ -67,7 +95,7 @@ test('the .ps1 tells the same story, and keeps its own switches', () => {
   assert.doesNotMatch(ps1, /50MB/, 'a 45 MB build is not a broken download');
   // Both files name the same output names.
   for (const name of ['Pharmacy-Setup-build', 'Generator-Setup-']) {
-    assert.ok(bat.includes(name) && ps1.includes(name), `${name} in both`);
+    assert.ok(embedded.includes(name) && ps1.includes(name), `${name} in both`);
   }
 });
 
