@@ -138,8 +138,7 @@ function bat() {
     'set "GETLATEST_KEEP_OLD=%KEEP_OLD%"',
     '',
     'rem The PowerShell program below is base64, so no cmd.exe escaping applies to',
-    'rem it. SCRIPT_BUILD is refreshed by scripts/build-downloader.js.',
-    'rem SCRIPT_BUILD ' + new Date().toISOString().slice(0, 10),
+    'rem it. Regenerate this file with: npm run downloader',
     "set \"SCRIPT=\"",
   ].join('\r\n');
 
@@ -154,10 +153,6 @@ function bat() {
     'powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:SCRIPT)))"',
     'set "CODE=%ERRORLEVEL%"',
     'if not "%CODE%"=="0" goto failed',
-    'echo.',
-    'echo   Order: install Generator-Setup first and create the licence,',
-    'echo          then run Pharmacy-Setup and type the pharmacy name and the',
-    'echo          six-character key.',
     'if not "%NOPAUSE%"=="1" pause',
     'exit /b 0',
     '',

@@ -42,8 +42,7 @@ set "GETLATEST_WITH_PORTABLE=%WITH_PORTABLE%"
 set "GETLATEST_KEEP_OLD=%KEEP_OLD%"
 
 rem The PowerShell program below is base64, so no cmd.exe escaping applies to
-rem it. SCRIPT_BUILD is refreshed by scripts/build-downloader.js.
-rem SCRIPT_BUILD 2026-12-08
+rem it. Regenerate this file with: npm run downloader
 set "SCRIPT="
 set "SCRIPT=%SCRIPT%IyBEb3dubG9hZHMgdGhlIG5ld2VzdCBQaGFybWFjeSBTZXR1cCBhbmQgTGljZW5zZSBHZW5lcmF0b3IgaW50byB0aGUgZm9sZGVyIHRoaXMKIyBzY3JpcHQgc2l0cyBpbiwgYW5kIG5hbWVzIHRoZW0gdGhlIHdheSB0aGlzIGZvbGRlciBhbHJlYWR5IGRvZXM6CiMKIyAgIFBoYXJtYWN5LVNldHVwLWJ1aWxkOTMuZXhl"
 set "SCRIPT=%SCRIPT%CiMgICBHZW5lcmF0b3ItU2V0dXAtMi4zLjEwLmV4ZQojICAgUGhhcm1hY3ktU2V0dXAtUG9ydGFibGUtYnVpbGQ5My5leGUgICAob25seSB3aXRoIC1XaXRoUG9ydGFibGUpCiMKIyAgIHBvd2Vyc2hlbGwgLUV4ZWN1dGlvblBvbGljeSBCeXBhc3MgLUZpbGUgLlxnZXQtbGF0ZXN0LnBzMQojICAgcG93ZXJzaGVsbCAt"
@@ -84,10 +83,6 @@ echo.
 powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:SCRIPT)))"
 set "CODE=%ERRORLEVEL%"
 if not "%CODE%"=="0" goto failed
-echo.
-echo   Order: install Generator-Setup first and create the licence,
-echo          then run Pharmacy-Setup and type the pharmacy name and the
-echo          six-character key.
 if not "%NOPAUSE%"=="1" pause
 exit /b 0
 
