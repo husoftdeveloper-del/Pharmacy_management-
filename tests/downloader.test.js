@@ -89,7 +89,10 @@ test('a published build is offered as a normal download, not a pre-release', () 
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/windows.yml'), 'utf8');
   const promote = workflow.slice(workflow.indexOf('- name: Offer this build as a normal download'), workflow.indexOf('- name: Update installer in pages folder'));
   assert.ok(promote.length > 0, 'there is a promotion step');
-  assert.match(promote, /gh release edit "\$tag" --prerelease=false --latest/, 'the build becomes the latest normal release');
+  assert.match(promote, /-F prerelease=false -F make_latest=true/, 'the build becomes the latest normal release');
+  // version.js is an ES module: require() would throw and leave an empty tag.
+  assert.match(promote, /sed -n "s\/\.\*APP_BUILD=/, 'the build label is read with sed');
+  assert.doesNotMatch(promote, /require\('\.\/src\/scripts\/version\.js'\)/, 'version.js is never require()d');
   // It must run after the download scripts and setup have been published.
   assert.ok(workflow.indexOf('Publish downloadable Windows release') < workflow.indexOf('Offer this build as a normal download'), 'promotion happens last');
   // Re-publishing an existing build leaves it downloadable while files change.

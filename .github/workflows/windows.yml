@@ -418,12 +418,19 @@ jobs:
       - name: Offer this build as a normal download
         if: success()
         shell: bash
+        # version.js is an ES module, so its build label is read with sed here
+        # exactly as the publishing step above does it.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          build=$(sed -n "s/.*APP_BUILD='\(build\.[0-9]*\)'.*/\1/p" src/scripts/version.js)
+          if [ -z "$build" ]; then echo "Cannot read APP_BUILD"; exit 1; fi
           version=$(node -p "require('./package.json').version")
-          build=$(node -p "require('./src/scripts/version.js').APP_BUILD" 2>/dev/null || true)
-          tag="v${version}-${build}"
-          echo "promoting $tag out of pre-release"
-          gh release edit "$tag" --prerelease=false --latest
+          tag="v$version-$build"
+          echo "offering $tag as the latest normal download"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
+            -F prerelease=false -F make_latest=true >/dev/null
+          gh release view "$tag" --json tagName,isPrerelease --jq '"${tag}: prerelease=\(.isPrerelease)"'
       - name: Update installer in pages folder
         if: success()
         shell: bash
