@@ -81,3 +81,17 @@ test('publishing a build that is already released does not fail the run', () => 
   assert.match(step, /gh release upload "\$tag" [^\n]*--clobber/, 'an existing release gets the new files');
   assert.match(step, /gh release create "\$tag"/, 'a new build still creates its release');
 });
+
+test('a published build is offered as a normal download, not a pre-release', () => {
+  // The downloader asks for the release by tag, and GitHub hides pre-releases
+  // from the latest release and from the website's "Latest" button. A build
+  // must therefore be promoted after its files are uploaded.
+  const workflow = fs.readFileSync(path.join(root, '.github/workflows/windows.yml'), 'utf8');
+  const promote = workflow.slice(workflow.indexOf('- name: Offer this build as a normal download'), workflow.indexOf('- name: Update installer in pages folder'));
+  assert.ok(promote.length > 0, 'there is a promotion step');
+  assert.match(promote, /gh release edit "\$tag" --prerelease=false --latest/, 'the build becomes the latest normal release');
+  // It must run after the download scripts and setup have been published.
+  assert.ok(workflow.indexOf('Publish downloadable Windows release') < workflow.indexOf('Offer this build as a normal download'), 'promotion happens last');
+  // Re-publishing an existing build leaves it downloadable while files change.
+  assert.match(workflow.slice(workflow.indexOf('Publish downloadable Windows release'), workflow.indexOf('Offer this build as a normal download')), /gh release edit "\$tag" --prerelease\b/);
+});
