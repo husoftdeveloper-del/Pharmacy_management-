@@ -91,17 +91,24 @@ function program() {
     "    Where-Object { $_.tag_name -match '^v\\d+\\.\\d+\\.\\d+-build\\.\\d+$' } |",
     "    Sort-Object { [int]($_.tag_name -replace '^.*build\\.', '') } -Descending |",
     '    Select-Object -First 1',
-    '  if ($app) {',
-    "    $pharmacyVersion = $app.tag_name -replace '^v(.*)-build\\..*$', '$1'",
-    "    $buildLabel = 'build.' + ($app.tag_name -replace '^.*build\\.', '')",
-    '  }',
     '  $generator = $releases |',
     "    Where-Object { $_.tag_name -match '^generator-v\\d+\\.\\d+\\.\\d+$' } |",
     "    Sort-Object { [version]($_.tag_name -replace '^generator-v', '') } -Descending |",
     '    Select-Object -First 1',
-    "  if ($generator) { $generatorVersion = $generator.tag_name -replace '^generator-v', '' }",
+    '  $found = @{ }',
+    "  if ($app) {",
+    "    $found.Version = $app.tag_name -replace '^v(.*)-build\\..*$', '$1'",
+    "    $found.Build = 'build.' + ($app.tag_name -replace '^.*build\\.', '')",
+    '  }',
+    "  if ($generator) { $found.Generator = $generator.tag_name -replace '^generator-v', '' }",
+    '  return $found',
     '}',
-    'try { Get-NewestBuild } catch {',
+    'try {',
+    '  $found = Get-NewestBuild',
+    '  if ($found.Version) { $pharmacyVersion = $found.Version }',
+    '  if ($found.Build) { $buildLabel = $found.Build }',
+    '  if ($found.Generator) { $generatorVersion = $found.Generator }',
+    '} catch {',
     '  Write-Host "could not ask GitHub which build is the newest: $($_.Exception.Message)"',
     "  Write-Host 'using the numbers this copy was made with'",
     '}',
@@ -110,7 +117,6 @@ function program() {
     "$repoRoot = $env:GETLATEST_REPO",
     'if (-not $repoRoot) { $repoRoot = Split-Path -Parent $folder }',
   ];
-  // A function replacement keeps `$'` and `$&` inside the PowerShell literal.
   text = text.replace(fallbackBlock, () => lines.join('\n'));
 
   const folderLine = '$folder = Split-Path -Parent $MyInvocation.MyCommand.Path';

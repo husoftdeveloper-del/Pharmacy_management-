@@ -105,9 +105,11 @@ test('it asks GitHub which build is the newest, so a Desktop copy never goes sta
   // must not depend on the numbers written inside it.
   assert.match(embedded, /api\.github\.com\/repos\/\$repo\/releases/);
   assert.match(embedded, /Sort-Object \{ \[int\]\(\$_\.[^)]*build[^)]*', ''\) \} -Descending/);
-  assert.match(embedded, /if \(\$app\) \{/, 'the newest published build wins');
-  assert.match(embedded, /if \(\$generator\) \{ \$generatorVersion/, 'the newest generator wins');
-  assert.match(embedded, /try \{ Get-NewestBuild \} catch \{/, 'a network problem falls back to the built-in numbers');
+  assert.match(embedded, /\$found\.Build = 'build\.'/, 'the newest published build wins');
+  assert.match(embedded, /if \(\$generator\) \{ \$found\.Generator/, 'the newest generator wins');
+  // A network problem must not stop the download: the built-in numbers are used.
+  assert.ok(embedded.includes('$found = Get-NewestBuild') && embedded.includes('} catch {'), 'the lookup is guarded');
+  assert.match(embedded, /using the numbers this copy was made with/);
   assert.match(embedded, /\$env:GETLATEST_REPO/, 'a repository copy is the final answer when it is there');
 });
 
