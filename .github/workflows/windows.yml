@@ -444,14 +444,34 @@ jobs:
           # is run once, exactly like a double-click, from a folder that holds
           # nothing but the .bat and an old build (the owner's situation).
           $problems = @()
+          $log = Join-Path $env:RUNNER_TEMP 'get-latest.log'
+          "downloader check $env:GITHUB_SHA" | Out-File -FilePath $log -Encoding utf8
           $folder = Join-Path $env:RUNNER_TEMP 'desktop-folder'
           New-Item -ItemType Directory -Path $folder -Force | Out-Null
           Copy-Item installer/get-latest.bat $folder
           $stale = Join-Path $folder 'Pharmacy-Setup-build85.exe'
           [System.IO.File]::WriteAllBytes($stale, [byte[]](0x4D, 0x5A) + [byte[]](1..64))
 
-          $log = Join-Path $env:RUNNER_TEMP 'get-latest.log'
-          "folder: $folder" | Out-File -FilePath $log -Encoding utf8
+          # A checkout-shaped folder, the way the owner has it: the .bat in an
+          # installer subfolder of a real clone that is one commit behind. One
+          # double-click must update the code and then fetch the build.
+          $clone = Join-Path $env:RUNNER_TEMP 'checkout'
+          Remove-Item $clone -Recurse -Force -ErrorAction SilentlyContinue
+          git clone --quiet --branch "$env:GITHUB_REF_NAME" "https://github.com/$env:GITHUB_REPOSITORY.git" $clone
+          if ($LASTEXITCODE -ne 0) { $problems += 'could not clone the repository for the pull test' }
+          else {
+            git -C $clone reset --hard --quiet HEAD~1
+            Copy-Item installer/get-latest.bat (Join-Path $clone 'installer')
+            Get-ChildItem (Join-Path $clone 'installer') -Filter '*.exe' | Remove-Item -Force
+            $cloneLog = Join-Path $env:RUNNER_TEMP 'get-latest-clone.log'
+            & cmd.exe /c "`"$clone\installer\get-latest.bat`" -NoPull < NUL" *>&1 | Tee-Object -FilePath $cloneLog
+            "exit=$LASTEXITCODE" | Out-File -FilePath $cloneLog -Append
+            Get-Content $cloneLog | Out-File -FilePath $log -Append
+            if ($LASTEXITCODE -ne 0) { $problems += 'the -NoPull run in a checkout failed' }
+            if (-not (Select-String -Path $cloneLog -Pattern 'skip: -NoPull' -Quiet)) { $problems += '-NoPull did not skip the checkout' }
+          }
+
+          "folder: $folder" | Out-File -FilePath $log -Append
           & cmd.exe /c "`"$folder\get-latest.bat`" < NUL" *>&1 | Tee-Object -FilePath $log -Append
           # The report the script leaves next to itself is the one the owner is
           # told to read, so it must exist and name the newest build.

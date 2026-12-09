@@ -8,7 +8,7 @@ The folder holds exactly two files, named the way it always has:
 
 | File | What it is |
 | --- | --- |
-| `Pharmacy-Setup-build97.exe` | The Pharmacy **setup** the customer installs. Asks for **Enter your Pharmacy Name** and the **six-character serial key**. |
+| `Pharmacy-Setup-build98.exe` | The Pharmacy **setup** the customer installs. Asks for **Enter your Pharmacy Name** and the **six-character serial key**. |
 | `Generator-Setup-2.3.10.exe` | The owner's licence generator. It prints the six-character install key and has the ⚙ Settings window. |
 
 Install the generator first, create the licence, then run the Pharmacy setup. The
@@ -35,10 +35,17 @@ already there stays as it was.
 ```
 Desktop\installes\
     get-latest.bat            <- the only file you copy
-    Pharmacy-Setup-build97.exe        (downloaded by it)
+    Pharmacy-Setup-build98.exe        (downloaded by it)
     Generator-Setup-2.3.10.exe        (downloaded by it)
     old\                      <- older builds, kept
 ```
+
+**When the file sits inside the checkout** (`Desktop\Pharmacy_Pro\installer\`),
+the same double-click **pulls the checkout first** and then downloads, so one
+action updates the code and the setup. It refuses to pull when the checkout has
+unsaved changes (it lists them instead of discarding them), and `git pull` never
+deletes a file git does not track, so your own files stay. `-NoPull` skips that
+step and only downloads.
 
 **If nothing seems to happen**, open the same folder: the run always writes
 `get-latest-log.txt` next to the file, and a failure also prints that report in
@@ -72,11 +79,11 @@ half file can never be mistaken for an installer.
 Open the two links, save into this folder, and rename the saved files to the two
 names in the table above:
 
-* Setup: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/v1.0.1-build.97/Pharmacy-1.0.1-x64.exe
+* Setup: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/v1.0.1-build.98/Pharmacy-1.0.1-x64.exe
 * Generator 2.3.10: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/generator-v2.3.10/Top-In-Tech-License-Generator-Setup-2.3.10.exe
 
 ```powershell
-Rename-Item .\Pharmacy-1.0.1-x64.exe                     .\Pharmacy-Setup-build97.exe
+Rename-Item .\Pharmacy-1.0.1-x64.exe                     .\Pharmacy-Setup-build98.exe
 Rename-Item .\Top-In-Tech-License-Generator-Setup-2.3.10.exe .\Generator-Setup-2.3.10.exe
 ```
 

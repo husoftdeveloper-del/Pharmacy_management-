@@ -104,10 +104,14 @@ and it downloads the newest **Pharmacy setup** and **License Generator** right
 beside itself, with the build in the name:
 
 ```
-Pharmacy-Setup-build97.exe          ← install this on the pharmacy PC
+Pharmacy-Setup-build98.exe          ← install this on the pharmacy PC
 Generator-Setup-2.3.10.exe          ← install this on the owner's PC
 old\                                ← any older copies, never deleted
 ```
+
+When the script sits inside the checkout, the same double-click pulles the
+checkout first (fast-forward only, never discarding local changes) and then
+downloads, so one action delivers both code and setup.
 
 Every run downloads again (a copy already in the folder is replaced, never
 skipped), and the script asks GitHub which build is the newest, so a `.bat`

@@ -97,7 +97,7 @@ The setup is downloaded from the release page (or by `installer/get-latest.bat`)
 Check in PowerShell, in the folder `get-latest.bat` downloaded into:
 
 ```powershell
-Get-FileHash .\Pharmacy-Setup-build97.exe -Algorithm SHA256
+Get-FileHash .\Pharmacy-Setup-build98.exe -Algorithm SHA256
 ```
 
 ## Source

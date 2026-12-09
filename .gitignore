@@ -20,3 +20,6 @@ artifacts/
 # binary in the history makes every git pull slow and can overwrite the owner's
 # folder. get-latest.bat downloads it from the release instead.
 /src/pages/Pharmacy-Setup.exe
+
+# The report get-latest.bat writes next to itself.
+/installer/get-latest-log.txt
