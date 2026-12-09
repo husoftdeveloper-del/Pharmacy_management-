@@ -122,11 +122,20 @@ app.whenReady().then(async () => {
      screen teaches nothing, so the demo state for those pages is prepared the
      way a real user would leave it. Only presentation — nothing is invented. */
   const prepare = {
-    // A sale is not "in progress" after the fact, so put the cursor in the
-    // search box with the price list of the shop behind it.
-    pos: `const search=document.querySelector('#product-search'); if(search){search.focus(); search.dispatchEvent(new Event('input',{bubbles:true}));} window.scrollTo(0,0); return true;`,
-    // Keep the cash register open (the demo already opened it) and scroll to
-    // the shift summary rather than a blank form.
+    // A till with a sale in progress: two medicines in the cart, a customer
+    // chosen, the money entered. This is what the screen looks like in use.
+    pos: `const type=(value)=>{const input=document.querySelector('#product-search');input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));};
+      for (const name of ['Paracetamol','Omeprazole']) {
+        type(name);
+        await new Promise(r=>setTimeout(r,700));
+        const first=document.querySelector('#pos-results [data-product]:not([disabled])');
+        if (first) first.click();
+        await new Promise(r=>setTimeout(r,300));
+      }
+      const paid=document.querySelector('#pos-paid');
+      if (paid) { paid.value='100'; paid.dispatchEvent(new Event('input',{bubbles:true})); }
+      window.scrollTo(0,0); return true;`,
+    // The closing form of the shift is the interesting part of the register page.
     register: `window.scrollTo(0,0); return true;`,
     settings: `window.scrollTo(0,0); return true;`,
   };
