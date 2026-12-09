@@ -544,12 +544,14 @@ jobs:
       # NOT committed into src/pages/: every commit of a 103 MB binary stays in
       # the history for ever, so a `git pull` of a few text changes used to drag
       # hundreds of megabytes (and once deleted the owner's extra folders).
-      - name: Build the customer guide (one HTML file, real screenshots)
+      # The guide is built by its own workflow (.github/workflows/manual.yml) and
+      # committed with its pictures and PDF. Rebuilding it here would produce a
+      # slightly different PDF on every build, which makes this pipeline fail on
+      # a comparison instead of shipping the application.
+      - name: Check the committed customer guide is current
         if: success()
         shell: bash
-        run: |
-          npx electron scripts/capture-manual.js
-          node manual/build.js
+        run: node --test tests/manual.test.js
       - name: Offer the customer guide with the release
         if: success()
         shell: bash

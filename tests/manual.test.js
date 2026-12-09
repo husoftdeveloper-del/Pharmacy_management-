@@ -90,9 +90,12 @@ test('the guide is rebuilt with the application, not by hand', () => {
     .replace(/Guide built \d{4}-\d{2}-\d{2}/, 'Guide built DATE')
     .replace(/\d+ of \d+ screens with a real screenshot/, 'N of N screens');
   assert.equal(normalise(html), normalise(build()), 'the committed file is what manual/build.js produces');
-  const workflow = read('.github/workflows/windows.yml');
+  const workflow = read('.github/workflows/manual.yml');
   assert.match(workflow, /npx electron scripts\/capture-manual\.js/, 'CI takes the screenshots');
   assert.match(workflow, /node manual\/build\.js/, 'CI builds the guide');
   assert.match(workflow, /Pharmacy-Guide-\$version-\$build\.html/, 'the guide is attached to the release');
+  // The application build must not rebuild the PDF: it would differ on every
+  // run and fail the pipeline on a comparison.
+  assert.match(read('.github/workflows/windows.yml'), /node --test tests\/manual\.test\.js/);
   assert.match(read('scripts/capture-manual.js'), /manual', 'screenshots'\)|'manual', 'screenshots'/, 'the capture writes into manual/screenshots');
 });
