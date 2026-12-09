@@ -78,7 +78,7 @@ picks the logo up through that existing setting.
 
 Verified release: **v1.0.0-build.68**
 
-- Setup installer in the project folder: `src/pages/Pharmacy-Setup.exe`
+- Setup installer (release asset, not in git): https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/latest
 - Release page: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/tag/v1.0.0-build.68
 - Setup installer: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/v1.0.0-build.68/Pharmacy-1.0.0-x64.exe
 - Portable EXE: https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/download/v1.0.0-build.68/Pharmacy-1.0.0-Portable.exe
@@ -92,12 +92,12 @@ These are Windows x64, unsigned builds. Verify the download source and checksums
 e2e0b7e8e246a5402184ce1a74765b22c4afa11220940f14806edcea0b2f544e  Pharmacy-1.0.0-Portable.exe
 ```
 
-`src/pages/Pharmacy-Setup.exe` is the same Setup installer and has the same SHA-256 as `Pharmacy-1.0.0-x64.exe`.
+The setup is downloaded from the release page (or by `installer/get-latest.bat`); it is no longer committed, so a `git pull` stays small.
 
-Check in PowerShell:
+Check in PowerShell, in the folder `get-latest.bat` downloaded into:
 
 ```powershell
-Get-FileHash .\src\pages\Pharmacy-Setup.exe -Algorithm SHA256
+Get-FileHash .\Pharmacy-Setup-build97.exe -Algorithm SHA256
 ```
 
 ## Source

@@ -16,3 +16,7 @@ artifacts/
 /installer/*.exe
 /installer/*.yml
 /installer/old/*.exe
+# The built setup is published as a release asset, never committed: a 103 MB
+# binary in the history makes every git pull slow and can overwrite the owner's
+# folder. get-latest.bat downloads it from the release instead.
+/src/pages/Pharmacy-Setup.exe

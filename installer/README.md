@@ -83,20 +83,29 @@ Rename-Item .\Top-In-Tech-License-Generator-Setup-2.3.10.exe .\Generator-Setup-2
 The Releases page lists the same files, newest first:
 https://github.com/husoftdeveloper-del/Pharmacy_management-/releases
 
-## 3. Copy the setup that git already carries
+## 3. `git pull` no longer carries the setup
 
-Every green Windows build also commits the setup into the repository at
-`src\pages\Pharmacy-Setup.exe`, so after `git pull` you can simply copy it:
+The setup used to be committed into the repository at `src\pages\Pharmacy-Setup.exe`
+after every build. It is not any more: each copy stayed in the history for ever,
+so pulling a few changed text files moved **112 MiB at 1.6 MiB/s**, and an old
+checkout could overwrite other files in the folder.
 
-```powershell
-git -C "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro" pull origin main
-Copy-Item "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro\src\pages\Pharmacy-Setup.exe" `
-          "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro\installer\Pharmacy-Setup-build97.exe"
+The setup is published as a **release asset** instead, which is what
+`get-latest.bat` (section 1) downloads, and what the download page links to:
+
+```text
+https://github.com/husoftdeveloper-del/Pharmacy_management-/releases/latest
 ```
 
-That file is byte-for-byte the `Pharmacy-1.0.1-x64.exe` from the release: CI
-copies it there right after the build passes. Only the portable build and the
-generator are missing from git.
+So the whole update on the owner's computer is now:
+
+```powershell
+git -C "C:\Users\HK DEVELOPER\Desktop\Pharmacy_Pro" pull origin main   # small: source only
+# then double-click installer/get-latest.bat to fetch the newest setup + generator
+```
+
+The old `src\pages\Pharmacy-Setup.exe` still in a checkout is simply ignored by
+git from now on; delete it if you want the disk space back.
 
 ## Which build is which
 

@@ -519,16 +519,20 @@ jobs:
           name: downloader-log
           path: ${{ runner.temp }}/get-latest.log
           if-no-files-found: ignore
-      - name: Update installer in pages folder
+      # The built setup is already published as a release asset, which is where
+      # the download page and get-latest.bat fetch it from. It is deliberately
+      # NOT committed into src/pages/: every commit of a 103 MB binary stays in
+      # the history for ever, so a `git pull` of a few text changes used to drag
+      # hundreds of megabytes (and once deleted the owner's extra folders).
+      - name: Note where the setup can be downloaded
         if: success()
         shell: bash
         run: |
+          build=$(sed -n "s/.*APP_BUILD='\(build\.[0-9]*\)'.*/\1/p" src/scripts/version.js)
           version=$(node -p "require('./package.json').version")
-          cp "release/Pharmacy-$version-x64.exe" src/pages/Pharmacy-Setup.exe
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/pages/Pharmacy-Setup.exe
-          if ! git diff --cached --quiet; then
-            git commit -m "Update Pharmacy-Setup.exe [skip ci]"
-            git push origin HEAD:"$GITHUB_REF_NAME"
-          fi
+          echo "The setup is published for this build, nothing is committed:" > setup-download.txt
+          echo "  build   : $version ($build)" >> setup-download.txt
+          echo "  setup   : https://github.com/$GITHUB_REPOSITORY/releases/download/v$version-$build/Pharmacy-$version-x64.exe" >> setup-download.txt
+          echo "  portable: https://github.com/$GITHUB_REPOSITORY/releases/download/v$version-$build/Pharmacy-$version-Portable.exe" >> setup-download.txt
+          echo "  folder  : double-click installer/get-latest.bat to fetch both" >> setup-download.txt
+          cat setup-download.txt >> "$GITHUB_STEP_SUMMARY"
