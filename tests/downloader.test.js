@@ -198,6 +198,19 @@ test('the downloader really fetches both files for the newest build', () => {
   assert.match(step, /a \.part file was left behind/, 'no half download survives');
 });
 
+test('the 103 MB setup is never committed, so git pull stays small', () => {
+  // Every commit of the setup stayed in the history for ever: the owner's
+  // `git pull` for a few text changes moved 112 MiB at 1.6 MiB/s, and an old
+  // checkout could overwrite his own folder.
+  const ignore = read('.gitignore');
+  assert.match(ignore, /^\/src\/pages\/Pharmacy-Setup\.exe$/m, 'the setup is ignored');
+  const workflow = read('.github/workflows/windows.yml');
+  assert.doesNotMatch(workflow, /git add src\/pages\/Pharmacy-Setup\.exe/, 'the workflow does not commit it');
+  assert.doesNotMatch(workflow, /Update Pharmacy-Setup\.exe/, 'no build produces such a commit');
+  assert.match(workflow, /releases\/download\/v\$version-\$build\/Pharmacy-\$version-x64\.exe/, 'the release link is reported instead');
+  assert.equal(fs.existsSync(path.join(root, 'src/pages/Pharmacy-Setup.exe')), false, 'it is not tracked any more');
+});
+
 test('publishing a build that is already released does not fail the run', () => {
   // The app is unchanged when only the download scripts move, so the same build
   // number is published twice. The workflow must refresh the assets instead of
