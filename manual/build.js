@@ -182,7 +182,9 @@ function build_() {
 
 if (require.main === module) {
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, build_(), 'utf8');
+  // Written with Unix line endings on purpose: the file is compared byte for
+  // byte by the tests and by CI, and Windows would otherwise rewrite every line.
+  fs.writeFileSync(out, build_().replace(/\r\n/g, '\n'), 'utf8');
   const size = (fs.statSync(out).size / 1048576).toFixed(2);
   const real = pages.filter(([key]) => ['png', 'jpg', 'webp'].some((ext) => fs.existsSync(path.join(shots, `${key}.${ext}`)))).length;
   console.log(`wrote ${path.relative(root, out)} (${size} MB, ${real}/${pages.length} real screenshots)`);
