@@ -30,7 +30,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - run: npm test
+      - name: Run the unit tests
+        shell: bash
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee "$RUNNER_TEMP/test.log"
+      - name: Keep the test log when it fails
+        if: failure()
+        shell: bash
+        run: |
+          # The log of this job cannot be read from every environment, so a
+          # failing unit test leaves its reason in the branch as a file.
+          if [ -f "$RUNNER_TEMP/test.log" ]; then cp "$RUNNER_TEMP/test.log" test-failure.log; else echo "no test log was written" > test-failure.log; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f test-failure.log
+          git commit -m "Record the failing unit test [skip ci]" || echo "nothing to record"
+          git push || echo "could not push the log"
       - name: Electron renderer, SQLite, PDF and RTL smoke test
         run: npx electron tests/electron-smoke.js
       - name: Build Windows installer and portable EXE

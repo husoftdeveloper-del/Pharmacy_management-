@@ -27,3 +27,6 @@ artifacts/
 
 # The report get-latest.bat writes next to itself.
 /installer/get-latest-log.txt
+
+# Written by CI only when a unit test fails.
+/test-failure.log
