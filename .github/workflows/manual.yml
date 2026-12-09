@@ -35,7 +35,20 @@ jobs:
       - run: npm ci
       - name: Capture every screen of the application
         shell: bash
-        run: npx electron scripts/capture-manual.js
+        run: |
+          set -o pipefail
+          npx electron scripts/capture-manual.js 2>&1 | tee manual/capture.log
+      - name: Record the capture log when it fails
+        if: failure()
+        shell: bash
+        run: |
+          # The log of this job cannot be read from every environment, so a
+          # failure leaves its reason in the branch as a file.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f manual/capture.log
+          git commit -m "Record the manual capture log [skip ci]" || echo "nothing to record"
+          git push || echo "could not push the log"
       - name: Build the one-file guide
         shell: bash
         run: |
