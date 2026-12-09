@@ -88,3 +88,28 @@ test('the strip is translated in English, Pashto and Dari', () => {
     assert.equal(found.length, 3, `${key} must be translated in all three languages`);
   }
 });
+
+// ---- Renew Serial key is reachable at any time ----------------------------
+// A pharmacy can work on a 10-day key and then buy a year: the button must not
+// wait for the key to run out.
+test('the Renew Serial key button is on the sign-in screen even before the key ends', () => {
+  const entry = app.slice(app.indexOf('function renewEntry()'), app.indexOf('function showLicenceEnded'));
+  assert.match(entry, /id="renew-open"/, 'it is the same button the expired notice uses');
+  assert.match(entry, /onclick=\(\)=>openRenewForm\(\)/, 'it opens the same form');
+  assert.match(entry, /auth-privacy/, 'it is placed next to the footer lines');
+  assert.match(entry, /\.before\(entry\)/, 'it sits above them, so nothing below it moves');
+  assert.match(app, /licenceNotice=setup\?null:renewPanel\(\);\s*\n\s*renewEntry\(\);/, 'it is drawn whenever the sign-in screen is (never during setup)');
+  // The form it opens still asks for exactly two things.
+  assert.match(app, /id="renew-form"[\s\S]{0,2200}name="pharmacy"[\s\S]{0,600}name="serial"/);
+});
+
+test('renewing early is not treated as a fault on the sign-in screen', () => {
+  const status = app.slice(app.indexOf('async function licenceStatus'), app.indexOf('function openRenewForm'));
+  assert.match(status, /if\(info&&info\.expired\)showLicenceEnded/, 'only a finished key raises the red notice');
+  assert.doesNotMatch(status, /compact|pending/, 'a working key gets no notice at all');
+  // The hint under the button is translated in every language.
+  for (const key of ['renewSerialHint']) {
+    assert.equal((i18n.match(new RegExp(`${key}:'`, 'g')) || []).length, 3, `${key} in all three languages`);
+  }
+  assert.match(css, /\.licence-entry\{[^}]*justify-content:center/, 'the button is centred like the footer it sits above');
+});

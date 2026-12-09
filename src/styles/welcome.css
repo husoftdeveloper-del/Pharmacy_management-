@@ -15,6 +15,13 @@
 .welcome-points li:before{content:'';position:absolute;inset-inline-start:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--primary)}
 .welcome-copy .eyebrow{margin-bottom:6px}
 
+/* The Renew Serial key button above the two footer lines. It is on the screen
+   whether or not the key has ended, so a working pharmacy can move from a short
+   key to a longer one without waiting for an expiry. */
+.licence-entry{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:26px;text-align:center}
+.licence-entry .btn{font-size:11px;padding:9px 15px;gap:8px}
+.licence-entry small{color:var(--muted);font-size:10px;line-height:1.6;max-width:280px}
+
 /* The animation: each line starts offset and transparent, then settles. Only
    transform and opacity move, so it stays smooth on a normal office PC. */
 .welcome-reveal .welcome-shot,

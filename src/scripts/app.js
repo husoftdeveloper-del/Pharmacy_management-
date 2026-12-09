@@ -59,6 +59,7 @@ async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
   // A licence that has run out is visible the moment the screen opens, not only
   // after a sign-in attempt, so the Renew button is always reachable.
   licenceNotice=setup?null:renewPanel();
+  renewEntry();
   if(licenceNotice)licenceStatus(licenceMessage);
   app.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const form=ev.currentTarget,button=form.querySelector('button');button.disabled=true;try{const data=Object.fromEntries(new FormData(form));const result=await api(setup?'setup':'login',data);await startSession(result);}catch(error){if(error.code==='LICENSE_EXPIRED'&&!setup){licenceEnded(error.message);return;}form.querySelector('.form-error').textContent=error.message;button.disabled=false;}};
 }
@@ -156,7 +157,21 @@ function renewPanel(){
   ev.preventDefault();
   openRenewForm();
  });
- return notice;
+  return notice;
+}
+/* The same button when the licence still has time left. The owner renews a
+   10-day key for a year while the pharmacy is still working, so the button has
+   to be reachable at any time, not only after the key has ended: it sits above
+   the two footer lines on the sign-in screen. One place opens the form. */
+function renewEntry(){
+ const wrap=app.querySelector('.auth-privacy');
+ if(!wrap)return null;
+ const entry=document.createElement('div');
+ entry.className='licence-entry';
+ entry.innerHTML=`<button class="btn btn-secondary" type="button" id="renew-open">${icon('key',16)}<span>${e(t('renewSerialKey'))}</span></button><small>${e(t('renewSerialHint'))}</small>`;
+ wrap.before(entry);
+ entry.querySelector('#renew-open').onclick=()=>openRenewForm();
+ return entry;
 }
 function showLicenceEnded(message,info){
  if(!licenceNotice)return;
@@ -175,6 +190,8 @@ function showLicenceEnded(message,info){
  }
 }
 // Is the licence on this computer spent? If so the notice appears by itself.
+// A key that still has time is not an error: the button above the footer is
+// already there, and renewing early is normal, so nothing red is shown for it.
 async function licenceStatus(message){
  try{
   const info=await api('licence');
