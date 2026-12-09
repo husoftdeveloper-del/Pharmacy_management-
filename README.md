@@ -98,33 +98,36 @@ ship the file.
 
 ### Getting the newest setup onto your own computer
 
-The download scripts are in `installer/`. **One file is enough:** copy
-`installer/get-latest.bat` to the Desktop (or any empty folder), double-click it,
-and it downloads the newest **Pharmacy setup** and **License Generator** right
-beside itself, with the build in the name:
+**One file, one double-click.** Open
+`https://github.com/husoftdeveloper-del/Pharmacy_management-/blob/main/installer/get-latest.bat`,
+press **Download raw file**, put it in a folder of your own (for example
+`Desktop\Pharmacy_Pro_installer\`), and double-click it. It downloads the newest
+**Pharmacy setup** and **License Generator** right beside itself:
 
 ```
-Pharmacy-Setup-build98.exe          ← install this on the pharmacy PC
-Generator-Setup-2.3.10.exe          ← install this on the owner's PC
-old\                                ← any older copies, never deleted
+Pharmacy-Setup-build99.exe          <- install this on the pharmacy PCs
+Generator-Setup-2.3.10.exe         <- install this on the owner's PC
+old\                               <- any older copies, never deleted
 ```
 
-When the script sits inside the checkout, the same double-click pulles the
-checkout first (fast-forward only, never discarding local changes) and then
-downloads, so one action delivers both code and setup.
+That is the whole update: the setup is a release asset, so **no `git clone` and
+no `git pull` is needed** to get a new build. The script asks GitHub which build
+is newest, always downloads again (a copy already in the folder is replaced,
+never skipped), and downloads through a `.part` file so a broken download never
+destroys the setup that was already there. `-WithPortable` adds the portable
+copy, `-KeepOld` keeps older files in place, `-Check` only reports which build it
+would fetch, `-NoPause` closes the window by itself.
 
-Every run downloads again (a copy already in the folder is replaced, never
-skipped), and the script asks GitHub which build is the newest, so a `.bat`
-copied to the Desktop months ago still fetches today's build. A download lands in
-a `.part` file first, so a broken one never destroys the setup that was there.
-Older copies in the same folder then move into `old\`; nothing is installed by
-the script and nothing outside that folder is touched. `-WithPortable` adds the
-portable copy, `-KeepOld` keeps older files in place. A download that breaks
-(smaller than 10 MB) is deleted so it cannot be mistaken for a setup. The
-scripts read the build from `src/scripts/version.js` and the generator version
-from `TopInTech-LicenseGenerator/package.json`, so a new release never leaves
-them pointing at an old file.
+**Only if you keep a full checkout of the source** (`git clone`, for working on
+the code): the same double-click pulls that checkout first (fast-forward only; it
+refuses and lists them when there are unsaved changes; nothing is ever discarded)
+and then downloads. `-NoPull` skips that step.
 
+A report is always written beside the file as `get-latest-log.txt`; when
+something fails the window prints it, including whether GitHub could be reached
+at all.
+
+### Changing a customer's duration from the Generator
 ### Changing a customer's duration from the Generator
 
 When a customer bought **1 Month** and later pays for **1 Year**, the owner does

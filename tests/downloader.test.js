@@ -112,6 +112,17 @@ test('a window that closes too fast still leaves a readable report', () => {
   assert.match(bat, /this copy is too old - download get-latest\.bat again/);
 });
 
+test('the notes do not send the owner to a clone he does not need', () => {
+  // A clone brings only source (the setup is a release asset), so the first
+  // instruction must be the single downloadable file.
+  for (const name of ['README.md', 'installer/README.md']) {
+    const text = read(name);
+    assert.match(text, /Download raw file/, `${name}: says where to get the file`);
+    assert.match(text, /no `git clone`|do not need this repository/, `${name}: says a clone is not needed`);
+    assert.doesNotMatch(text, /pulles/, `${name}: no typo`);
+  }
+});
+
 test('one double-click also updates the git checkout it sits in', () => {
   // `git pull` cannot deliver a build any more: the setup is a release asset.
   // The script therefore pulls the checkout (when there is one) and then
