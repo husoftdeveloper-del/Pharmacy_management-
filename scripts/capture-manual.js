@@ -102,6 +102,12 @@ app.whenReady().then(async () => {
     document.querySelector('[name=password]').value='ManualCapture123!';
     document.querySelector('#auth-form').requestSubmit(); return true;`);
   await until(() => win.webContents.executeJavaScript("!!document.querySelector('.app-shell')"), 'shell');
+  // A little smaller than normal: the manual shows a whole screen at a time,
+  // and 90% still keeps every label readable. The window is made taller than the
+  // screen on purpose — Electron renders the extra rows for the picture, so a
+  // page is not cut off in the middle of a table.
+  win.setContentSize(1440, 900);
+  await run("document.body.style.zoom='0.9'; return true;");
   await pause(600);
 
   // The demo data is best effort: a page that fails to open is still captured.
@@ -112,12 +118,26 @@ app.whenReady().then(async () => {
   }
   await pause(800);
 
+  /* A few pages open with an empty workspace. Showing the customer an empty
+     screen teaches nothing, so the demo state for those pages is prepared the
+     way a real user would leave it. Only presentation — nothing is invented. */
+  const prepare = {
+    // A sale is not "in progress" after the fact, so put the cursor in the
+    // search box with the price list of the shop behind it.
+    pos: `const search=document.querySelector('#product-search'); if(search){search.focus(); search.dispatchEvent(new Event('input',{bubbles:true}));} window.scrollTo(0,0); return true;`,
+    // Keep the cash register open (the demo already opened it) and scroll to
+    // the shift summary rather than a blank form.
+    register: `window.scrollTo(0,0); return true;`,
+    settings: `window.scrollTo(0,0); return true;`,
+  };
+
   const pages = require('../manual/build.js').pages.map(([key]) => key);
   for (const page of pages) {
     await run(`window.dispatchEvent(new CustomEvent('navigate',{detail:{page:'${page}'}})); return true;`);
     // Wait for the spinner to be replaced by real content.
     await until(() => win.webContents.executeJavaScript("!document.querySelector('#page-content .loading-state')"), `page ${page}`);
-    await pause(700);
+    if (prepare[page]) await run(prepare[page]);
+    await pause(800);
     const image = await win.webContents.capturePage();
     fs.writeFileSync(path.join(shots, `${page}.png`), image.toPNG());
     console.log(`captured ${page}`);

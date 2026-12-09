@@ -1,6 +1,7 @@
 node_modules/
-# Screenshots for the customer-facing pages are generated, and they are ~1 MB each.
-/manual/screenshots/
+# The screenshots are generated on Windows by scripts/capture-manual.js and are
+# committed by CI together with the guide (see .github/workflows/manual.yml).
+# The capture log is only kept when a run fails.
 /manual/capture.log
 release/
 dist/

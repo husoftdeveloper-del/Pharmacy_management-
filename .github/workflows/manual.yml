@@ -68,7 +68,9 @@ jobs:
           # repository. It changes only when the application does.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f manual/pharmacy-management-guide.html
+          # The pictures are committed with the guide: the manual must be
+          # readable in the repository, not only on a build machine.
+          git add -f manual/pharmacy-management-guide.html manual/screenshots
           if git diff --cached --quiet; then
             echo "the guide is already up to date" >> "$GITHUB_STEP_SUMMARY"
           else
