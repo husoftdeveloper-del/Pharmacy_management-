@@ -71,9 +71,14 @@ test('the guide is rebuilt with the application, not by hand', () => {
   // Changing a page without regenerating the guide would ship a stale picture.
   // The screenshots themselves are not in git (they are generated on Windows),
   // so byte equality is only checked where none are present.
-  const shotsDirectory = path.join(root, 'manual', 'screenshots');
-  const haveShots = fs.existsSync(shotsDirectory) && fs.readdirSync(shotsDirectory).length > 0;
-  if (!haveShots) assert.equal(html, build(), 'the committed file is what manual/build.js produces');
+  // Pictures are embedded as data URIs and the build date changes daily, so the
+  // comparison is made on everything else: every word, every block, every id.
+  const normalise = (text) => text
+    .replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/g, 'PICTURE')
+    .replace(/<img src="PICTURE" alt="([^"]*)">/g, 'PICTURE:$1')
+    .replace(/Guide built \d{4}-\d{2}-\d{2}/, 'Guide built DATE')
+    .replace(/\d+ of \d+ screens with a real screenshot/, 'N of N screens');
+  assert.equal(normalise(html), normalise(build()), 'the committed file is what manual/build.js produces');
   const workflow = read('.github/workflows/windows.yml');
   assert.match(workflow, /npx electron scripts\/capture-manual\.js/, 'CI takes the screenshots');
   assert.match(workflow, /node manual\/build\.js/, 'CI builds the guide');

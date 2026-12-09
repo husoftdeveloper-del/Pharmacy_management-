@@ -59,6 +59,22 @@ jobs:
         with:
           name: pharmacy-management-guide
           path: manual/pharmacy-management-guide.html
+      - name: Keep the finished guide in the branch
+        if: success()
+        shell: bash
+        run: |
+          # The guide that customers receive is the one committed here: pictures
+          # included, so it can be read, reviewed and printed straight from the
+          # repository. It changes only when the application does.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f manual/pharmacy-management-guide.html
+          if git diff --cached --quiet; then
+            echo "the guide is already up to date" >> "$GITHUB_STEP_SUMMARY"
+          else
+            git commit -m "Rebuild the customer guide with the current screens [skip ci]"
+            git push || echo "could not push the guide"
+          fi
       - name: Publish the guide with the release
         shell: bash
         env:
