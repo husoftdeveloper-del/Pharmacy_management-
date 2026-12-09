@@ -112,6 +112,23 @@ test('a window that closes too fast still leaves a readable report', () => {
   assert.match(bat, /this copy is too old - download get-latest\.bat again/);
 });
 
+test('one double-click also updates the git checkout it sits in', () => {
+  // `git pull` cannot deliver a build any more: the setup is a release asset.
+  // The script therefore pulls the checkout (when there is one) and then
+  // downloads, so the owner has a single action.
+  assert.match(embedded, /function Update-WorkingCopy/);
+  assert.match(embedded, /& git -C \$inner pull --ff-only/, 'a fast-forward pull only');
+  assert.match(embedded, /\$dirty = \(& git -C \$inner status --porcelain\)/, 'changes are detected first');
+  assert.match(embedded, /files in the checkout have unsaved changes, so it is not pulled/, 'local work is never thrown away');
+  assert.doesNotMatch(embedded, /reset --hard|clean -[a-z]*f/, 'nothing is ever discarded');
+  assert.match(embedded, /Update-WorkingCopy\n/, 'it really runs before the downloads');
+  assert.ok(embedded.indexOf('Update-WorkingCopy\n') < embedded.indexOf('Invoke-WebRequest'), 'the pull comes first');
+  // The owner can opt out.
+  assert.match(bat, /if \/I "%%~A"=="-NoPull" set "NOPULL=1"/);
+  assert.match(embedded, /\$NoPull = \$env:GETLATEST_NO_PULL -eq '1'/);
+  assert.match(embedded, /if \(\$NoPull\) \{ Write-Report 'skip: -NoPull/, 'the switch is honoured');
+});
+
 test('-Check reports the build without downloading anything', () => {
   assert.match(bat, /if \/I "%%~A"=="-Check" set "CHECK=1"/);
   assert.match(bat, /set "GETLATEST_CHECK=%CHECK%"/);
@@ -195,6 +212,11 @@ test('the downloader really fetches both files for the newest build', () => {
   // aside, not skipped, and no .part file may survive.
   assert.match(step, /Pharmacy-Setup-build85\.exe/, 'an old build is put in the folder first');
   assert.match(step, /the old build was not moved into old/, 'the old build goes into old\\');
+  // A real checkout is cloned one commit behind and run, so "pull, then
+  // download" is proved on Windows, not only in a test.
+  assert.match(step, /git clone --quiet --branch "\$env:GITHUB_REF_NAME"/, 'a checkout is prepared');
+  assert.match(step, /reset --hard --quiet HEAD~1/, 'and is one commit behind');
+  assert.match(step, /-NoPull < NUL/, 'the opt-out switch runs there too');
   assert.match(step, /a \.part file was left behind/, 'no half download survives');
 });
 

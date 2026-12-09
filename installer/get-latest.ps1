@@ -1,9 +1,9 @@
 # Downloads the newest Pharmacy Setup and License Generator into the folder this
 # script sits in, and names them the way this folder already does:
 #
-#   Pharmacy-Setup-build97.exe
+#   Pharmacy-Setup-build98.exe
 #   Generator-Setup-2.3.10.exe
-#   Pharmacy-Setup-Portable-build97.exe   (only with -WithPortable)
+#   Pharmacy-Setup-Portable-build98.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
@@ -18,7 +18,9 @@ param(
   # Leave older setup files in place instead of moving them into .\old.
   [switch]$KeepOld,
   # Only report what would be downloaded and whether GitHub can be reached.
-  [switch]$Check
+  [switch]$Check,
+  # Do not touch the working copy that holds this script.
+  [switch]$NoPull
 )
 $ErrorActionPreference = 'Stop'
 
@@ -46,11 +48,50 @@ try {
 $repo = 'husoftdeveloper-del/Pharmacy_management-'
 $base = "https://github.com/$repo/releases/download"
 
+# --- First bring the working copy itself up to date -------------------------
+# The setup is no longer committed (each copy would be 103 MB in the history),
+# so `git pull` alone cannot deliver a new build. When this script sits inside a
+# checkout, the checkout is pulled first, then the setup is downloaded below.
+# `git pull` never deletes a file that git does not track, so the owner's own
+# files and folders are left alone.
+function Update-WorkingCopy {
+  $inner = Join-Path $folder '..'
+  $gitFolder = Join-Path $inner '.git'
+  if ($NoPull) { Write-Report 'skip: -NoPull was given, the checkout is not touched'; return }
+  if (-not (Test-Path $gitFolder)) {
+    Write-Report 'no git checkout next to this file: only the setup files are downloaded'
+    return
+  }
+  $git = Get-Command git -ErrorAction SilentlyContinue
+  if (-not $git) {
+    Write-Report 'git is not installed: only the setup files are downloaded'
+    Write-Report '  install Git, or run: git pull   by hand'
+    return
+  }
+  Write-Report "updating the checkout in $(Resolve-Path $inner) ..."
+  $branch = (& git -C $inner rev-parse --abbrev-ref HEAD) 2>$null
+  $dirty = (& git -C $inner status --porcelain) 2>$null
+  if ($dirty) {
+    # Never discard work: say what is changed and carry on with the downloads.
+    Write-Report "WARNING: files in the checkout have unsaved changes, so it is not pulled:"
+    ($dirty | Select-Object -First 10) | ForEach-Object { Write-Report "  $_" }
+    Write-Report '  commit or undo those changes, then run this again.'
+  } else {
+    & git -C $inner pull --ff-only 2>&1 | ForEach-Object { Write-Report "  git: $_" }
+    if ($LASTEXITCODE -ne 0) {
+      Write-Report 'WARNING: git pull did not succeed; the checkout was left as it was.'
+      Write-Report '  run  git pull  in the checkout to see why.'
+    }
+  }
+  if ($branch) { Write-Report "checkout is on branch $branch" }
+}
+Update-WorkingCopy
+
 # --- Which version is the newest? ------------------------------------------
 # Ask the working copy first; fall back to the numbers of the release these
 # files came from.
 $pharmacyVersion = '1.0.1'
-$buildLabel = 'build.97'
+$buildLabel = 'build.98'
 $generatorVersion = '2.3.10'
 
 $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
@@ -63,7 +104,7 @@ $generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json
 if (Test-Path $generatorPackage) {
   $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
 }
-# build.97 -> 97, so the file is named like the ones already in this folder.
+# build.98 -> 98, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')
 
 $files = @(
@@ -92,7 +133,7 @@ Write-Report ''
 
 if ($Check) {
   # Only say what would happen; nothing is downloaded and nothing is moved.
-  Write-Report 'check only: this copy would download'
+  Write-Report 'check only: this copy would pull the checkout and download'
   Write-Report "  Pharmacy  : $pharmacyVersion $buildLabel"
   Write-Report "  Generator : $generatorVersion"
   Write-Report 'If that is not the newest build, download get-latest.bat again.'
