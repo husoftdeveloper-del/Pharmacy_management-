@@ -56,7 +56,10 @@ function toHTML(template, about) {
   html = html.replace(/\$\{brand\(\)\}/g, BRAND);
   html = html.replace(/\$\{icon\('([a-z]+)',?\s*\d*\)\}/g, (_, name) => `<span class="preview-icon" data-icon="${name}"></span>`);
   html = html.replace(/\$\{languageButtons\(\)\}/g, LANGUAGES);
-  html = html.replace(/\$\{APP_BUILD\}/g, 'build.100');
+  // The build tag comes from src/scripts/version.js, never from a copy of it.
+  const build = (read('src/scripts/version.js').match(/APP_BUILD='(build\.[0-9]+)'/) || [])[1];
+  if (!build) throw new Error('src/scripts/version.js has no APP_BUILD');
+  html = html.replace(/\$\{APP_BUILD\}/g, build);
   // Paths are written for src/scripts/app.js; the preview page sits next to assets/.
   html = html.replace(/src="\.\.\/assets\//g, 'src="assets/');
   const left = html.match(/\$\{[^}]*\}/g);
