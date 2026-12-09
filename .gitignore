@@ -1,4 +1,6 @@
 node_modules/
+# Screenshots for the customer-facing pages are generated, and they are ~1 MB each.
+/manual/screenshots/
 release/
 dist/
 out/

@@ -194,6 +194,19 @@ test('the .ps1 tells the same story, and keeps its own switches', () => {
   }
 });
 
+test('the customer guide is downloaded beside the setups, and may be missing', () => {
+  // The guide is small and arrives with the same double-click. A release made
+  // before the guide existed must not be reported as a failed download.
+  assert.match(embedded, /Name = "Pharmacy-Guide-build\$buildNumber\.html"/);
+  assert.match(embedded, /Kind = 'guide'/);
+  assert.match(embedded, /MinSize = 0\.2MB/, 'a small file, so a smaller minimum');
+  assert.ok(embedded.includes('Optional = $true'));
+  assert.match(embedded, /if \(\$file\.Optional\) \{/, 'an optional file is skipped, not failed');
+  assert.match(embedded, /skip    \$\(\$file\.Name\): not in this release yet/);
+  // It is fetched from the same release as the setup.
+  assert.match(embedded, /\$base\/v\$pharmacyVersion-\$buildLabel\/Pharmacy-Guide-\$pharmacyVersion-\$buildLabel\.html/);
+});
+
 test('the Windows scripts are stored with Windows line endings', () => {
   // cmd.exe silently skips blocks in a .bat that ends lines with a bare \n, so
   // a double-clicked copy would download nothing at all.
@@ -240,7 +253,7 @@ test('the 103 MB setup is never committed, so git pull stays small', () => {
   const workflow = read('.github/workflows/windows.yml');
   assert.doesNotMatch(workflow, /git add src\/pages\/Pharmacy-Setup\.exe/, 'the workflow does not commit it');
   assert.doesNotMatch(workflow, /Update Pharmacy-Setup\.exe/, 'no build produces such a commit');
-  assert.match(workflow, /releases\/download\/v\$version-\$build\/Pharmacy-\$version-x64\.exe/, 'the release link is reported instead');
+  assert.match(workflow, /releases\/download\/\$tag\/Pharmacy-\$version-x64\.exe/, 'the release link is reported instead');
   assert.equal(fs.existsSync(path.join(root, 'src/pages/Pharmacy-Setup.exe')), false, 'it is not tracked any more');
 });
 

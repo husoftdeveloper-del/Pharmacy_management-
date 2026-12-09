@@ -1,0 +1,63 @@
+name: Build the customer manual
+
+# The manual is a single HTML file with real screenshots of the application.
+# It is rebuilt whenever the application changes, so the pictures can never show
+# an older version than the one the customer installs.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/**', 'main']
+    paths:
+      - 'manual/**'
+      - 'scripts/capture-manual.js'
+      - 'main.js'
+      - 'src/**'
+      - 'database/**'
+      - '.github/workflows/manual.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: manual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  manual:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Capture every screen of the application
+        shell: bash
+        run: npx electron scripts/capture-manual.js
+      - name: Build the one-file guide
+        shell: bash
+        run: |
+          node manual/build.js
+          ls -la manual/screenshots | head -30
+      - name: Keep the guide as a download
+        uses: actions/upload-artifact@v4
+        with:
+          name: pharmacy-management-guide
+          path: manual/pharmacy-management-guide.html
+      - name: Publish the guide with the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          build=$(sed -n "s/.*APP_BUILD='\(build\.[0-9]*\)'.*/\1/p" src/scripts/version.js)
+          tag="v$version-$build"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            cp manual/pharmacy-management-guide.html "Pharmacy-Guide-$version-$build.html"
+            gh release upload "$tag" "Pharmacy-Guide-$version-$build.html" --clobber
+            echo "attached Pharmacy-Guide-$version-$build.html to $tag" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "no release $tag yet: the guide is in the artifacts of this run" >> "$GITHUB_STEP_SUMMARY"
+          fi

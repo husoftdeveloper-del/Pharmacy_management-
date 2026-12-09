@@ -1,9 +1,9 @@
 # Downloads the newest Pharmacy Setup and License Generator into the folder this
 # script sits in, and names them the way this folder already does:
 #
-#   Pharmacy-Setup-build99.exe
+#   Pharmacy-Setup-build100.exe
 #   Generator-Setup-2.3.10.exe
-#   Pharmacy-Setup-Portable-build99.exe   (only with -WithPortable)
+#   Pharmacy-Setup-Portable-build100.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
@@ -91,7 +91,7 @@ Update-WorkingCopy
 # Ask the working copy first; fall back to the numbers of the release these
 # files came from.
 $pharmacyVersion = '1.0.1'
-$buildLabel = 'build.99'
+$buildLabel = 'build.100'
 $generatorVersion = '2.3.10'
 
 $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
@@ -104,7 +104,7 @@ $generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json
 if (Test-Path $generatorPackage) {
   $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
 }
-# build.99 -> 99, so the file is named like the ones already in this folder.
+# build.100 -> 100, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')
 
 $files = @(
@@ -112,11 +112,23 @@ $files = @(
     Name = "Pharmacy-Setup-build$buildNumber.exe"
     Url  = "$base/v$pharmacyVersion-$buildLabel/Pharmacy-$pharmacyVersion-x64.exe"
     Kind = 'setup'
+    MinSize = 10MB
   },
   @{
     Name = "Generator-Setup-$generatorVersion.exe"
     Url  = "$base/generator-v$generatorVersion/Top-In-Tech-License-Generator-Setup-$generatorVersion.exe"
     Kind = 'generator'
+    MinSize = 10MB
+  },
+  # The picture guide for the customer. It is small, so a smaller minimum, and a
+  # release made before the guide existed simply has no such file: that is not an
+  # error and must not stop the two setups from arriving.
+  @{
+    Name = "Pharmacy-Guide-build$buildNumber.html"
+    Url  = "$base/v$pharmacyVersion-$buildLabel/Pharmacy-Guide-$pharmacyVersion-$buildLabel.html"
+    Kind = 'guide'
+    MinSize = 0.2MB
+    Optional = $true
   }
 )
 if ($WithPortable) {
@@ -124,6 +136,7 @@ if ($WithPortable) {
     Name = "Pharmacy-Setup-Portable-build$buildNumber.exe"
     Url  = "$base/v$pharmacyVersion-$buildLabel/Pharmacy-$pharmacyVersion-Portable.exe"
     Kind = 'portable'
+    MinSize = 10MB
   }
 }
 
@@ -156,14 +169,18 @@ foreach ($file in $files) {
     Invoke-WebRequest -Uri $file.Url -OutFile $part -UseBasicParsing
   } catch {
     Remove-Item $part -Force -ErrorAction SilentlyContinue
-    Write-Report "FAILED  $($file.Name): $($_.Exception.Message)"
-    $failed += 1
+    if ($file.Optional) {
+      Write-Report "skip    $($file.Name): not in this release yet"
+    } else {
+      Write-Report "FAILED  $($file.Name): $($_.Exception.Message)"
+      $failed += 1
+    }
     continue
   }
   $size = (Get-Item $part).Length
   # A real setup is tens of megabytes. A tiny file means the download broke, or
   # (the usual mistake) a browser saved the release page instead of the program.
-  if ($size -lt 10MB) {
+  if ($size -lt $file.MinSize) {
     Write-Report "FAILED  $($file.Name): only $size bytes, the download is incomplete"
     Remove-Item $part -Force -ErrorAction SilentlyContinue
     $failed += 1
@@ -183,7 +200,7 @@ if ($failed -gt 0) {
 # --- Put the older copies aside, so the folder shows exactly the new ones ---
 # Only the two kinds this script manages are touched, and nothing is deleted.
 $old = Join-Path $folder 'old'
-$patterns = @('Pharmacy-Setup-build*.exe', 'Generator-Setup-*.exe', 'Pharmacy-Setup-Portable-build*.exe')
+$patterns = @('Pharmacy-Setup-build*.exe', 'Generator-Setup-*.exe', 'Pharmacy-Setup-Portable-build*.exe', 'Pharmacy-Guide-build*.html')
 $moved = 0
 if ($KeepOld) { $patterns = @() }
 foreach ($pattern in $patterns) {
@@ -201,12 +218,13 @@ if ($moved -gt 0) {
   Write-Report "$moved older file(s) moved into .\old (nothing was deleted)."
 }
 
-$list = Get-ChildItem $folder -Filter '*.exe' -File | Sort-Object Name
+$list = Get-ChildItem $folder -File | Where-Object { $_.Name -like 'Pharmacy-*' -or $_.Name -like 'Generator-*' } | Sort-Object Name
 Write-Report ''
 Write-Report 'This folder now holds:'
 foreach ($item in $list) {
   Write-Report ("  {0,-40} {1,10:N0} KB" -f $item.Name, [math]::Round($item.Length / 1KB))
 }
 Write-Report ''
+Write-Report 'Guide: open Pharmacy-Guide-build*.html in a browser and send it to the customer.'
 Write-Report 'Order: install the Generator first and create the licence, then run the Pharmacy setup.'
 Write-Report 'The setup asks for: Enter your Pharmacy Name, then the six-character serial key.'

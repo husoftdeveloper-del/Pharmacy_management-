@@ -544,15 +544,24 @@ jobs:
       # NOT committed into src/pages/: every commit of a 103 MB binary stays in
       # the history for ever, so a `git pull` of a few text changes used to drag
       # hundreds of megabytes (and once deleted the owner's extra folders).
-      - name: Note where the setup can be downloaded
+      - name: Build the customer guide (one HTML file, real screenshots)
         if: success()
         shell: bash
         run: |
-          build=$(sed -n "s/.*APP_BUILD='\(build\.[0-9]*\)'.*/\1/p" src/scripts/version.js)
+          npx electron scripts/capture-manual.js
+          node manual/build.js
+      - name: Offer the customer guide with the release
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           version=$(node -p "require('./package.json').version")
-          echo "The setup is published for this build, nothing is committed:" > setup-download.txt
-          echo "  build   : $version ($build)" >> setup-download.txt
-          echo "  setup   : https://github.com/$GITHUB_REPOSITORY/releases/download/v$version-$build/Pharmacy-$version-x64.exe" >> setup-download.txt
-          echo "  portable: https://github.com/$GITHUB_REPOSITORY/releases/download/v$version-$build/Pharmacy-$version-Portable.exe" >> setup-download.txt
-          echo "  folder  : double-click installer/get-latest.bat to fetch both" >> setup-download.txt
-          cat setup-download.txt >> "$GITHUB_STEP_SUMMARY"
+          build=$(sed -n "s/.*APP_BUILD='\(build\.[0-9]*\)'.*/\1/p" src/scripts/version.js)
+          tag="v$version-$build"
+          if [ -f manual/pharmacy-management-guide.html ]; then
+            cp manual/pharmacy-management-guide.html "Pharmacy-Guide-$version-$build.html"
+            gh release upload "$tag" "Pharmacy-Guide-$version-$build.html" --clobber
+            echo "guide: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/Pharmacy-Guide-$version-$build.html" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "setup: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/Pharmacy-$version-x64.exe" >> "$GITHUB_STEP_SUMMARY"
