@@ -30,3 +30,6 @@ artifacts/
 
 # Written by CI only when a unit test fails.
 /test-failure.log
+
+/preview-app/
+/preview-sign-in-reveal.html

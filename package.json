@@ -16,7 +16,9 @@
     "downloader": "node scripts/build-downloader.js",
     "pack": "electron-builder --dir",
     "dist:win": "electron-builder --win nsis portable --x64 --publish never",
-    "dev": "electron . --dev"
+    "dev": "electron . --dev",
+    "preview": "node scripts/build-preview.js",
+    "preview:serve": "node scripts/serve-preview.js"
   },
   "devDependencies": {
     "electron": "39.8.10",
