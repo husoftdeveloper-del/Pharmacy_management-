@@ -136,6 +136,7 @@ function renewMessage(error){
  return key?t(key):((error&&error.message)||t('renewSerialInvalid'));
 }
 let licenceNotice=null;      // the notice on the current sign-in screen
+let licenceEntry=null;       // the always-there Renew button above the footer
 let justRenewed=false;       // shown once on the screen after a renewal
 // The notice, once per screen. Returns the element the caller fills in.
 function renewPanel(){
@@ -171,11 +172,15 @@ function renewEntry(){
  entry.innerHTML=`<button class="btn btn-secondary" type="button" id="renew-open">${icon('key',16)}<span>${e(t('renewSerialKey'))}</span></button><small>${e(t('renewSerialHint'))}</small>`;
  wrap.before(entry);
  entry.querySelector('#renew-open').onclick=()=>openRenewForm();
+ licenceEntry=entry;
  return entry;
 }
 function showLicenceEnded(message,info){
  if(!licenceNotice)return;
  licenceNotice.hidden=false;
+ // The notice carries its own button and sentence: one button on the screen,
+ // never two, so the owner cannot wonder which one to press.
+ if(licenceEntry)licenceEntry.hidden=true;
  if(message)licenceNotice.dataset.message=message;
  // The sentence is the owner's, word for word, until main.js sends its own.
  licenceNotice.querySelector('.licence-message').textContent=message||'Your Serial key has expired, please Renew Serial key on the Owner.';

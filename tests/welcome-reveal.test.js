@@ -112,4 +112,7 @@ test('renewing early is not treated as a fault on the sign-in screen', () => {
     assert.equal((i18n.match(new RegExp(`${key}:'`, 'g')) || []).length, 3, `${key} in all three languages`);
   }
   assert.match(css, /\.licence-entry\{[^}]*justify-content:center/, 'the button is centred like the footer it sits above');
+  // One button on the screen: when the red notice with its own Renew button
+  // appears, the quiet one steps aside.
+  assert.match(app, /if\(licenceEntry\)licenceEntry\.hidden=true;/, 'the notice replaces the quiet button');
 });
