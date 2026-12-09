@@ -49,16 +49,19 @@ jobs:
           git add -f manual/capture.log
           git commit -m "Record the manual capture log [skip ci]" || echo "nothing to record"
           git push || echo "could not push the log"
-      - name: Build the one-file guide
+      - name: Build the one-file guide and its PDF
         shell: bash
         run: |
           node manual/build.js
-          ls -la manual/screenshots | head -30
+          npx electron scripts/build-guide-pdf.js
+          ls -la manual/pharmacy-management-guide.*
       - name: Keep the guide as a download
         uses: actions/upload-artifact@v4
         with:
           name: pharmacy-management-guide
-          path: manual/pharmacy-management-guide.html
+          path: |
+            manual/pharmacy-management-guide.html
+            manual/pharmacy-management-guide.pdf
       - name: Keep the finished guide in the branch
         if: success()
         shell: bash
@@ -70,7 +73,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # The pictures are committed with the guide: the manual must be
           # readable in the repository, not only on a build machine.
-          git add -f manual/pharmacy-management-guide.html manual/screenshots
+          git add -f manual/pharmacy-management-guide.html manual/pharmacy-management-guide.pdf manual/screenshots
           if git diff --cached --quiet; then
             echo "the guide is already up to date" >> "$GITHUB_STEP_SUMMARY"
           else
@@ -88,7 +91,11 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             cp manual/pharmacy-management-guide.html "Pharmacy-Guide-$version-$build.html"
             gh release upload "$tag" "Pharmacy-Guide-$version-$build.html" --clobber
-            echo "attached Pharmacy-Guide-$version-$build.html to $tag" >> "$GITHUB_STEP_SUMMARY"
+            if [ -f manual/pharmacy-management-guide.pdf ]; then
+              cp manual/pharmacy-management-guide.pdf "Pharmacy-Guide-$version-$build.pdf"
+              gh release upload "$tag" "Pharmacy-Guide-$version-$build.pdf" --clobber
+            fi
+            echo "attached the guide (HTML + PDF) to $tag" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "no release $tag yet: the guide is in the artifacts of this run" >> "$GITHUB_STEP_SUMMARY"
           fi

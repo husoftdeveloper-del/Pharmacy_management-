@@ -120,12 +120,20 @@ $files = @(
     Kind = 'generator'
     MinSize = 10MB
   },
-  # The picture guide for the customer. It is small, so a smaller minimum, and a
-  # release made before the guide existed simply has no such file: that is not an
-  # error and must not stop the two setups from arriving.
+  # The picture guide for the customer, as a web page and as a printable PDF.
+  # They are small, so a smaller minimum, and a release made before the guide
+  # existed simply has no such file: that is not an error and must not stop the
+  # two setups from arriving.
   @{
     Name = "Pharmacy-Guide-build$buildNumber.html"
     Url  = "$base/v$pharmacyVersion-$buildLabel/Pharmacy-Guide-$pharmacyVersion-$buildLabel.html"
+    Kind = 'guide'
+    MinSize = 0.2MB
+    Optional = $true
+  },
+  @{
+    Name = "Pharmacy-Guide-build$buildNumber.pdf"
+    Url  = "$base/v$pharmacyVersion-$buildLabel/Pharmacy-Guide-$pharmacyVersion-$buildLabel.pdf"
     Kind = 'guide'
     MinSize = 0.2MB
     Optional = $true

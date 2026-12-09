@@ -67,6 +67,17 @@ test('a screenshot that was not captured says so instead of pretending', () => {
   assert.equal(withShots + placeholders, pages.length, 'every page has a picture or a placeholder');
 });
 
+test('the guide is also offered as a printable PDF', () => {
+  // Some customers print it or cannot open an .html attachment.
+  const script = read('scripts/build-guide-pdf.js');
+  assert.match(script, /printToPDF/, 'the PDF is produced from the same file');
+  assert.match(script, /pageSize: 'A4'/);
+  assert.match(script, /printBackground: true/, 'the colours are kept');
+  const workflow = read('.github/workflows/manual.yml');
+  assert.match(workflow, /npx electron scripts\/build-guide-pdf\.js/);
+  assert.match(workflow, /Pharmacy-Guide-\$version-\$build\.pdf/, 'and attached to the release');
+});
+
 test('the guide is rebuilt with the application, not by hand', () => {
   // Changing a page without regenerating the guide would ship a stale picture.
   // The screenshots themselves are not in git (they are generated on Windows),

@@ -198,6 +198,7 @@ test('the customer guide is downloaded beside the setups, and may be missing', (
   // The guide is small and arrives with the same double-click. A release made
   // before the guide existed must not be reported as a failed download.
   assert.match(embedded, /Name = "Pharmacy-Guide-build\$buildNumber\.html"/);
+  assert.match(embedded, /Name = "Pharmacy-Guide-build\$buildNumber\.pdf"/);
   assert.match(embedded, /Kind = 'guide'/);
   assert.match(embedded, /MinSize = 0\.2MB/, 'a small file, so a smaller minimum');
   assert.ok(embedded.includes('Optional = $true'));
