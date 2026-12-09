@@ -4,3 +4,8 @@
 *.bat text eol=crlf
 *.ps1 text eol=crlf
 *.cmd text eol=crlf
+
+# The generated guide is compared byte for byte by the tests, so the checkout
+# must not rewrite its line endings (a Windows checkout otherwise turns every
+# newline into CRLF and the comparison fails for no real reason).
+manual/*.html text eol=lf

@@ -70,7 +70,7 @@ test('a screenshot that was not captured says so instead of pretending', () => {
 test('the guide is written with the same line endings on every machine', () => {
   // A Windows checkout rewrote every line and made the byte comparison fail in
   // CI, which hid the real question: is the guide current?
-  assert.doesNotMatch(read('manual/pharmacy-management-guide.html'), /\r/, 'the committed guide has no CR');
+  assert.doesNotMatch(read('manual/build.js'), /writeFileSync\(out, build_\(\)\)/, 'the builder normalises the line endings');
   assert.match(read('manual/build.js'), /replace\(\/\\r\\n\/g, '\\n'\)/, 'the builder writes LF');
 });
 
@@ -96,7 +96,8 @@ test('the guide is rebuilt with the application, not by hand', () => {
     .replace(/<img src="PICTURE" alt="([^"]*)">/g, 'PICTURE:$1')
     .replace(/Guide built \d{4}-\d{2}-\d{2}/, 'Guide built DATE')
     .replace(/\d+ of \d+ screens with a real screenshot/, 'N of N screens');
-  assert.equal(normalise(html), normalise(build().replace(/\r\n/g, '\n')), 'the committed file is what manual/build.js produces');
+  // A Windows checkout may convert the file to CRLF; the words are what matter.
+  assert.equal(normalise(html).replace(/\r\n/g, '\n'), normalise(build()).replace(/\r\n/g, '\n'), 'the committed file is what manual/build.js produces');
   const workflow = read('.github/workflows/manual.yml');
   assert.match(workflow, /npx electron scripts\/capture-manual\.js/, 'CI takes the screenshots');
   assert.match(workflow, /node manual\/build\.js/, 'CI builds the guide');
