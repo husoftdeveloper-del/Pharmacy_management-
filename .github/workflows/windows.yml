@@ -453,6 +453,14 @@ jobs:
           $log = Join-Path $env:RUNNER_TEMP 'get-latest.log'
           "folder: $folder" | Out-File -FilePath $log -Encoding utf8
           & cmd.exe /c "`"$folder\get-latest.bat`" < NUL" *>&1 | Tee-Object -FilePath $log -Append
+          # The report the script leaves next to itself is the one the owner is
+          # told to read, so it must exist and name the newest build.
+          $report = Join-Path $folder 'get-latest-log.txt'
+          if (-not (Test-Path $report)) { $problems += 'no get-latest-log.txt was written' }
+          else {
+            Get-Content $report | Out-File -FilePath $log -Append
+            if (-not (Select-String -Path $report -Pattern 'GitHub reached' -Quiet)) { $problems += 'the report does not say GitHub was reached' }
+          }
           $code = $LASTEXITCODE
           "exit=$code" | Out-File -FilePath $log -Append
           Get-ChildItem $folder -Force -Recurse | Format-Table FullName, Length | Out-String | Out-File -FilePath $log -Append

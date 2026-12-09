@@ -100,6 +100,27 @@ test('the downloader files already carry the newest build number', () => {
   assert.ok(ps1.includes(`Pharmacy-Setup-build${build.replace('build.', '')}.exe`), 'the .ps1 comments name the newest file');
 });
 
+test('a window that closes too fast still leaves a readable report', () => {
+  // The owner pressed a key and saw nothing useful. Every run writes
+  // get-latest-log.txt beside the .bat, and a failure prints it.
+  assert.match(embedded, /\$logFile = Join-Path \$folder 'get-latest-log\.txt'/);
+  assert.match(embedded, /function Write-Report/, 'everything is echoed and saved');
+  assert.match(embedded, /GitHub reached/, 'the report proves GitHub was reachable');
+  assert.match(embedded, /this computer cannot reach GitHub/, 'a connection problem is named');
+  assert.match(bat, /if not "%NOPAUSE%"=="1" type "%HERE%get-latest-log\.txt"/, 'the report is shown in the window');
+  // A copy too old to know anything says so instead of pretending it worked.
+  assert.match(bat, /this copy is too old - download get-latest\.bat again/);
+});
+
+test('-Check reports the build without downloading anything', () => {
+  assert.match(bat, /if \/I "%%~A"=="-Check" set "CHECK=1"/);
+  assert.match(bat, /set "GETLATEST_CHECK=%CHECK%"/);
+  assert.match(embedded, /\$Check = \$env:GETLATEST_CHECK -eq '1'/);
+  const checkBlock = embedded.slice(embedded.indexOf('if ($Check) {'), embedded.indexOf('if ($Check) {') + 600);
+  assert.match(checkBlock, /exit 0/, 'nothing is downloaded in check mode');
+  assert.doesNotMatch(checkBlock, /Invoke-WebRequest/, 'no download in check mode');
+});
+
 test('a file that is already in the folder is downloaded again', () => {
   // The owner's report: the second double-click said "is already here" and did
   // nothing. Whatever is in the folder is fetched again, through a .part file.

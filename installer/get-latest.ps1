@@ -1,12 +1,13 @@
 # Downloads the newest Pharmacy Setup and License Generator into the folder this
 # script sits in, and names them the way this folder already does:
 #
-#   Pharmacy-Setup-build96.exe
+#   Pharmacy-Setup-build97.exe
 #   Generator-Setup-2.3.10.exe
-#   Pharmacy-Setup-Portable-build96.exe   (only with -WithPortable)
+#   Pharmacy-Setup-Portable-build97.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
+#   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -Check
 #
 # Older builds of the same two files are moved into .\old\ instead of being
 # deleted, so a file is never lost. Nothing is installed and nothing outside this
@@ -15,12 +16,33 @@
 param(
   [switch]$WithPortable,
   # Leave older setup files in place instead of moving them into .\old.
-  [switch]$KeepOld
+  [switch]$KeepOld,
+  # Only report what would be downloaded and whether GitHub can be reached.
+  [switch]$Check
 )
 $ErrorActionPreference = 'Stop'
 
 $folder = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $folder
+# Everything written below is also saved next to the script, so a window that
+# closes too fast still leaves a readable report (get-latest-log.txt).
+$logFile = Join-Path $folder 'get-latest-log.txt'
+function Write-Report {
+  param([string]$Text)
+  Write-Host $Text
+  Add-Content -Path $logFile -Value $Text -Encoding utf8
+}
+"get-latest report" | Out-File -FilePath $logFile -Encoding utf8
+"PowerShell $($PSVersionTable.PSVersion) on $([Environment]::OSVersion.VersionString)" | Add-Content -Path $logFile -Encoding utf8
+"folder: $folder" | Add-Content -Path $logFile -Encoding utf8
+Write-Report 'working ...'
+try {
+  $who = Invoke-RestMethod -Uri 'https://api.github.com/repos/husoftdeveloper-del/Pharmacy_management-' -UseBasicParsing -Headers @{ 'User-Agent' = 'get-latest' }
+  Write-Report "GitHub reached (repository updated $($who.pushed_at))."
+} catch {
+  Write-Report "WARNING: this computer cannot reach GitHub: $($_.Exception.Message)"
+  Write-Report 'Nothing can be downloaded until the connection works.'
+}
 $repo = 'husoftdeveloper-del/Pharmacy_management-'
 $base = "https://github.com/$repo/releases/download"
 
@@ -28,7 +50,7 @@ $base = "https://github.com/$repo/releases/download"
 # Ask the working copy first; fall back to the numbers of the release these
 # files came from.
 $pharmacyVersion = '1.0.1'
-$buildLabel = 'build.96'
+$buildLabel = 'build.97'
 $generatorVersion = '2.3.10'
 
 $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
@@ -41,7 +63,7 @@ $generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json
 if (Test-Path $generatorPackage) {
   $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
 }
-# build.96 -> 96, so the file is named like the ones already in this folder.
+# build.97 -> 97, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')
 
 $files = @(
@@ -64,16 +86,25 @@ if ($WithPortable) {
   }
 }
 
-Write-Host "Newest build : Pharmacy $pharmacyVersion $buildLabel   Generator $generatorVersion"
-Write-Host "Folder       : $folder"
-Write-Host ''
+Write-Report "Newest build : Pharmacy $pharmacyVersion $buildLabel   Generator $generatorVersion"
+Write-Report "Folder       : $folder"
+Write-Report ''
+
+if ($Check) {
+  # Only say what would happen; nothing is downloaded and nothing is moved.
+  Write-Report 'check only: this copy would download'
+  Write-Report "  Pharmacy  : $pharmacyVersion $buildLabel"
+  Write-Report "  Generator : $generatorVersion"
+  Write-Report 'If that is not the newest build, download get-latest.bat again.'
+  exit 0
+}
 
 $failed = 0
 $downloaded = @()
 
 foreach ($file in $files) {
   $target = Join-Path $folder $file.Name
-  Write-Host "downloading $($file.Name) ..."
+  Write-Report "downloading $($file.Name) ..."
   # The file is always fetched again: a copy already in the folder may be an old
   # build, or half a download from an interrupted run. It is never deleted first,
   # so a failed download leaves the file that was already there untouched.
@@ -84,7 +115,7 @@ foreach ($file in $files) {
     Invoke-WebRequest -Uri $file.Url -OutFile $part -UseBasicParsing
   } catch {
     Remove-Item $part -Force -ErrorAction SilentlyContinue
-    Write-Host "FAILED  $($file.Name): $($_.Exception.Message)"
+    Write-Report "FAILED  $($file.Name): $($_.Exception.Message)"
     $failed += 1
     continue
   }
@@ -92,13 +123,13 @@ foreach ($file in $files) {
   # A real setup is tens of megabytes. A tiny file means the download broke, or
   # (the usual mistake) a browser saved the release page instead of the program.
   if ($size -lt 10MB) {
-    Write-Host "FAILED  $($file.Name): only $size bytes, the download is incomplete"
+    Write-Report "FAILED  $($file.Name): only $size bytes, the download is incomplete"
     Remove-Item $part -Force -ErrorAction SilentlyContinue
     $failed += 1
   } else {
     if (Test-Path $target) { Remove-Item $target -Force }
     Move-Item $part $target
-    Write-Host ("ok      {0}  {1:N0} KB" -f $file.Name, [math]::Round($size / 1KB))
+    Write-Report ("ok      {0}  {1:N0} KB" -f $file.Name, [math]::Round($size / 1KB))
     $downloaded += $target
   }
 }
@@ -120,21 +151,21 @@ foreach ($pattern in $patterns) {
     $destination = Join-Path $old $_.Name
     if (Test-Path $destination) { Remove-Item $destination -Force }
     Move-Item $_.FullName $destination
-    Write-Host "moved   $($_.Name)  ->  old\"
+    Write-Report "moved   $($_.Name)  ->  old\"
     $moved += 1
   }
 }
 if ($moved -gt 0) {
-  Write-Host ''
-  Write-Host "$moved older file(s) moved into .\old (nothing was deleted)."
+  Write-Report ''
+  Write-Report "$moved older file(s) moved into .\old (nothing was deleted)."
 }
 
 $list = Get-ChildItem $folder -Filter '*.exe' -File | Sort-Object Name
-Write-Host ''
-Write-Host 'This folder now holds:'
+Write-Report ''
+Write-Report 'This folder now holds:'
 foreach ($item in $list) {
-  Write-Host ("  {0,-40} {1,10:N0} KB" -f $item.Name, [math]::Round($item.Length / 1KB))
+  Write-Report ("  {0,-40} {1,10:N0} KB" -f $item.Name, [math]::Round($item.Length / 1KB))
 }
-Write-Host ''
-Write-Host 'Order: install the Generator first and create the licence, then run the Pharmacy setup.'
-Write-Host 'The setup asks for: Enter your Pharmacy Name, then the six-character serial key.'
+Write-Report ''
+Write-Report 'Order: install the Generator first and create the licence, then run the Pharmacy setup.'
+Write-Report 'The setup asks for: Enter your Pharmacy Name, then the six-character serial key.'
