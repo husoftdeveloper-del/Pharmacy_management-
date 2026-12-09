@@ -123,7 +123,13 @@ app.whenReady().then(async () => {
     console.log(`captured ${page}`);
   }
 
-  fs.rmSync(directory, { recursive: true, force: true });
+  // Windows keeps the Electron lockfile open for a moment: a leftover folder in
+  // %TEMP% is harmless, a crash here is not.
+  try {
+    fs.rmSync(directory, { recursive: true, force: true });
+  } catch {
+    /* leave it to the operating system */
+  }
   app.exit(0);
 }).catch((error) => {
   console.error(`manual capture failed: ${error.stack || error.message}`);
