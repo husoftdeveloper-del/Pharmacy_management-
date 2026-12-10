@@ -197,7 +197,7 @@ if ($WithPortable) {
 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 Write-Report "Pharmacy $pharmacyVersion $buildLabel   Generator $generatorVersion"
 Write-Report "Folder: $folder"
-Write-Report "Downloading $($files.Count) file(s), about $([math]::Round((($files | Measure-Object -Property MinSize -Sum).Sum) / 1MB)) MB. " + 'The big one is the setup.'
+Write-Report "Downloading $($files.Count) file(s), about $([math]::Round((($files | Measure-Object -Property MinSize -Sum).Sum) / 1MB)) MB (the setup is the big one)"
 Write-Report ''
 
 if ($Check) {
@@ -258,7 +258,7 @@ foreach ($file in $files) {
 
 if ($failed -gt 0) {
   Write-Report "stopped after $([math]::Round($stopwatch.Elapsed.TotalSeconds, 1)) seconds"
-Write-Error "$failed file(s) did not download. Check the connection, or open https://github.com/$repo/releases in a browser."
+  Write-Error "$failed file(s) did not download. Check the connection, or open https://github.com/$repo/releases in a browser."
   exit 1
 }
 
