@@ -348,6 +348,15 @@ app.whenReady().then(async()=>{
   await run("document.querySelector('[data-page=dashboard]').click();return true;");
   await until(()=>run("return document.querySelectorAll('.insight-card').length===4"),'dashboard again');
   await run("document.querySelector('.insight-card[data-go=reports]').click();return true;");
+  // The Inventory Value box opens its own explanation instead of leaving the
+  // dashboard: the figure is explained where it stands.
+  await run("document.querySelector('[data-page=dashboard]').click();return true;");
+  await until(()=>run("return document.querySelectorAll('.dashboard-stat').length===4"),'dashboard boxes again');
+  await run("document.querySelector('.dashboard-stat[data-explain=inventory]').click();return true;");
+  await until(()=>run("return !!(document.querySelector('.modal .iv-dialog')||document.querySelector('.iv-dialog'))"),'inventory value explanation');
+  assert.ok(await run("return /AFN/.test((document.querySelector('.iv-dialog')||{innerText:''}).innerText)"),'the explanation shows the money');
+  assert.equal(await run("return document.querySelectorAll('.iv-dialog .iv-steps li').length"),4,'four counted steps');
+  await run("document.querySelector('.modal [data-close]')?.click();return true;");
   await until(()=>run("return document.querySelectorAll('[data-tab]').length===9 && !!document.querySelector('#report-period')"),'reports page from dashboard box');
   // Returns is its own sidebar module, separate from the sales history page.
   await run("document.querySelector('[data-page=returns]').click();return true;");
@@ -512,6 +521,10 @@ app.whenReady().then(async()=>{
   await run("document.querySelector('[data-page=inventory]').click();return true;");
   await until(()=>run("return !!document.querySelector('#inventory-rows') && !!document.querySelector('#inventory-search')"),'inventory page');
   assert.ok(await run("return document.querySelector('#page-content h1').textContent==='Inventory'"),'page titled inventory');
+  // The shelves' money is on this page too, with the same two figures the
+  // dashboard boxes show, so the shopkeeper can check them against each other.
+  assert.equal(await run("return document.querySelectorAll('.inventory-value-tile').length"),3,'three value tiles on the stock page');
+  assert.ok(await run("return /AFN/.test(document.querySelector('.inventory-value')?.innerText||'')"),'the value is written with its currency');
   const stockHeadings=await run("return [...document.querySelectorAll('.inventory-table thead th')].map(t=>t.textContent.trim().toLowerCase()).join('|')");
   assert.equal(stockHeadings,'name|barcode|stock|expiry','inventory columns');
   assert.equal(await run("return document.querySelectorAll('.inventory-chip').length"),4,'four stock filters');

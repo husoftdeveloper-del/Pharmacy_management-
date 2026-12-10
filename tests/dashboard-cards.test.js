@@ -94,3 +94,74 @@ test('Estimated Profit exists in the three languages', () => {
     assert.equal((i18n.match(new RegExp(`${key}:'`, 'g')) || []).length, 3, `${key} in English, Pashto and Dari`);
   }
 });
+
+test('the explanation of Inventory Value adds up to the figure in the box', (t) => {
+  // The box and the explanation are made from the same rows, so a shopkeeper who
+  // opens one must never see a different number from the one that was clicked.
+  const { s, admin, medicine } = fixture(t);
+  const before = s.dashboard(admin);
+  const book = s.inventoryValue(admin);
+  assert.equal(book.totals.inventoryValue, before.inventoryValue, 'same cost figure as the box');
+  // 10 on the shelf at 15 cost, 25 selling: 150 cost, 250 retail, 100 profit.
+  assert.equal(book.totals.inventoryValue, 150);
+  assert.equal(book.totals.retailValue, 250);
+  assert.equal(book.shelfProfit, 100);
+  assert.equal(book.totals.units, 10);
+  assert.equal(book.totals.batches, 1);
+  // The batch table and the totals come from one sum.
+  assert.equal(book.batches.length, 1);
+  assert.equal(book.batches[0].value, 150);
+  assert.equal(book.batches[0].expired, false);
+
+  // A sale takes the cost out and leaves the retail and the profit smaller too.
+  s.sale(admin, { items: [{ medicineId: medicine.id, quantity: 4 }], paymentMethod: 'cash', accountId: 1 });
+  const after = s.inventoryValue(admin);
+  assert.equal(after.totals.inventoryValue, 90);
+  assert.equal(after.totals.retailValue, 150);
+  assert.equal(after.shelfProfit, 60);
+  assert.equal(after.moved.sold, 60, 'four units at a cost of 15 left the shelf');
+});
+
+test('what moved this month is the purchase, the sale and the restocked return', (t) => {
+  const { s, admin, medicine } = fixture(t);
+  const purchase = s.dashboard(admin).inventoryValue;
+  const sold = s.sale(admin, { items: [{ medicineId: medicine.id, quantity: 2 }], paymentMethod: 'cash', accountId: 1 });
+  s.returnDocument(admin, 'sale', { documentId: sold.id, method: 'cash', accountId: 1, reason: 'unopened', items: [{ itemId: s.get('SELECT id FROM sale_items WHERE sale_id=?', sold.id).id, quantity: 1, restock: 1 }] });
+  const book = s.inventoryValue(admin);
+  assert.equal(book.moved.added, 150, 'the delivery this month');
+  assert.equal(book.moved.sold, 30, 'two sold at a cost of 15');
+  assert.equal(book.moved.restocked, 15, 'one came back to the shelf');
+  assert.equal(book.moved.writtenOff, 0);
+  // 150 - 30 + 15 = 135, and that is what the box says now.
+  assert.equal(book.totals.inventoryValue, 135);
+  assert.equal(s.dashboard(admin).inventoryValue, 135);
+  assert.ok(purchase > 0);
+});
+
+test('the Inventory Value box opens the explanation, not the record list', () => {
+  // The four money boxes keep their order; only the fourth carries the
+  // explanation, so a click answers "what is this number?" where it stands.
+  const page = fs.readFileSync(path.join(root, 'src/pages/dashboard.js'), 'utf8');
+  const dialog = fs.readFileSync(path.join(root, 'src/components/inventory-value.js'), 'utf8');
+  assert.match(page, /import \{openInventoryValue\} from '\.\.\/components\/inventory-value\.js'/, 'the dialog is imported');
+  assert.match(page, /explain:'inventory'/, 'the stock value box carries the explanation');
+  assert.match(page, /run\(openInventoryValue\)/, 'clicking it opens the dialog');
+  assert.doesNotMatch(page, /explain:'sales'|explain:'reports'/, 'the other three boxes still open their pages');
+  assert.match(dialog, /api\('inventoryValue'\)/, 'the dialog reads the same figures');
+  assert.match(dialog, /inventoryValueFormula/, 'it says how the figure is counted');
+  assert.match(dialog, /openInventoryValue/, 'it exports the opener');
+});
+
+test('nilai inventaris dijelaskan dengan angka yang sama di tiga bahasa pun tetap satu', () => {
+  // The explanation is read by the shopkeeper, so every sentence it prints must
+  // exist in all three languages; a missing key would fall back to English in
+  // the middle of a Pashto dialog.
+  const source = fs.readFileSync(path.join(root, 'src/scripts/i18n.js'), 'utf8');
+  const used = [...fs.readFileSync(path.join(root, 'src/components/inventory-value.js'), 'utf8').matchAll(/t\('([a-zA-Z]+)'\)/g)].map((m) => m[1]);
+  const keys = [...new Set(used)];
+  assert.ok(keys.length > 20, 'the dialog has real sentences');
+  for (const key of keys) {
+    const found = (source.match(new RegExp(`(^|[,{\\s])${key}:'`, 'gm')) || []).length;
+    assert.equal(found, 3, `${key} is in en, ps and fa-AF`);
+  }
+});

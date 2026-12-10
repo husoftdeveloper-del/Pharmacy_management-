@@ -1354,6 +1354,9 @@ class PharmacyService {
       //    credited the customer with. This month, and the same day last month
       //    for comparison.
       result.inventoryValue=this.get('SELECT COALESCE(SUM(quantity*cost),0) AS n FROM batches WHERE quantity>0').n;
+      // What those same units would sell for at today's price. The difference is
+      // the profit sitting on the shelf, and it is what the box explains.
+      result.retailValue=this.get('SELECT COALESCE(SUM(b.quantity*m.price),0) AS n FROM batches b JOIN medicines m ON m.id=b.medicine_id WHERE b.quantity>0').n;
       const monthProfit=this.get(`SELECT COALESCE(SUM(si.quantity*si.price - si.quantity*si.cost),0) AS n
         FROM sale_items si JOIN sales s ON s.id=si.sale_id
         WHERE strftime('%Y-%m',date(s.date))=strftime('%Y-%m','now')`).n;
@@ -1390,9 +1393,82 @@ class PharmacyService {
   // Inventory view: one row per active medicine with the shelf quantity summed
   // from every batch and the nearest in-stock expiry, so the page can filter by
   // all stock, low stock, out of stock and expiring soon.
+  // Everything the Inventory Value box is made of, for the page that explains
+  // it. Read-only, and computed from the same rows the box sums, so the two can
+  // never show different money.
+  inventoryValue(user) {
+    // The dashboard box is shown to the money permissions, so any of them may
+    // open the explanation; the figures themselves are read-only.
+    this.require(user,['inventory','reports','finance']);
+    const live = 'FROM batches b JOIN medicines m ON m.id=b.medicine_id WHERE b.quantity>0';
+    const sums = this.get(`SELECT COALESCE(SUM(b.quantity*b.cost),0) AS cost,
+        COALESCE(SUM(b.quantity*m.price),0) AS retail,
+        COALESCE(SUM(b.quantity),0) AS units,
+        COUNT(*) AS batches ${live}`);
+    const expired = this.get(`SELECT COALESCE(SUM(b.quantity*b.cost),0) AS cost
+        FROM batches b WHERE b.quantity>0 AND b.expiry<date('now')`).cost;
+    const expiring = this.get(`SELECT COALESCE(SUM(b.quantity*b.cost),0) AS cost
+        FROM batches b WHERE b.quantity>0 AND b.expiry>=date('now')
+          AND b.expiry<=date('now','+'||?||' days')`, Number(this.setting('low_stock_days')) || 90).cost;
+    const month = "strftime('%Y-%m',date('now'))";
+    // How the figure moved this month: purchases put cost on the shelf, sales
+    // take the batch cost of what left out, a restocked return comes back in and
+    // a written-off return leaves without coming back.
+    const moved = {
+      added: this.get(`SELECT COALESCE(SUM(pi.quantity*pi.cost),0) AS n FROM purchase_items pi
+        JOIN purchases p ON p.id=pi.purchase_id WHERE strftime('%Y-%m',date(p.date))=${month}`).n,
+      sold: this.get(`SELECT COALESCE(SUM(si.quantity*si.cost),0) AS n FROM sale_items si
+        JOIN sales s ON s.id=si.sale_id WHERE strftime('%Y-%m',date(s.date))=${month}`).n,
+      restocked: this.get(`SELECT COALESCE(SUM(ri.quantity*i.cost),0) AS n FROM sale_return_items ri
+        JOIN sale_returns sr ON sr.id=ri.return_id JOIN sale_items i ON i.id=ri.sale_item_id
+        WHERE ri.restock=1 AND strftime('%Y-%m',date(sr.date))=${month}`).n,
+      purchasedBack: this.get(`SELECT COALESCE(SUM(ri.quantity*i.cost),0) AS n FROM purchase_return_items ri
+        JOIN purchase_returns pr ON pr.id=ri.return_id JOIN purchase_items i ON i.id=ri.purchase_item_id
+        WHERE strftime('%Y-%m',date(pr.date))=${month}`).n,
+      writeoff: this.get(`SELECT COALESCE(SUM(ri.quantity*i.cost),0) AS n FROM sale_return_items ri
+        JOIN sale_returns sr ON sr.id=ri.return_id JOIN sale_items i ON i.id=ri.sale_item_id
+        WHERE ri.restock=0 AND strftime('%Y-%m',date(sr.date))=${month}`).n
+    };
+    const byMonth = rows => rows.map(row => ({ ...row, value: round(row.value) }));
+    return {
+      currency: this.setting('currency'),
+      totals: {
+        inventoryValue: round(sums.cost),
+        retailValue: round(sums.retail),
+        units: round(sums.units),
+        batches: Number(sums.batches) || 0,
+        expiredValue: round(expired),
+        expiringValue: round(expiring),
+        warningDays: Number(this.setting('low_stock_days')) || 90
+      },
+      // What the shelves would keep if everything sold today, at today's price.
+      shelfProfit: round(sums.retail - sums.cost),
+      batches: this.all(`SELECT b.id,m.name,b.batch_no,b.expiry,b.quantity,b.cost,
+          ROUND(b.quantity*b.cost,2) AS value
+        ${live} ORDER BY value DESC LIMIT 8`).map(row => ({ ...row, expired: Boolean(row.expiry) && row.expiry < new Date().toISOString().slice(0,10) })),
+      expiry: byMonth(this.all(`SELECT substr(b.expiry,1,7) AS month, MIN(b.expiry) AS earliest,
+          COUNT(*) AS batches, SUM(b.quantity) AS quantity, SUM(b.quantity*b.cost) AS value,
+          MIN(CASE WHEN b.expiry<date('now') THEN 1 ELSE 0 END) AS past
+        ${live} GROUP BY substr(b.expiry,1,7) ORDER BY month LIMIT 12`)),
+      moved: {
+        added: round(moved.added),
+        sold: round(moved.sold),
+        restocked: round(moved.restocked),
+        writtenOff: round(moved.writeoff + moved.purchasedBack)
+      }
+    };
+  }
   inventoryBook(user) {
     this.require(user,'inventory');
     const days = Number(this.setting('low_stock_days')) || 90;
+    // The same two figures the dashboard box shows, worked out the same way, so
+    // the shelf value on this page and the box on the dashboard never disagree:
+    //   inventoryValue - what the shelves cost (quantity x batch cost).
+    //   retailValue    - what the same shelves would bring in at the selling
+    //                    price, so the owner sees the margin locked in stock.
+    const money = this.get(`SELECT COALESCE(SUM(b.quantity*b.cost),0) AS cost,
+        COALESCE(SUM(b.quantity*m.price),0) AS retail
+      FROM batches b JOIN medicines m ON m.id=b.medicine_id WHERE b.quantity>0`);
     const rows = this.all(`SELECT m.id,m.name,m.generic_name,m.sku,m.barcode,m.unit,m.reorder_level,
         COALESCE(SUM(b.quantity),0) AS stock,
         (SELECT MIN(b2.expiry) FROM batches b2 WHERE b2.medicine_id=m.id AND b2.quantity>0) AS expiry
@@ -1417,7 +1493,12 @@ class PharmacyService {
         low: rows.filter(row => row.low).length,
         out: rows.filter(row => row.out).length,
         expiring: rows.filter(row => row.expiring).length,
-        warningDays: days
+        warningDays: days,
+        // What the shelf holds: the cost of every batch above, and what those
+        // same units would sell for. Both are whole-shop figures.
+        inventoryValue: round(money.cost),
+        retailValue: round(money.retail),
+        shelfUnits: round(this.get('SELECT COALESCE(SUM(quantity),0) AS n FROM batches WHERE quantity>0').n)
       },
       currency: this.setting('currency')
     };

@@ -58,3 +58,39 @@ tr.row-focus td{font-weight:600}
 .dashboard-stat.is-link:focus-visible{outline:3px solid #58b9ae;outline-offset:2px}
 @media(max-width:1180px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.dashboard-stats{grid-template-columns:1fr}.dashboard-stat .stat-value{font-size:22px}}
+
+/* ---- The Inventory Value explanation dialog ------------------------------
+   Opened from the Inventory Value box on the dashboard: where that one figure
+   comes from, in the same quiet boxes as the rest of the dashboard. Nothing
+   here touches an existing rule; every selector is new and prefixed with .iv- */
+.iv-dialog{display:flex;flex-direction:column;gap:6px}
+.iv-hero{display:flex;align-items:flex-start;gap:13px;padding:18px 20px;border-radius:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--primary) 8%,var(--surface2)),var(--surface2));border:1px solid var(--border)}
+.iv-hero-icon{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--primary);flex-shrink:0}
+.iv-hero-label{font-size:12px;color:var(--muted);font-weight:500}
+.iv-hero-amount{font-size:27px;font-weight:700;letter-spacing:-.7px;line-height:1.25}
+.iv-hero p{margin-top:5px;font-size:12px;color:var(--muted);line-height:1.5;max-width:62ch}
+.iv-money{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
+.iv-money small{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.3px}
+.iv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.iv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:12px;color:var(--muted)}
+.iv-row strong{font-size:13px;font-weight:650;color:var(--text);white-space:nowrap}
+.iv-row.plus strong{color:var(--primary)}
+.iv-row.minus strong{color:var(--amber)}
+.iv-row.iv-strong{background:color-mix(in srgb,var(--primary) 7%,var(--surface))}
+.iv-section-title{margin:18px 0 9px;font-size:13px;font-weight:650;color:var(--text);letter-spacing:-.2px}
+.iv-steps{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.iv-steps li{display:grid;grid-template-columns:auto 1fr;gap:4px 11px;padding:11px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);counter-increment:iv-step}
+.iv-steps li::before{content:counter(iv-step);grid-row:span 2;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary)}
+.iv-steps strong{font-size:12.5px;font-weight:650;color:var(--text)}
+.iv-steps span{font-size:12px;color:var(--muted);line-height:1.5}
+.iv-dialog .iv-steps{counter-reset:iv-step}
+.iv-table{width:100%;border-collapse:collapse}
+.iv-table th{text-align:left;font-size:11px;font-weight:600;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.iv-table td{font-size:12px;padding:9px 10px;border-bottom:1px solid var(--border)}
+.iv-table tr:last-child td{border-bottom:0}
+.iv-table .text-end{text-align:right}
+.iv-note{margin:8px 0 0;font-size:11.5px;color:var(--muted);line-height:1.55}
+.iv-formula{margin:18px 0 0;padding:12px 14px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);font-size:12px;color:var(--text);line-height:1.6}
+.iv-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-end;margin-top:16px}
+@media(max-width:760px){.iv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.iv-grid{grid-template-columns:1fr}.iv-hero-amount{font-size:23px}}

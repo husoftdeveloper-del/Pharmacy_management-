@@ -1,6 +1,7 @@
 import {api,money,escapeHTML as e} from '../scripts/api.js';
 import {t} from '../scripts/i18n.js';
 import {icon,run} from '../components/ui.js';
+import {openInventoryValue} from '../components/inventory-value.js';
 
 /* Inventory: what is on the shelf right now. One row per medicine with its
    barcode, total quantity and nearest expiry, filtered by All stock, Low Stock,
@@ -17,6 +18,7 @@ export async function render(root){
       <div><h1>${e(t('inventory'))}</h1></div>
       <label class="inventory-search">${icon('barcode',19)}<input id="inventory-search" type="search" autocomplete="off" placeholder="${e(t('scanBarcode'))}" aria-label="${e(t('scanBarcode'))}"></label>
     </header>
+    <div class="inventory-value" id="inventory-value"></div>
     <div class="inventory-filters" role="group" aria-label="${e(t('inventory'))}">
       ${FILTERS.map((filter,index)=>`<button class="inventory-chip ${index===0?'active':''}" data-filter="${filter.key}" aria-pressed="${index===0}">${icon(filter.symbol,17)}<span>${e(t(filter.label))}</span><b data-count="${filter.key}"></b></button>`).join('')}
     </div>
@@ -47,6 +49,26 @@ export async function render(root){
       </tr>`).join(''):`<tr><td colspan="4" class="inventory-empty-cell"><div class="inventory-empty"><div class="inventory-empty-icon">${icon('box',26)}</div><h3>${e(t('noInventoryMatch'))}</h3><p>${e(t('noInventoryMatchHint'))}</p></div></td></tr>`;
     root.querySelector('#inventory-count').textContent=`${t('showingAll')} ${visible.length}`;
   };
+  // The money the shelves hold: the same two sums the dashboard's Inventory
+  // Value box uses, so the box and this page always agree. Cost is what the
+  // stock was bought for; selling value is what it would bring in at today's
+  // price, and the gap between them is the profit sitting on the shelf.
+  // Clicking a tile shows the same explanation the dashboard box opens.
+  const openExplanation=()=>run(openInventoryValue);
+  const valueStrip=book=>{
+    const totals=book.totals||{};
+    const currency=e(book.currency||'');
+    const tile=(label,symbol,amount,suffix='')=>`<button class="inventory-value-tile" type="button" data-explain="inventory" aria-label="${e(t(label))} — ${e(t('howItIsCounted'))}">
+        <span class="inventory-value-icon">${icon(symbol,17)}</span>
+        <div><span class="inventory-value-label">${e(t(label))}</span>
+        <strong class="inventory-value-amount">${suffix?`<small>${suffix}</small>`:''}${money(amount)}</strong></div>
+      </button>`;
+    root.querySelector('#inventory-value').innerHTML=
+      tile('stockValue','wallet',totals.inventoryValue||0,currency)+
+      tile('retailValue','tag',totals.retailValue||0,currency)+
+      tile('shelfUnits','box',totals.shelfUnits||0);
+    root.querySelectorAll('.inventory-value [data-explain]').forEach(node=>node.onclick=openExplanation);
+  };
   const counts=book=>{
     const map={all:book.totals.medicines,low:book.totals.low,out:book.totals.out,expiring:book.totals.expiring};
     for(const [key,value] of Object.entries(map))root.querySelector(`[data-count="${key}"]`).textContent=value?String(value):'';
@@ -55,6 +77,7 @@ export async function render(root){
     const book=await api('inventoryBook');
     rows=book.rows||[];
     counts(book);
+    valueStrip(book);
     paint();
   };
   const selectChip=key=>{
