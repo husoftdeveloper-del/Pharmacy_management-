@@ -139,3 +139,17 @@ test('the sign-in screen carries the way back in, in all three languages', () =>
     assert.equal(count, 3, `${key} is in en, ps and fa-AF`);
   }
 });
+
+test('every module the sign-in screen imports really exists where it says', () => {
+  // A wrong relative path stops the whole screen before anything draws: the
+  // window then sits on "Preparing your workspace…" for ever. Only the file
+  // system can prove the path is right, so it is walked here.
+  const files = ['src/scripts/app.js', 'src/scripts/recovery.js', 'src/components/ui.js', 'src/scripts/i18n.js'];
+  for (const file of files) {
+    const source = fs.readFileSync(path.join(root, file), 'utf8');
+    for (const [, target] of source.matchAll(/from '(\.[^']+)'/g)) {
+      const resolved = path.resolve(path.dirname(path.join(root, file)), target);
+      assert.ok(fs.existsSync(resolved), `${file} imports ${target}, which exists`);
+    }
+  }
+});

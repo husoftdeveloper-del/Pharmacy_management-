@@ -1,6 +1,6 @@
 import {api} from './api.js';
 import {t} from './i18n.js';
-import {icon} from './ui.js';
+import {icon} from '../components/ui.js';
 
 /* Getting back into an account on a computer that has no email address.
    The owner's rule: a customer who forgets the password must be able to recover
