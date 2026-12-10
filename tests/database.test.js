@@ -214,7 +214,11 @@ test('medicine catalogue and inventory stock are separate views of the same data
  const stockView=s.inventoryBook(admin);const stockRow=stockView.rows[0];
  assert.equal(stockView.rows.length,1);assert.equal(stockRow.name,'Paracetamol 500mg');assert.equal(stockRow.barcode,'PAR50001');assert.equal(stockRow.stock,30);assert.equal(stockRow.unit,'tablet');assert.equal(stockRow.expiry,'2030-12-31');
  assert.equal(stockRow.low,false);assert.equal(stockRow.out,false);assert.equal(stockRow.expiring,false);
- assert.deepEqual(stockView.totals,{medicines:1,low:0,out:0,expiring:0,warningDays:90});
+ // The stock page also carries the money the shelves hold - the same sums the
+ // dashboard's Inventory Value box shows: 30 units at a cost of 6, selling at 10.
+ assert.equal(stockView.totals.inventoryValue,180);assert.equal(stockView.totals.retailValue,300);assert.equal(stockView.totals.shelfUnits,30);
+ const {inventoryValue,retailValue,shelfUnits,...stockTotals}=stockView.totals;
+ assert.deepEqual(stockTotals,{medicines:1,low:0,out:0,expiring:0,warningDays:90});
  s.saveEntity(admin,'medicines',{...row,id:m.id,reorder_level:40,active:1});
  assert.equal(s.medicineBook(admin).totals.lowStock,1);assert.equal(s.inventoryBook(admin).totals.low,1);assert.equal(s.inventoryBook(admin).rows[0].low,true);
  const soon=new Date(Date.now()+10*86400000).toISOString().slice(0,10);
@@ -222,7 +226,8 @@ test('medicine catalogue and inventory stock are separate views of the same data
  const near=s.saveMedicine(admin,{name:'Near Expiry',unit:'vial',cost:1,price:2,reorder_level:0,active:1,opening_stock:{quantity:3,expiry:soon,cost:1,price:2}});
  const view=s.inventoryBook(admin);const empty=view.rows.find(r=>r.id===fresh.id);const expiring=view.rows.find(r=>r.id===near.id);
  assert.equal(empty.out,true);assert.equal(empty.stock,0);assert.equal(empty.expiry,null);assert.equal(expiring.expiring,true);assert.equal(expiring.low,false);
- assert.deepEqual(view.totals,{medicines:3,low:1,out:1,expiring:1,warningDays:90});
+ assert.equal(view.totals.inventoryValue,183,'180 from the first medicine plus 3 at a cost of 1');
+ assert.deepEqual({medicines:view.totals.medicines,low:view.totals.low,out:view.totals.out,expiring:view.totals.expiring,warningDays:view.totals.warningDays},{medicines:3,low:1,out:1,expiring:1,warningDays:90});
  const cashierId=s.saveUser(admin,{username:'counter',name:'Counter',password:'CounterPassword1',role:'cashier',active:1,permissions:{}}).id;
  const cashier=s.get('SELECT * FROM users WHERE id=?',cashierId);
  assert.throws(()=>s.medicineBook(cashier),/permission/);assert.throws(()=>s.inventoryBook(cashier),/permission/);
