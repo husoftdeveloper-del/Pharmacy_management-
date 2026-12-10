@@ -46,6 +46,13 @@ test('the dialog lays out the approved screen, and keeps the fields the database
   }
   assert.match(form, /id="pf-balance"/, 'the balance due is recalculated as the numbers are typed');
   assert.match(form, /t\('savePurchase'\)/, 'the button is Save Purchase');
+  // The end-to-end smoke test drives this screen, so it must use the same ids
+  // and names; a rename only one of them knows about fails the build.
+  const smoke = fs.readFileSync(path.join(root, 'tests/electron-smoke.js'), 'utf8');
+  assert.doesNotMatch(smoke, /#purchase-lines/, 'the smoke test does not wait for the old form');
+  assert.doesNotMatch(smoke, /name=quantity/, 'the smoke test fills the row by its real name');
+  assert.match(smoke, /#pf-lines \.pf-line/, 'the smoke test waits for a real row');
+  assert.ok((smoke.match(/name=qty/g) || []).length >= 3, 'every purchase the smoke test makes fills qty');
   // The page opens it; the old inline form is gone.
   assert.match(page, /#new-purchase'\)\.onclick=\(\)=>newPurchase\(load\)/);
   assert.doesNotMatch(page, /bindForm\(m\.root/, 'the inline form no longer exists');

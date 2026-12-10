@@ -283,7 +283,7 @@ app.whenReady().then(async()=>{
   const cashPurchase=await run("const rows=await window.pharmacy.invoke('documents',{type:'purchases'});return rows.find(r=>r.invoice_no==='PUR-UI-CASH');");
   assert.ok(cashPurchase);assert.equal(cashPurchase.total,12);assert.equal(cashPurchase.paid,12);assert.equal(cashPurchase.payment_method,'cash');
   await run("document.querySelector('#new-purchase').click();return true;");
-  await until(()=>run("return !!document.querySelector('#purchase-lines .purchase-line')"),'bank purchase form');
+  await until(()=>run("return !!document.querySelector('#pf-lines .pf-line')"),'bank purchase form');
   await run(`
     const modal=document.querySelector('#modal-root');
     const supplier=[...modal.querySelector('[name=supplier_id]').options].find(o=>o.textContent==='Kabul Health Supplies');
@@ -294,13 +294,14 @@ app.whenReady().then(async()=>{
     modal.querySelector('[name=location_id]').value='1';
     modal.querySelector('[name=batch_no]').value='B-UI-BANK';
     modal.querySelector('[name=expiry]').value='2030-12-31';
-    modal.querySelector('[name=quantity]').value='1';
+    modal.querySelector('[name=qty]').value='1';
     modal.querySelector('[name=cost]').value='6';
+    modal.querySelector('[name=price]').value='12';
     modal.querySelector('[name=method]').value='bank';
     modal.querySelector('[name=method]').dispatchEvent(new Event('change'));
     if(modal.querySelector('[name=account_id]').value!=='2')throw new Error('Bank account was not selected');
     modal.querySelector('form').requestSubmit();return true;`);
-  await until(()=>run("return !document.querySelector('#modal-root .modal') && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-BANK')"),'bank purchase saved through form');
+  await until(()=>run("const modal=document.querySelector('#modal-root .modal');const error=modal?.querySelector('.form-error')?.textContent||'';if(error)throw new Error('form refused: '+error);return !modal && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-BANK');"),'bank purchase saved through form');
   const bankPurchase=await run("const rows=await window.pharmacy.invoke('documents',{type:'purchases'});return rows.find(r=>r.invoice_no==='PUR-UI-BANK');");
   assert.ok(bankPurchase);assert.equal(bankPurchase.total,6);assert.equal(bankPurchase.paid,6);assert.equal(bankPurchase.payment_method,'bank');
   const purchaseShot=await win.webContents.capturePage();fs.writeFileSync(path.join(artifacts,'electron-purchase-form.png'),purchaseShot.toPNG());
