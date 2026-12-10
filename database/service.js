@@ -804,6 +804,17 @@ class PharmacyService {
     result.batches = this.all('SELECT b.id,m.name,b.batch_no,b.expiry,b.quantity,b.cost,l.name AS location FROM batches b JOIN medicines m ON m.id=b.medicine_id JOIN locations l ON l.id=b.location_id WHERE b.quantity>0 ORDER BY b.expiry LIMIT 2000');
     return result;
   }
+  /* The next purchase number: the same four-digit counter, kept separately, so a
+     supplier's bill 1004 and a customer's bill 1004 are never confused. */
+  nextPurchaseNo() {
+    const highest = this.get("SELECT invoice_no FROM purchases WHERE invoice_no GLOB '[0-9]*' ORDER BY LENGTH(invoice_no) DESC, invoice_no DESC LIMIT 1");
+    const stored = Number(this.setting('purchase_next') || 0);
+    const fromRows = highest ? Number(highest.invoice_no) : 0;
+    let next = Math.max(Number.isFinite(stored) ? stored : 0, Number.isFinite(fromRows) ? fromRows + 1 : 0, 1001);
+    while (this.get('SELECT id FROM purchases WHERE invoice_no=?', String(next))) next += 1;
+    this.run("INSERT INTO settings(key,value) VALUES ('purchase_next',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", String(next + 1));
+    return String(next);
+  }
   /* The next invoice number: four digits, 1001, 1002, 1003 …
 
      The old number carried a timestamp (INV-1796829014458-637), which nobody
@@ -932,7 +943,8 @@ class PharmacyService {
   receivePurchase(user,input) {
     this.require(user,'purchases',true);
     const supplier = this.party('supplier',id(input.supplierId,'supplier'));
-    const invoice = text(input.invoiceNo,'invoice number',true,80);
+    // Left blank, the purchase takes the next four-digit number (1001, 1002 …).
+    const invoice = String(input.invoiceNo||'').trim() ? text(input.invoiceNo,'invoice number',true,80) : this.nextPurchaseNo();
     const payment = method(input.paymentMethod);
     if (!Array.isArray(input.items)||!input.items.length||input.items.length>100) fail('Add purchase items.');
     return transaction(this.db,()=>{
@@ -943,11 +955,22 @@ class PharmacyService {
         const medicine=this.get('SELECT * FROM medicines WHERE id=? AND active=1',id(item.medicineId,'medicine'));
         if(!medicine) fail('Medicine not found.');
         const expiry=date(item.expiry); if(expiry<=new Date().toISOString().slice(0,10)) fail('Expiry must be in the future.');
-        return {medicine,location:id(item.locationId||1,'location'),batch:text(item.batchNo,'batch number',true,80),expiry,quantity:integer(item.quantity,'quantity'),grossCost:round(number(item.cost,'cost',0.01)),cost:round(number(item.cost,'cost',0.01)*(1-purchaseDiscount/purchaseSubtotal))};
+        // The shelf price belongs to receiving: what this delivery will be sold
+        // for. The medicine's price follows the newest delivery.
+        const price=item.price===undefined||item.price===null||item.price===''?undefined:round(number(item.price,'price',0.01));
+        return {medicine,location:id(item.locationId||1,'location'),batch:text(item.batchNo,'batch number',true,80),expiry,quantity:integer(item.quantity,'quantity'),grossCost:round(number(item.cost,'cost',0.01)),cost:round(number(item.cost,'cost',0.01)*(1-purchaseDiscount/purchaseSubtotal)),price};
       });
       const subtotal=round(items.reduce((a,i)=>a+i.quantity*i.cost,0));
       const discount=round(number(input.discount||0,'discount')); if(discount>subtotal) fail('Discount exceeds subtotal.');
-      const total=round(subtotal-discount),paid=payment==='credit'?0:total;
+      // A supplier bill may be paid in part: the rest stays owed and is the
+      // balance due on the purchases list. Credit means nothing was paid now.
+      const total=round(subtotal-discount);
+      let paid=payment==='credit'?0:total;
+      if(input.paid!==undefined&&input.paid!==null&&input.paid!==''){
+        if(payment==='credit') fail('Choose cash or bank to record a part payment.');
+        paid=round(number(input.paid,'paid',0));
+        if(paid>total) fail('The paid amount cannot be more than the total.');
+      }
       const account=payment==='credit'?null:this.paymentAccount(input.accountId,payment);
       const r=this.run('INSERT INTO purchases(invoice_no,supplier_id,subtotal,discount,total,paid,payment_method,user_id) VALUES(?,?,?,?,?,?,?,?)',invoice,supplier.id,subtotal,discount,total,paid,payment,user.id);
       const purchaseId=Number(r.lastInsertRowid);
@@ -959,6 +982,7 @@ class PharmacyService {
         this.move(batch.id,item.quantity,'purchase',invoice,user);
         this.run('INSERT INTO purchase_items(purchase_id,medicine_id,batch_id,quantity,cost) VALUES(?,?,?,?,?)',purchaseId,item.medicine.id,batch.id,item.quantity,item.grossCost);
         this.run('UPDATE medicines SET cost=? WHERE id=?',round(item.cost),item.medicine.id);
+        if(item.price!==undefined)this.run('UPDATE medicines SET price=? WHERE id=?',item.price,item.medicine.id);
       }
       this.journal(user,'Inventory purchase',[[4,total],[account?.id,0,paid],[6,0,total-paid]],`PUR-${purchaseId}`);
       audit(this.db,user,'receive','purchases',purchaseId,{invoice,total}); return {id:purchaseId,total};

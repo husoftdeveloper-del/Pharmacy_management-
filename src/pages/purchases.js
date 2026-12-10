@@ -4,6 +4,7 @@ import {icon,button,table,modal,form,field,bindForm,toast,run,badge,refreshOptio
 import {openReturn,showDocument} from '../components/documents.js';
 import {purchasePayload} from '../scripts/payloads.js';
 import {bindPaymentAccount} from '../components/payment-fields.js';
+import {newPurchase} from '../components/new-purchase.js';
 
 /* Purchases: every received purchase with its supplier, date, total, balance
    due and who recorded it. New Purchase keeps the batch-aware receiving form. */
@@ -46,34 +47,9 @@ export async function render(root){
   }
   root.querySelector('#purchase-search').oninput=event=>{search=event.target.value;clearTimeout(timer);timer=setTimeout(paint,160);};
 
-  root.querySelector('#new-purchase').onclick=()=>{
-    const m=modal(t('receive'),form(field('supplier_id','',{options:optionsFor('suppliers'),required:true})+field('invoice_no','',{required:true})+`<div class="full"><div class="inline"><h3>${e(t('purchaseItems'))}</h3><span class="spacer"></span><button type="button" class="btn btn-secondary btn-sm" id="add-line">${e(t('addLine'))}</button></div><div class="purchase-lines" id="purchase-lines" style="margin-top:12px"></div></div>`+field('discount',0,{type:'number',step:'0.01'})+field('method','credit',{options:['credit','cash','bank'].map(v=>({value:v,label:t(v)})),required:true})+field('account_id','',{options:state.options.accounts}),t('receive')),true);
-    let lineId=0;
-    const lines=m.root.querySelector('#purchase-lines');
-    const addLine=()=>{
-      const div=document.createElement('div');
-      div.className='purchase-line';
-      div.dataset.line=++lineId;
-      div.innerHTML=field('medicine_id','',{options:optionsFor('medicines'),required:true})+field('location_id',1,{options:optionsFor('locations'),required:true})+field('batch_no','',{required:true})+field('expiry','',{type:'date',required:true})+field('quantity',1,{type:'number',required:true})+`<div>${field('cost',0,{type:'number',step:'0.01',required:true})}<button type="button" class="icon-btn" data-remove-line aria-label="${e(t('cancel'))}">${icon('close',15)}</button></div>`;
-      lines.append(div);
-      div.querySelector('[data-remove-line]').onclick=()=>div.remove();
-      div.querySelector('[name="medicine_id"]').onchange=async event=>{
-        const medicine=await api('list',{entity:'medicines',search:event.target.selectedOptions[0].textContent});
-        const record=medicine.rows.find(row=>row.id===Number(event.target.value));
-        if(record)div.querySelector('[name="cost"]').value=record.cost;
-      };
-    };
-    m.root.querySelector('#add-line').onclick=addLine;
-    addLine();
-    bindPaymentAccount(m.root,{allowCredit:true});
-    bindForm(m.root,async data=>{
-      const items=[...lines.querySelectorAll('.purchase-line')].map(line=>Object.fromEntries([...line.querySelectorAll('[name]')].map(el=>[el.name,el.value])));
-      await api('purchase',purchasePayload(data,items));
-      await refreshOptions();
-      toast(t('recordSaved'));
-      await load();
-    },m.close);
-  };
+  // New Purchase lives in its own file: the form is long enough to read on its
+  // own, and this page only owns the list.
+  root.querySelector('#new-purchase').onclick=()=>newPurchase(load);
   await run(load);
   return ()=>clearTimeout(timer);
 }

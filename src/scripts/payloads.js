@@ -6,6 +6,7 @@ export function purchasePayload(data, lines) {
     supplierId: data.supplier_id,
     invoiceNo: data.invoice_no,
     discount: data.discount,
+    paid: data.paid,
     paymentMethod: data.method,
     accountId: data.method === 'credit' ? undefined : data.account_id,
     items: lines.map(line => ({
@@ -14,7 +15,8 @@ export function purchasePayload(data, lines) {
       batchNo: line.batch_no,
       expiry: line.expiry,
       quantity: line.quantity,
-      cost: line.cost
+      cost: line.cost,
+      price: line.price
     }))
   };
 }

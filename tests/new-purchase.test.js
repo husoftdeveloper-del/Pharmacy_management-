@@ -1,0 +1,99 @@
+'use strict';
+// The New Purchase screen: supplier and invoice number, one row per medicine
+// with purchase and selling price, Notes, and the money box with the balance
+// due. The dialog has no column for the batch number and the location, but the
+// database needs both, so they are written on each row and must keep working.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { openDatabase } = require('../database/database');
+const { PharmacyService } = require('../database/service');
+
+const root = path.resolve(__dirname, '..');
+const form = fs.readFileSync(path.join(root, 'src/components/new-purchase.js'), 'utf8');
+const page = fs.readFileSync(path.join(root, 'src/pages/purchases.js'), 'utf8');
+
+function fixture(t) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pharmacy-newpurchase-'));
+  const db = openDatabase(directory);
+  const s = new PharmacyService(db);
+  const setup = s.setup({ username: 'admin', name: 'Administrator', password: 'CorrectHorse42!', pharmacyName: 'Purchase Pharmacy' });
+  const admin = s.get('SELECT * FROM users WHERE id=?', setup.user.id);
+  t.after(() => { db.close(); fs.rmSync(directory, { recursive: true, force: true }); });
+  s.register(admin, 'open', { opening: 0 });
+  const supplier = s.saveEntity(admin, 'suppliers', { name: 'Genix Pharma', opening_balance: 0, active: 1 }).id;
+  const medicine = s.saveEntity(admin, 'medicines', { name: 'Panadol', sku: 'PAN-1', unit: 'tablet', price: 10, cost: 6, reorder_level: 1, active: 1 });
+  return { s, admin, supplier, medicine };
+}
+
+test('the dialog lays out the approved screen, and keeps the fields the database needs', () => {
+  // The two top fields.
+  assert.match(form, /name="supplier_id"/);
+  assert.match(form, /name="invoice_no"[\s\S]{0,120}invoiceAutoNumber/, 'the invoice number says it can be left blank');
+  // The row columns of the design, in order.
+  const head = form.slice(form.indexOf('pf-lines-head'), form.indexOf('pf-lines-head') + 700);
+  for (const key of ['medicine', 'qty', 'purchasePrice', 'sellingPrice', 'expiry', 'lineTotal']) {
+    assert.match(head, new RegExp(`t\\('${key}'\\)`), `${key} is a column`);
+  }
+  // The two fields with no column: batch number and stock location.
+  assert.match(form, /name="batch_no"/, 'the batch number is on the row');
+  assert.match(form, /name="location_id"/, 'the stock location is on the row');
+  // The money box, in the design's order.
+  for (const key of ['subtotal', 'discount', 'total', 'paid', 'balanceDue']) {
+    assert.match(form, new RegExp(`pf-${key === 'subtotal' || key === 'total' ? key : key === 'discount' ? 'discount' : key === 'paid' ? 'paid' : 'balance'}`), `${key} is shown`);
+  }
+  assert.match(form, /id="pf-balance"/, 'the balance due is recalculated as the numbers are typed');
+  assert.match(form, /t\('savePurchase'\)/, 'the button is Save Purchase');
+  // The page opens it; the old inline form is gone.
+  assert.match(page, /#new-purchase'\)\.onclick=\(\)=>newPurchase\(load\)/);
+  assert.doesNotMatch(page, /bindForm\(m\.root/, 'the inline form no longer exists');
+});
+
+test('a blank invoice number becomes the next four-digit number', (t) => {
+  const { s, admin, supplier, medicine } = fixture(t);
+  const first = s.receivePurchase(admin, { supplierId: supplier, invoiceNo: '', paymentMethod: 'credit', items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'B1', expiry: '2030-12-31', quantity: 10, cost: 6 }] });
+  const second = s.receivePurchase(admin, { supplierId: supplier, invoiceNo: '', paymentMethod: 'credit', items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'B2', expiry: '2031-12-31', quantity: 5, cost: 6 }] });
+  const numbers = [first.id, second.id].map(id => s.get('SELECT invoice_no FROM purchases WHERE id=?', id).invoice_no);
+  assert.deepEqual(numbers, ['1001', '1002'], 'purchases have their own counter');
+  // A typed number is kept exactly as the supplier printed it.
+  const typed = s.receivePurchase(admin, { supplierId: supplier, invoiceNo: 'GNX-8891', paymentMethod: 'credit', items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'B3', expiry: '2031-12-31', quantity: 1, cost: 6 }] });
+  assert.equal(s.get('SELECT invoice_no FROM purchases WHERE id=?', typed.id).invoice_no, 'GNX-8891');
+});
+
+test('the selling price typed on the delivery becomes the shelf price', (t) => {
+  const { s, admin, supplier, medicine } = fixture(t);
+  assert.equal(s.get('SELECT price FROM medicines WHERE id=?', medicine.id).price, 10);
+  s.receivePurchase(admin, { supplierId: supplier, invoiceNo: '', paymentMethod: 'credit', items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'B1', expiry: '2030-12-31', quantity: 10, cost: 15, price: 25 }] });
+  assert.equal(s.get('SELECT price FROM medicines WHERE id=?', medicine.id).price, 25, '25 is what the shop will charge');
+  assert.equal(s.get('SELECT cost FROM medicines WHERE id=?', medicine.id).cost, 15);
+});
+
+test('a part payment leaves a balance due on the bill, and credit pays nothing', (t) => {
+  const { s, admin, supplier, medicine } = fixture(t);
+  // 10 x 15 = 150, of which 50 is handed over now.
+  const part = s.receivePurchase(admin, { supplierId: supplier, invoiceNo: '', paymentMethod: 'cash', accountId: 1, paid: 50, items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'B1', expiry: '2030-12-31', quantity: 10, cost: 15, price: 25 }] });
+  const bill = s.purchaseBook(admin).rows.find(row => row.id === part.id);
+  assert.equal(bill.total, 150);
+  assert.equal(bill.paid, 50, 'only the 50 that was handed over');
+  assert.equal(bill.due, 100, 'and 100 is owed to the supplier');
+  // Paying more than the bill is refused.
+  assert.throws(() => s.receivePurchase(admin, { supplierId: supplier, invoiceNo: '', paymentMethod: 'cash', accountId: 1, paid: 500, items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'B9', expiry: '2030-12-31', quantity: 1, cost: 15 }] }), /cannot be more than the total/);
+  // Credit pays nothing at all, and a part payment cannot be "credit".
+  const credit = s.receivePurchase(admin, { supplierId: supplier, invoiceNo: '', paymentMethod: 'credit', items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'B2', expiry: '2030-12-31', quantity: 2, cost: 15 }] });
+  assert.equal(s.purchaseBook(admin).rows.find(row => row.id === credit.id).due, 30);
+  assert.throws(() => s.receivePurchase(admin, { supplierId: supplier, invoiceNo: '', paymentMethod: 'credit', paid: 10, items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'B3', expiry: '2030-12-31', quantity: 1, cost: 15 }] }), /part payment/);
+});
+
+test('every string in the dialog exists in all three languages', () => {
+  // Not createElement('div'): only a call of t() counts.
+  const keys = [...form.matchAll(/(?<![A-Za-z0-9_$])t\('([a-zA-Z0-9]+)'\)/g)].map(match => match[1]);
+  assert.ok(keys.length > 20, 'the dialog is translated, not hard-coded');
+  const i18n = fs.readFileSync(path.join(root, 'src/scripts/i18n.js'), 'utf8');
+  for (const key of new Set(keys)) {
+    // `total` also appears as subtotal's value, so it is counted at least three
+    // times: one per language.
+    assert.ok((i18n.match(new RegExp(`${key}:'`, 'g')) || []).length >= 3, `${key} in English, Pashto and Dari`);
+  }
+});

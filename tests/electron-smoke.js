@@ -237,7 +237,7 @@ app.whenReady().then(async()=>{
   await run("document.querySelector('[data-page=purchases]').click();return true;");
   await until(()=>run("return !!document.querySelector('#new-purchase')"),'purchase page');
   await run("document.querySelector('#new-purchase').click();return true;");
-  await until(()=>run("return !!document.querySelector('#purchase-lines .purchase-line')"),'purchase form');
+  await until(()=>run("return !!document.querySelector('#pf-lines .pf-line')"),'purchase form');
   await run(`
     const modal=document.querySelector('#modal-root');
     const supplier=[...modal.querySelector('[name=supplier_id]').options].find(o=>o.textContent==='Kabul Health Supplies');
@@ -249,8 +249,9 @@ app.whenReady().then(async()=>{
     modal.querySelector('[name=location_id]').value='1';
     modal.querySelector('[name=batch_no]').value='B-UI-CREDIT';
     modal.querySelector('[name=expiry]').value='2030-12-31';
-    modal.querySelector('[name=quantity]').value='5';
+    modal.querySelector('[name=qty]').value='5';
     modal.querySelector('[name=cost]').value='6';
+    modal.querySelector('[name=price]').value='12';
     modal.querySelector('[name=method]').value='credit';
     modal.querySelector('[name=method]').dispatchEvent(new Event('change'));
     modal.querySelector('form').requestSubmit();return true;`);
@@ -258,7 +259,7 @@ app.whenReady().then(async()=>{
   const creditPurchase=await run("const rows=await window.pharmacy.invoke('documents',{type:'purchases'});return rows.find(r=>r.invoice_no==='PUR-UI-CREDIT');");
   assert.ok(creditPurchase&&creditPurchase.supplier_id>0);assert.equal(creditPurchase.total,30);assert.equal(creditPurchase.paid,0);
   await run("document.querySelector('#new-purchase').click();return true;");
-  await until(()=>run("return !!document.querySelector('#purchase-lines .purchase-line')"),'cash purchase form');
+  await until(()=>run("return !!document.querySelector('#pf-lines .pf-line')"),'cash purchase form');
   await run(`
     const modal=document.querySelector('#modal-root');
     const supplier=[...modal.querySelector('[name=supplier_id]').options].find(o=>o.textContent==='Kabul Health Supplies');
@@ -269,8 +270,9 @@ app.whenReady().then(async()=>{
     modal.querySelector('[name=location_id]').value='1';
     modal.querySelector('[name=batch_no]').value='B-UI-CASH';
     modal.querySelector('[name=expiry]').value='2030-12-31';
-    modal.querySelector('[name=quantity]').value='2';
+    modal.querySelector('[name=qty]').value='2';
     modal.querySelector('[name=cost]').value='6';
+    modal.querySelector('[name=price]').value='12';
     modal.querySelector('[name=method]').value='cash';
     modal.querySelector('[name=method]').dispatchEvent(new Event('change'));
     if(modal.querySelector('[name=account_id]').value!=='1')throw new Error('Cash account was not selected');
