@@ -1,0 +1,6 @@
+
+(node:8928) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `electron --trace-warnings ...` to show where the warning was created)
+manual capture failed: Error: Timed out: setup form; 
+    at until (D:\a\Pharmacy_management-\Pharmacy_management-\scripts\capture-manual.js:51:9)
+    at async D:\a\Pharmacy_management-\Pharmacy_management-\scripts\capture-manual.js:98:3
