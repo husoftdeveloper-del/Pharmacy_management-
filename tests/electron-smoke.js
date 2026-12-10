@@ -348,16 +348,18 @@ app.whenReady().then(async()=>{
   await run("document.querySelector('[data-page=dashboard]').click();return true;");
   await until(()=>run("return document.querySelectorAll('.insight-card').length===4"),'dashboard again');
   await run("document.querySelector('.insight-card[data-go=reports]').click();return true;");
+  await until(()=>run("return document.querySelectorAll('[data-tab]').length===9 && !!document.querySelector('#report-period')"),'reports page from dashboard box');
   // The Inventory Value box opens its own explanation instead of leaving the
   // dashboard: the figure is explained where it stands.
   await run("document.querySelector('[data-page=dashboard]').click();return true;");
   await until(()=>run("return document.querySelectorAll('.dashboard-stat').length===4"),'dashboard boxes again');
   await run("document.querySelector('.dashboard-stat[data-explain=inventory]').click();return true;");
-  await until(()=>run("return !!(document.querySelector('.modal .iv-dialog')||document.querySelector('.iv-dialog'))"),'inventory value explanation');
-  assert.ok(await run("return /AFN/.test((document.querySelector('.iv-dialog')||{innerText:''}).innerText)"),'the explanation shows the money');
+  await until(()=>run("return !!document.querySelector('.iv-dialog')"),'inventory value explanation');
+  assert.ok(await run("return /AFN/.test(document.querySelector('.iv-dialog').innerText)"),'the explanation shows the money');
   assert.equal(await run("return document.querySelectorAll('.iv-dialog .iv-steps li').length"),4,'four counted steps');
+  assert.ok(await run("return document.querySelectorAll('.iv-dialog .iv-table').length>=1"),'the batches behind the figure are listed');
   await run("document.querySelector('.modal [data-close]')?.click();return true;");
-  await until(()=>run("return document.querySelectorAll('[data-tab]').length===9 && !!document.querySelector('#report-period')"),'reports page from dashboard box');
+  await until(()=>run("return !document.querySelector('.iv-dialog')"),'explanation closed');
   // Returns is its own sidebar module, separate from the sales history page.
   await run("document.querySelector('[data-page=returns]').click();return true;");
   await until(()=>run("return !!document.querySelector('#returns-rows') && !document.querySelector('.loading-state')"),'returns page from sidebar');
