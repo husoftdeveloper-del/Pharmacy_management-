@@ -804,6 +804,25 @@ class PharmacyService {
     result.batches = this.all('SELECT b.id,m.name,b.batch_no,b.expiry,b.quantity,b.cost,l.name AS location FROM batches b JOIN medicines m ON m.id=b.medicine_id JOIN locations l ON l.id=b.location_id WHERE b.quantity>0 ORDER BY b.expiry LIMIT 2000');
     return result;
   }
+  /* The next invoice number: four digits, 1001, 1002, 1003 …
+
+     The old number carried a timestamp (INV-1796829014458-637), which nobody
+     can read out over the phone or write on a paper bill. The counter is kept
+     in the settings table, so the numbers follow on from the highest one on
+     this computer - deleting the setting cannot hand out a number twice, and a
+     restored backup continues where it stopped. Past 9999 the number is simply
+     wider (10000), because stopping sales is worse than five digits. */
+  nextInvoiceNo() {
+    const highest = this.get("SELECT invoice_no FROM sales WHERE invoice_no GLOB '[0-9]*' ORDER BY LENGTH(invoice_no) DESC, invoice_no DESC LIMIT 1");
+    const stored = Number(this.setting('invoice_next') || 0);
+    const fromRows = highest ? Number(highest.invoice_no) : 0;
+    let next = Math.max(Number.isFinite(stored) ? stored : 0, Number.isFinite(fromRows) ? fromRows + 1 : 0, 1001);
+    // The setting is only trusted when it is still ahead of the sales: a restored
+    // backup, or a hand-edited setting, must never repeat a number.
+    while (this.get('SELECT id FROM sales WHERE invoice_no=?', String(next))) next += 1;
+    this.run("INSERT INTO settings(key,value) VALUES ('invoice_next',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", String(next + 1));
+    return String(next);
+  }
   sale(user, input) {
     this.require(user, 'pos', true);
     if (!Array.isArray(input.items) || !input.items.length || input.items.length > 100) fail('Add between 1 and 100 items.');
@@ -839,7 +858,7 @@ class PharmacyService {
       if (due > 0 && !customer) fail('Walk-in sales require full payment. Select a customer to allow credit.');
       if (due > 0 && customer.credit_limit > 0 && customer.balance+due > customer.credit_limit) fail('Customer credit limit would be exceeded.');
       const account = payment === 'credit' ? null : this.paymentAccount(input.accountId,payment);
-      const invoice = 'INV-' + Date.now() + '-' + Math.floor(Math.random()*1000);
+      const invoice = this.nextInvoiceNo();
       const r = this.run('INSERT INTO sales(invoice_no,customer_id,patient_id,prescription_id,subtotal,discount,tax,total,paid,payment_method,user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)',invoice,customer?.id||null,prescription?.patient_id||null,prescription?.id||null,subtotal,discount,tax,total,paid,payment,user.id);
       const saleId = Number(r.lastInsertRowid);
       let cogs = 0;

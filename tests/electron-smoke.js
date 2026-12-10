@@ -356,7 +356,9 @@ app.whenReady().then(async()=>{
   assert.ok(await run("return /^RET-\\d{4}$/.test(document.querySelector('#returns-rows tr[data-return] .mono').textContent.trim())"),'return numbers are shown');
   await run("const input=document.querySelector('#returns-search');input.value='';input.dispatchEvent(new Event('input'));return true;");
   await until(()=>run("return document.querySelectorAll('#returns-rows tr[data-return]').length>0"),'clearing the search restores the rows');
-  assert.ok((await run("return document.querySelector('#page-content').innerText")).includes('INV-'),'returns page shows the original invoice number');
+  // Sales are numbered 1001, 1002, ... so the returns page shows a four-digit
+  // invoice number that belongs to the original sale.
+  assert.ok(await run("return /\\b\\d{4,}\\b/.test(document.querySelector('#page-content').innerText)"),'returns page shows the original invoice number');
   // The picker behind New Sale Return lists invoices; a row opens the return detail.
   await run("document.querySelector('#new-return').click();return true;");
   await until(()=>run("return !!document.querySelector('#return-invoice-list .return-invoice')"),'invoice picker opens');
