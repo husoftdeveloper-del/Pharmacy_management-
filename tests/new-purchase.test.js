@@ -142,3 +142,15 @@ test('the row labels reach the service under the names it validates', async () =
   assert.equal(payload.items[0].quantity, '5');
   assert.equal(payload.items[0].price, '15');
 });
+
+test('the account picker is the shared one, so bank and cash pick the right account', () => {
+  // The dialog used to list every account for every method; the smoke test found
+  // that cash's account stayed selected when bank was chosen. bindPaymentAccount
+  // filters the list and selects the first of the right kind.
+  const source = fs.readFileSync(path.join(root, 'src/components/new-purchase.js'), 'utf8');
+  assert.match(source, /import \{bindPaymentAccount\} from '\.\/payment-fields\.js'/);
+  assert.match(source, /bindPaymentAccount\(form, \{allowCredit: true\}\)/);
+  const helper = fs.readFileSync(path.join(root, 'src/components/payment-fields.js'), 'utf8');
+  assert.match(helper, /method\.value==='bank'\?a\.code!=='1000':a\.code==='1000'/, 'bank lists bank accounts, cash lists cash');
+  assert.match(helper, /method\.addEventListener\('change',update\)/, 'it reacts to the method changing');
+});

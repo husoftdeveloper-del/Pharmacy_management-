@@ -2,6 +2,7 @@ import {api, state, money, escapeHTML as e} from '../scripts/api.js';
 import {t} from '../scripts/i18n.js';
 import {icon, button, modal, toast, run, refreshOptions, optionsFor} from './ui.js';
 import {purchasePayload} from '../scripts/payloads.js';
+import {bindPaymentAccount} from './payment-fields.js';
 
 /* New Purchase, rebuilt to the approved screen: supplier and invoice number on
    one line, then one row per medicine (medicine, quantity, purchase price,
@@ -55,7 +56,7 @@ export async function newPurchase(onSaved) {
       <label class="field"><span>${e(t('payment'))}</span>
         <select name="method">${['credit', 'cash', 'bank'].map(v => `<option value="${v}"${v === 'credit' ? ' selected' : ''}>${e(t(v))}</option>`).join('')}</select>
       </label>
-      <label class="field" id="pf-account-field" hidden><span>${e(t('account'))}</span>
+      <label class="field"><span>${e(t('account'))}</span>
         <select name="account_id">${accounts.map(a => `<option value="${a.id}">${e(a.name)}</option>`).join('')}</select>
       </label>
     </div>
@@ -87,9 +88,8 @@ export async function newPurchase(onSaved) {
     $('#pf-balance').textContent = money(Math.max(0, balance));
     $('#pf-balance').classList.toggle('pf-over', balance < -0.005);
     // Credit means the whole bill is owed; cash or bank needs an account to take
-    // the money from, so the account picker appears only then.
+    // the money from, and bindPaymentAccount keeps that list to the right kind.
     const credit = $('[name=method]').value === 'credit';
-    $('#pf-account-field').hidden = credit;
     if (credit) {
       $('[name=paid]').value = 0;
       $('#pf-balance').textContent = money(total);
@@ -159,6 +159,10 @@ export async function newPurchase(onSaved) {
     else input.oninput = recalc;
   });
   $('[name=method]').onchange = recalc;
+  // The cash and bank accounts are filtered and chosen by the shared helper, so
+  // the dialog and the rest of the program agree on which account is which.
+  bindPaymentAccount(form, {allowCredit: true});
+  $('[name=method]').addEventListener('change', recalc);
   form.querySelector('[data-close]').onclick = m.close;
 
   form.onsubmit = async event => {
