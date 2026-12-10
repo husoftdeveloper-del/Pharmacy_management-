@@ -967,9 +967,11 @@ class PharmacyService {
       const total=round(subtotal-discount);
       let paid=payment==='credit'?0:total;
       if(input.paid!==undefined&&input.paid!==null&&input.paid!==''){
-        if(payment==='credit') fail('Choose cash or bank to record a part payment.');
         paid=round(number(input.paid,'paid',0));
+        // Zero is not a part payment: a credit bill says 0 and is still credit.
+        if(paid>0&&payment==='credit') fail('Choose cash or bank to record a part payment.');
         if(paid>total) fail('The paid amount cannot be more than the total.');
+        if(payment==='credit') paid=0;
       }
       const account=payment==='credit'?null:this.paymentAccount(input.accountId,payment);
       const r=this.run('INSERT INTO purchases(invoice_no,supplier_id,subtotal,discount,total,paid,payment_method,user_id) VALUES(?,?,?,?,?,?,?,?)',invoice,supplier.id,subtotal,discount,total,paid,payment,user.id);

@@ -109,3 +109,17 @@ test('every file the dialog imports exists, from where it lives', () => {
   }
   assert.match(source, /from '\.\/ui\.js'/, 'the shared components live next door');
 });
+
+test('a credit bill sent with paid 0 is still credit, not a part payment', (t) => {
+  // The form always carries a paid field; credit fills it with 0. That is not a
+  // part payment, and refusing it broke saving a credit purchase.
+  const { s, admin, supplier, medicine } = fixture(t);
+  const bill = s.receivePurchase(admin, { supplierId: supplier, invoiceNo: '', paymentMethod: 'credit', paid: '0', items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'B1', expiry: '2030-12-31', quantity: 3, cost: 10 }] });
+  const row = s.purchaseBook(admin).rows.find(entry => entry.id === bill.id);
+  assert.equal(row.paid, 0);
+  assert.equal(row.due, 30);
+  // A part payment on a cash bill still works, and paying more than the bill
+  // is still refused.
+  const part = s.receivePurchase(admin, { supplierId: supplier, invoiceNo: '', paymentMethod: 'cash', accountId: 1, paid: '5', items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'B2', expiry: '2030-12-31', quantity: 1, cost: 10 }] });
+  assert.equal(s.purchaseBook(admin).rows.find(entry => entry.id === part.id).due, 5);
+});

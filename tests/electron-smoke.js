@@ -255,7 +255,9 @@ app.whenReady().then(async()=>{
     modal.querySelector('[name=method]').value='credit';
     modal.querySelector('[name=method]').dispatchEvent(new Event('change'));
     modal.querySelector('form').requestSubmit();return true;`);
-  await until(()=>run("return !document.querySelector('#modal-root .modal') && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-CREDIT')"),'credit purchase saved through form');
+  // A refused save leaves the dialog open with a sentence in it: say that
+  // instead of waiting a hundred times for a closed dialog.
+  await until(()=>run("const modal=document.querySelector('#modal-root .modal');const error=modal?.querySelector('.form-error')?.textContent||'';if(error)throw new Error('form refused: '+error);return !modal && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-CREDIT');"),'credit purchase saved through form');
   const creditPurchase=await run("const rows=await window.pharmacy.invoke('documents',{type:'purchases'});return rows.find(r=>r.invoice_no==='PUR-UI-CREDIT');");
   assert.ok(creditPurchase&&creditPurchase.supplier_id>0);assert.equal(creditPurchase.total,30);assert.equal(creditPurchase.paid,0);
   await run("document.querySelector('#new-purchase').click();return true;");
@@ -277,7 +279,7 @@ app.whenReady().then(async()=>{
     modal.querySelector('[name=method]').dispatchEvent(new Event('change'));
     if(modal.querySelector('[name=account_id]').value!=='1')throw new Error('Cash account was not selected');
     modal.querySelector('form').requestSubmit();return true;`);
-  await until(()=>run("return !document.querySelector('#modal-root .modal') && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-CASH')"),'cash purchase saved through form');
+  await until(()=>run("const modal=document.querySelector('#modal-root .modal');const error=modal?.querySelector('.form-error')?.textContent||'';if(error)throw new Error('form refused: '+error);return !modal && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-CASH');"),'cash purchase saved through form');
   const cashPurchase=await run("const rows=await window.pharmacy.invoke('documents',{type:'purchases'});return rows.find(r=>r.invoice_no==='PUR-UI-CASH');");
   assert.ok(cashPurchase);assert.equal(cashPurchase.total,12);assert.equal(cashPurchase.paid,12);assert.equal(cashPurchase.payment_method,'cash');
   await run("document.querySelector('#new-purchase').click();return true;");
