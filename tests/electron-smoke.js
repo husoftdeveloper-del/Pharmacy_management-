@@ -35,7 +35,7 @@ app.whenReady().then(async()=>{
   assert.ok(await run(`return document.body.innerText.includes('${build}')`),'visible build label '+build);
   // The name from the wizard is offered, so the customer does not type it twice.
   assert.equal(await run("return document.querySelector('[name=pharmacyName]').value"),WIZARD_NAME,'the setup form is prefilled with the wizard name');
-  await run("document.querySelector('[name=pharmacyName]').value='Kabul Care Pharmacy';document.querySelector('[name=name]').value='Test Administrator';document.querySelector('[name=username]').value='admin';document.querySelector('[name=password]').value='SmokeTestPassword123!';document.querySelector('#auth-form').requestSubmit();return true;");
+  await run("document.querySelector('[name=pharmacyName]').value='Kabul Care Pharmacy';document.querySelector('[name=name]').value='Test Administrator';document.querySelector('[name=username]').value='admin';document.querySelector('[name=password]').value='SmokeTestPassword123!';(document.querySelector('[name=recoveryQuestion]')||{value:''}).value='My pet?';document.querySelector('[name=recoveryAnswer]').value='Mishi';document.querySelector('#auth-form').requestSubmit();return true;");
   await until(()=>win.webContents.executeJavaScript("!!document.querySelector('.app-shell')"),'shell');
   await run("const api=window.pharmacy.invoke;await api('save',{entity:'categories',record:{name:'Analgesics',active:1}});const m=await api('save',{entity:'medicines',record:{name:'Paracetamol 500mg',generic_name:'Acetaminophen',sku:'PAR-500',barcode:'PAR50001',unit:'tablet',price:10,cost:6,reorder_level:5,active:1}});const s=await api('save',{entity:'suppliers',record:{name:'Kabul Health Supplies',active:1}});await api('register',{action:'open',opening:1000});await api('purchase',{supplierId:s.id,invoiceNo:'PUR-1001',paymentMethod:'credit',items:[{medicineId:m.id,batchNo:'B-1001',expiry:'2030-12-31',quantity:100,cost:6,locationId:1}]});await api('expense',{category:'Rent',description:'Shop rent',amount:250,method:'cash',accountId:1});const soon=new Date(Date.now()+9*86400000).toISOString().slice(0,10);const low=await api('save',{entity:'medicines',record:{name:'Amoxicillin 250mg',sku:'AMO-250',unit:'capsule',price:15,cost:8,reorder_level:10,active:1}});await api('save',{entity:'medicines',record:{name:'Empty Shelf',sku:'EMP-000',unit:'tablet',price:3,cost:2,reorder_level:5,active:1}});await api('purchase',{supplierId:s.id,invoiceNo:'PUR-LOW',paymentMethod:'credit',items:[{medicineId:low.id,batchNo:'B-LOW',expiry:soon,quantity:4,cost:8,locationId:1}]});await api('sale',{items:[{medicineId:m.id,quantity:2}],paymentMethod:'cash',accountId:1});return true;");
   const pages=await run("return [...document.querySelectorAll('[data-page]')].map(x=>x.dataset.page)");
@@ -931,8 +931,21 @@ app.whenReady().then(async()=>{
   await run("await window.pharmacy.invoke('preference',{language:'ps',theme:'dark'});return true;");
   await run("document.querySelector('#logout').click();return true;");
   await until(()=>run("return !!document.querySelector('#auth-form')"),'reload login');
-  await run("document.querySelector('[name=username]').value='admin';document.querySelector('[name=password]').value='SmokeTestPassword123!';document.querySelector('#auth-form').requestSubmit();return true;");
-  await until(()=>run("return !!document.querySelector('.app-shell')"),'login after reload');
+  /* Forgot password, done the way a customer would: the link under the form,
+     the username, the answer to the account's own question, and a new password.
+     Then the new password signs in - and that is the whole feature. */
+  assert.ok(await run("return !!document.querySelector('#auth-forgot')"),'the way back in is on the sign-in screen');
+  await run("document.querySelector('#auth-forgot').click();return true;");
+  await until(()=>run("return !!document.querySelector('.auth-recover')"),'recovery panel opened');
+  await run("const input=document.querySelector('.auth-recover [name=username]');input.value='admin';document.querySelector('.auth-recover [data-find]').click();return true;");
+  await until(()=>run("return !!document.querySelector('.auth-recover [name=password]')"),'question asked');
+  assert.ok(await run("return document.querySelector('.auth-recover').innerText.toLowerCase().includes('question')"),'the account question is named');
+  await run("document.querySelector('.auth-recover [name=answer]').value='Mishi';document.querySelector('.auth-recover [name=password]').value='RecoveredPass123!';document.querySelector('.auth-recover [name=repeat]').value='RecoveredPass123!';document.querySelector('.auth-recover [data-save]').click();return true;");
+  await until(()=>run("return !!document.querySelector('.auth-recover-done')"),'password changed');
+  await run("document.querySelector('.auth-recover-done [data-back]').click();return true;");
+  await until(()=>run("return !!document.querySelector('#auth-form') && !document.querySelector('#auth-form').hidden"),'back to the sign-in form');
+  await run("document.querySelector('[name=username]').value='admin';document.querySelector('[name=password]').value='RecoveredPass123!';document.querySelector('#auth-form').requestSubmit();return true;");
+  await until(()=>run("return !!document.querySelector('.app-shell')"),'the recovered password signs in');
   assert.equal(await run('return document.documentElement.dir'),'rtl');
   assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(artifacts,'electron-smoke-result.json'),JSON.stringify({status:'passed',pages:pages.length,database:directory,pdfBytes:pdf.length,rendererNodeAccess:false,rtl:true,oneClickBarcode:true,purchaseFormCredit:true,purchaseFormCash:true,purchaseFormBank:true,visibleBuild:'build.71',autoBackup:true},null,2));

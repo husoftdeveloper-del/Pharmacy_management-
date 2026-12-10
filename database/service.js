@@ -88,7 +88,11 @@ class PharmacyService {
     const name = text(input.name, 'name', true, 100);
     const pharmacyName = text(input.pharmacyName, 'pharmacy name', true, 120);
     return transaction(this.db, () => {
-      const r = this.run('INSERT INTO users(username,name,password_hash,role) VALUES(?,?,?,?)', username, name, hashPassword(password), 'admin');
+      // The question is optional at setup, but when it is given the answer is
+      // hashed exactly like the password: a way back in without an email address.
+      const question = String(input.recoveryQuestion || '').trim().slice(0, 120);
+      const answer = String(input.recoveryAnswer || '').trim();
+      const r = this.run('INSERT INTO users(username,name,password_hash,role,recovery_question,recovery_hash) VALUES(?,?,?,?,?,?)', username, name, hashPassword(password), 'admin', question, question && answer.length >= 2 ? hashPassword(answer.toLowerCase().replace(/\s+/g, ' ')) : '');
       this.run('UPDATE settings SET value=? WHERE key=?', pharmacyName, 'pharmacy_name');
       const user = this.get('SELECT * FROM users WHERE id=?', r.lastInsertRowid);
       audit(this.db, user, 'setup', 'users', user.id);
@@ -107,8 +111,88 @@ class PharmacyService {
     audit(this.db, user, 'login', 'users', user.id);
     return { user: this.publicUser(user), permissions: this.permissions(user) };
   }
+  /* ---- Getting back into an account without an email address -------------
+     A pharmacy keeps no cloud account and no email, so the password is recovered
+     the way a shopkeeper expects: type the username, and either answer the short
+     question that account chose when it was made, or show that you hold the
+     pharmacy's own Serial key. The owner's key is the second door on purpose -
+     if the only administrator forgets the answer, the person who owns the
+     licence must still be able to open the shop. Every step is written to the
+     audit log. */
+  // What the reset screen may know before anybody has proved who they are: the
+  // username exists, its question, and whether the owner's key opens it.
+  resetLookup(input = {}) {
+    const username = text(input.username, 'username', true, 40).toLowerCase();
+    const user = this.get('SELECT * FROM users WHERE username=?', username);
+    if (!user) fail('There is no account with that username.');
+    this.run('INSERT INTO password_resets(username,user_id) VALUES (?,?)', user.username, user.id);
+    audit(this.db, null, 'password_reset_started', 'users', user.id, { username: user.username });
+    return {
+      username: user.username,
+      name: user.name,
+      role: user.role,
+      question: user.recovery_question || '',
+      // The second door: the Serial key this pharmacy was installed with. It is
+      // checked by the desktop shell, so it is always offered here; the shell is
+      // what refuses a key that is not this computer's.
+      ownerKey: true
+    };
+  }
+  // Puts a new password on the account once the caller has proved itself, either
+  // with the answer to its own question or with the Serial key this computer was
+  // licensed with. Nothing else about the account changes.
+  resetPassword(input = {}) {
+    const username = text(input.username, 'username', true, 40).toLowerCase();
+    // The password rule is the same one the Users tab and the setup screen use.
+    const next = String(input.password || '');
+    if (next.length < 6 || next.length > 128) fail('New password must contain 6–128 characters.');
+    const mode = input.mode === 'owner' ? 'owner' : 'question';
+    // The owner's key is checked by the desktop shell, which is the only part
+    // that can see this computer's licence. Without that check installed - a
+    // plain service call or a test - the key door is simply shut.
+    if (mode === 'owner' && typeof this.ownerKeyValid !== 'function') fail('That Serial key does not belong to this pharmacy.');
+    const user = this.get('SELECT * FROM users WHERE username=?', username);
+    if (!user) fail('There is no account with that username.');
+    if (!user.active) fail('That account is switched off. Ask the administrator to switch it on.');
+    const answer = String(input.answer || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const remembered = String(user.recovery_hash || '');
+    // The refusal is written outside the transaction, because a transaction that
+    // fails rolls its own audit row back: a failed attempt must still be visible.
+    if (mode === 'owner' ? !this.ownerKeyValid(input.ownerKey) : !(remembered && verifyPassword(answer, remembered))) {
+      audit(this.db, null, 'password_reset_refused', 'users', user.id, { mode });
+      fail(mode === 'owner' ? 'That Serial key does not belong to this pharmacy.' : 'That answer is not correct.');
+    }
+    const hash = hashPassword(next);
+    return transaction(this.db, () => {
+      this.run('UPDATE users SET password_hash=? WHERE id=?', hash, user.id);
+      this.run("UPDATE password_resets SET reset_at=datetime('now'), used=1 WHERE user_id=? AND used=0", user.id);
+      audit(this.db, null, 'password_reset', 'users', user.id, { username: user.username, mode });
+      return { ok: true, username: user.username };
+    });
+  }
+  // The signed-in owner sets (or changes) the question that gets them back in.
+  // The answer is only ever stored as a hash, exactly like a password.
+  saveRecovery(user, input = {}) {
+    this.requireSession(user);
+    // Only an administrator may set up the door for anybody else; everybody may
+    // set their own.
+    const target = input.userId ? id(input.userId, 'user') : user.id;
+    if (target !== user.id && user.role !== 'admin') fail('You do not have permission for this action.');
+    const question = text(input.question, 'recovery question', false, 120);
+    const answer = String(input.answer || '').trim();
+    if (!question) fail('Choose a recovery question.');
+    if (answer.length < 2 || answer.length > 60) fail('The recovery answer must contain 2–60 characters.');
+    this.run('UPDATE users SET recovery_question=?, recovery_hash=? WHERE id=?', question, hashPassword(answer.toLowerCase().replace(/\s+/g, ' ')), target);
+    audit(this.db, user, 'recovery_saved', 'users', target, { question });
+    return { ok: true };
+  }
+  recoveryStatus(user) {
+    this.requireSession(user);
+    const row = this.get('SELECT recovery_question FROM users WHERE id=?', user.id);
+    return { question: row?.recovery_question || '', ownerKey: Boolean(this.get('SELECT recovery_hash FROM users WHERE id=?', user.id).recovery_hash) };
+  }
   list(user, entity, query = {}) {
-    if (entity === 'users') { this.require(user, 'users'); return { rows: this.all('SELECT id,username,name,role,permissions,active,created_at FROM users ORDER BY id'), total: this.get('SELECT COUNT(*) AS n FROM users').n }; }
+    if (entity === 'users') { this.require(user, 'users'); return { rows: this.all('SELECT id,username,name,role,permissions,active,created_at,recovery_question FROM users ORDER BY id'), total: this.get('SELECT COUNT(*) AS n FROM users').n }; }
     const config = entities[entity];
     if (!config) fail('Unknown module.');
     this.require(user, config.permission);
@@ -1314,7 +1398,13 @@ class PharmacyService {
     // An administrator always keeps every module, so the account that can fix
     // permissions can never be locked out by its own saved set.
     if(role==='admin')for(const m of modules)permissions[m]=true;
-    return transaction(this.db,()=>{let userIdFinal;if(old){this.run('UPDATE users SET username=?,name=?,role=?,active=?,permissions=? WHERE id=?',username,text(input.name,'name',true,100),role,active,JSON.stringify(permissions),old.id);if(password)this.run('UPDATE users SET password_hash=? WHERE id=?',hashPassword(password),old.id);userIdFinal=old.id;}else{const r=this.run('INSERT INTO users(username,name,password_hash,role,active,permissions) VALUES(?,?,?,?,?,?)',username,text(input.name,'name',true,100),hashPassword(password),role,active,JSON.stringify(permissions));userIdFinal=Number(r.lastInsertRowid);}audit(this.db,user,old?'update_user':'create_user','users',userIdFinal,{role,active,permissions});return {id:userIdFinal};});
+    // A question plus answer given here is stored hashed, so that member of
+    // staff can get back into their own account from the sign-in screen.
+    const recoveryQuestion=text(input.recoveryQuestion??'', 'recovery question', false, 120);
+    const recoveryAnswer=String(input.recoveryAnswer||'').trim();
+    if(recoveryQuestion&&(recoveryAnswer.length<2||recoveryAnswer.length>60))fail('The recovery answer must contain 2–60 characters.');
+    const recoverySet=recoveryQuestion&&recoveryAnswer?hashPassword(recoveryAnswer.toLowerCase().replace(/\s+/g,' ')):null;
+    return transaction(this.db,()=>{let userIdFinal;if(old){this.run('UPDATE users SET username=?,name=?,role=?,active=?,permissions=? WHERE id=?',username,text(input.name,'name',true,100),role,active,JSON.stringify(permissions),old.id);if(recoverySet)this.run('UPDATE users SET recovery_question=?,recovery_hash=? WHERE id=?',recoveryQuestion,recoverySet,old.id);if(password)this.run('UPDATE users SET password_hash=? WHERE id=?',hashPassword(password),old.id);userIdFinal=old.id;}else{const r=this.run('INSERT INTO users(username,name,password_hash,role,active,permissions,recovery_question,recovery_hash) VALUES(?,?,?,?,?,?,?,?)',username,text(input.name,'name',true,100),hashPassword(password),role,active,JSON.stringify(permissions),recoveryQuestion,recoverySet||'');userIdFinal=Number(r.lastInsertRowid);}audit(this.db,user,old?'update_user':'create_user','users',userIdFinal,{role,active,permissions});return {id:userIdFinal};});
   }
   settings(user,input) {
     this.require(user,'settings',true);const allowed=['pharmacy_name','currency','address','phone','tax_percent','low_stock_days','receipt_footer','receipt_template','receipt_paper','receipt_copies','language','theme','notify_low_stock','notify_out_of_stock','notify_expiry','notify_daily_summary','notify_sound','notify_desktop','notify_register','auto_backup','backup_on_close','backup_folder','backup_copies'];

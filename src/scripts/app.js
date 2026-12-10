@@ -4,6 +4,7 @@ import {icon,toast,run,refreshOptions} from '../components/ui.js';
 import {navigation,pageDescriptions} from './navigation.js';
 import {APP_BUILD,APP_LABEL} from './version.js';
 import {dailySummary} from './alerts.js';
+import {recoveryScreen} from './recovery.js';
 // A "system" theme follows the Windows setting, so the windows light/dark
 // preference wins until the user picks a fixed theme.
 const systemDark=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
@@ -39,7 +40,7 @@ function revealOnScroll(section){
 }
 async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
   state.user=null;state.permissions=[];
-  app.innerHTML=`<main class="auth-screen"><section class="auth-art">${brand()}<div class="auth-art-copy"><div class="eyebrow" data-i18n="${setup?'firstRun':'secure'}"></div><h1 data-i18n="${setup?'setupTitle':'loginTitle'}"></h1><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><div class="auth-illustration"><div class="auth-cross">${icon('plus',65)}</div></div></div><div class="auth-art-bottom"><span>${icon('shield',16)}<span data-i18n="offline"></span></span><span>${icon('lock',16)}<span data-i18n="localData"></span></span></div></section><section class="auth-panel"><div class="auth-form-wrap"><div class="eyebrow" data-i18n="${setup?'firstRun':'welcome'}"></div><h2 data-i18n="${setup?'setup':'loginTitle'}"></h2><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><form id="auth-form"><div class="form-grid">${setup?`<label class="field"><span data-i18n="pharmacyName"></span><input name="pharmacyName" required maxlength="120"></label><label class="field"><span data-i18n="name"></span><input name="name" required maxlength="100" autocomplete="name"></label>`:''}<label class="field"><span data-i18n="username"></span><input name="username" required minlength="3" maxlength="40" autocomplete="username" pattern="[A-Za-z0-9._\\-]+"></label><label class="field"><span data-i18n="password"></span><input name="password" type="password" required minlength="${setup?10:1}" maxlength="128" autocomplete="${setup?'new-password':'current-password'}">${setup?'<small>At least 10 characters. There is no default password.</small>':''}</label></div><div class="form-error" role="alert"></div><div class="form-footer"><button class="btn btn-primary" type="submit"><span data-i18n="${setup?'setup':'login'}"></span>${icon('arrow',18)}</button></div></form>${languageButtons()}<div class="auth-privacy">${icon('shield')}<span data-i18n="privacy"></span><small class="app-build">${APP_BUILD}</small></div>${aboutReveal()}</div></section></main>`;
+  app.innerHTML=`<main class="auth-screen"><section class="auth-art">${brand()}<div class="auth-art-copy"><div class="eyebrow" data-i18n="${setup?'firstRun':'secure'}"></div><h1 data-i18n="${setup?'setupTitle':'welcomeTitle'}"></h1><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><div class="auth-illustration"><div class="auth-cross">${icon('plus',65)}</div></div></div><div class="auth-art-bottom"><span>${icon('shield',16)}<span data-i18n="offline"></span></span><span>${icon('lock',16)}<span data-i18n="localData"></span></span></div></section><section class="auth-panel"><div class="auth-form-wrap"><div class="eyebrow" data-i18n="${setup?'firstRun':'welcomeBack'}"></div><h2 data-i18n="${setup?'setup':'welcomeTitle'}"></h2><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><form id="auth-form"><div class="form-grid">${setup?`<label class="field"><span data-i18n="pharmacyName"></span><input name="pharmacyName" required maxlength="120"></label><label class="field"><span data-i18n="name"></span><input name="name" required maxlength="100" autocomplete="name"></label><label class="field"><span data-i18n="recoveryQuestionLabel"></span><input name="recoveryQuestion" maxlength="120" placeholder="${e(t('recoveryQuestionPlaceholder'))}"></label><label class="field"><span data-i18n="recoveryAnswerLabel"></span><input name="recoveryAnswer" maxlength="60" placeholder="${e(t('recoveryAnswerPlaceholder'))}"></label>`:''}<label class="field"><span data-i18n="username"></span><input name="username" required minlength="3" maxlength="40" autocomplete="username" pattern="[A-Za-z0-9._\\-]+"></label><label class="field"><span data-i18n="password"></span><input name="password" type="password" required minlength="${setup?10:1}" maxlength="128" autocomplete="${setup?'new-password':'current-password'}">${setup?'<small>At least 10 characters. There is no default password.</small>':''}</label></div><div class="form-error" role="alert"></div><div class="form-footer"><button class="btn btn-primary" type="submit"><span data-i18n="${setup?'setup':'login'}"></span>${icon('arrow',18)}</button></div></form>${setup?'':`<button class="auth-forgot" type="button" id="auth-forgot">${icon('lock',14)}<span>${e(t('forgotPassword'))}</span></button>`}${languageButtons()}<div class="auth-privacy">${icon('shield')}<span data-i18n="privacy"></span><small class="app-build">${APP_BUILD}</small></div>${aboutReveal()}</div></section></main>`;
   translatePage(app);
   revealOnScroll(app.querySelector('.welcome-reveal'));
   // The Windows setup already asked for the pharmacy name: offer it here so the
@@ -61,6 +62,9 @@ async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
   licenceNotice=setup?null:renewPanel();
   renewEntry();
   if(licenceNotice)licenceStatus(licenceMessage);
+  // Forgot the password: the way back in, without an email address. It replaces
+  // the form in place, so nothing else on the screen moves.
+  app.querySelector('#auth-forgot')?.addEventListener('click',()=>run(recoveryScreen));
   app.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const form=ev.currentTarget,button=form.querySelector('button');button.disabled=true;try{const data=Object.fromEntries(new FormData(form));const result=await api(setup?'setup':'login',data);await startSession(result);}catch(error){if(error.code==='LICENSE_EXPIRED'&&!setup){licenceEnded(error.message);return;}form.querySelector('.form-error').textContent=error.message;button.disabled=false;}};
 }
 async function startSession(result){
@@ -69,6 +73,8 @@ async function startSession(result){
   // Preferences and reference data are shell-level: open the app even when the
   // signed-in account has lost a module permission, instead of blocking login.
   state.preferences=await api('preferences');
+  // Whether this account already has a way back in, shown by the Profile tab.
+  try{state.recovery=await api('recoveryStatus');}catch{state.recovery=null;}
   setLanguage(state.preferences.language);applyTheme(state.preferences.theme);
   try{await refreshOptions();}catch{}
   renderShell();

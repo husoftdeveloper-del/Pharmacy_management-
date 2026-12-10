@@ -4,7 +4,12 @@ CREATE TABLE IF NOT EXISTS users (
  id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
  name TEXT NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','pharmacist','cashier','accountant')),
  permissions TEXT NOT NULL DEFAULT '{}', active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
- created_at TEXT NOT NULL DEFAULT (datetime('now'))
+ created_at TEXT NOT NULL DEFAULT (datetime('now')),
+ -- Let the owner get back into their own account without the pharmacy having to
+ -- keep an email address or a cloud account: a short recovery code they chose
+ -- when the account was made, and a hash of the administrator key that opens it.
+ recovery_question TEXT NOT NULL DEFAULT '',
+ recovery_hash TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, description TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS manufacturers (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, country TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1);
@@ -78,3 +83,11 @@ INSERT OR IGNORE INTO accounts(id,code,name,type,system) VALUES
 (10,'4100','Sales returns','income',1),(11,'4200','Sales discounts','income',1),(12,'5000','Cost of goods sold','expense',1),
 (13,'6000','Operating expenses','expense',1),(14,'6100','Salaries','expense',1),(15,'6200','Stock write-offs','expense',1),(16,'4300','Other income','income',1);
 INSERT OR IGNORE INTO settings(key,value) VALUES ('pharmacy_name','Pharmacy Management'),('currency','AFN'),('language','en'),('theme','light'),('tax_percent','0'),('address',''),('phone',''),('low_stock_days','90'),('receipt_footer','Thank you. Get well soon.'),('receipt_template','classic'),('receipt_paper','80mm'),('receipt_copies','1'),('notify_low_stock','1'),('notify_out_of_stock','1'),('notify_expiry','1'),('notify_daily_summary','0'),('notify_sound','0'),('notify_desktop','0'),('notify_register','1'),('schema_version','1');
+CREATE TABLE IF NOT EXISTS password_resets (
+ id INTEGER PRIMARY KEY,
+ username TEXT NOT NULL,
+ user_id INTEGER REFERENCES users(id),
+ requested_at TEXT NOT NULL DEFAULT (datetime('now')),
+ reset_at TEXT NOT NULL DEFAULT '',
+ used INTEGER NOT NULL DEFAULT 0 CHECK(used IN (0,1))
+);
