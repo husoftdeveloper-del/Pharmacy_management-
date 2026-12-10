@@ -301,3 +301,23 @@ test('a published build is offered as a normal download, not a pre-release', () 
   // Re-publishing an existing build leaves it downloadable while files change.
   assert.match(workflow.slice(workflow.indexOf('Publish downloadable Windows release'), workflow.indexOf('Offer this build as a normal download')), /gh release edit "\$tag" --prerelease\b/);
 });
+
+test('the report lines are plain PowerShell that Windows PowerShell 5.1 can run', () => {
+  // A report line that throws stops the whole download, and the owner only sees
+  // "something went wrong". These are the two shapes that did exactly that.
+  const reportLines = embedded.split(/\r?\n/).filter((line) => /Write-Report/.test(line) && !/^\s*#/.test(line));
+  assert.ok(reportLines.length > 5, 'the report lines were found');
+  for (const line of reportLines) {
+    // "Write-Report "a" + 'b'" is not a call in PowerShell: it prints the result
+    // of the sum and ignores the call. One string per line, or a variable.
+    assert.doesNotMatch(line, /Write-Report\s+"[^"]*"\s*\+/, `string concatenation in a report line: ${line.trim().slice(0, 80)}`);
+  }
+  // Measure-Object cannot read a property of a hashtable: the size is summed by
+  // hand, one item at a time.
+  assert.doesNotMatch(embedded, /Measure-Object -Property MinSize/, 'hashtables are not measurable that way');
+  assert.match(embedded, /ForEach-Object \{ \[double\]\$_\.MinSize \}/, 'the sizes are summed one by one');
+  // And a report line can never take the download down with it.
+  const sizeBlock = embedded.slice(embedded.lastIndexOf('try {', embedded.indexOf('$planned =')), embedded.indexOf('$planned =') + 400);
+  assert.match(sizeBlock, /try \{/, 'the size line is guarded');
+  assert.match(sizeBlock, /catch \{/, 'with a fallback');
+});

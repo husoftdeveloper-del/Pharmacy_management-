@@ -197,7 +197,15 @@ if ($WithPortable) {
 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 Write-Report "Pharmacy $pharmacyVersion $buildLabel   Generator $generatorVersion"
 Write-Report "Folder: $folder"
-Write-Report "Downloading $($files.Count) file(s), about $([math]::Round((($files | Measure-Object -Property MinSize -Sum).Sum) / 1MB)) MB (the setup is the big one)"
+# Windows PowerShell cannot Measure-Object a hashtable property, so the sizes
+# are taken one by one - and the whole line is best effort: a report line must
+# never be able to stop a download.
+try {
+  $planned = ($files | ForEach-Object { [double]$_.MinSize } | Measure-Object -Sum).Sum
+  Write-Report "Downloading $($files.Count) file(s), about $([math]::Round($planned / 1MB)) MB (the setup is the big one)"
+} catch {
+  Write-Report "Downloading $($files.Count) file(s) ..."
+}
 Write-Report ''
 
 if ($Check) {
