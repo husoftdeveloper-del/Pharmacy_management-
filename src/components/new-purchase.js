@@ -1,6 +1,6 @@
 import {api, state, money, escapeHTML as e} from '../scripts/api.js';
 import {t} from '../scripts/i18n.js';
-import {icon, button, modal, toast, run, refreshOptions, optionsFor} from '../components/ui.js';
+import {icon, button, modal, toast, run, refreshOptions, optionsFor} from './ui.js';
 import {purchasePayload} from '../scripts/payloads.js';
 
 /* New Purchase, rebuilt to the approved screen: supplier and invoice number on

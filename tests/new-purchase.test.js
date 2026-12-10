@@ -97,3 +97,15 @@ test('every string in the dialog exists in all three languages', () => {
     assert.ok((i18n.match(new RegExp(`${key}:'`, 'g')) || []).length >= 3, `${key} in English, Pashto and Dari`);
   }
 });
+
+test('every file the dialog imports exists, from where it lives', () => {
+  // A wrong path fails only inside Electron, where the log is hard to read: the
+  // smoke test is what found this one. Import paths are checked here now.
+  const file = path.join(root, 'src/components/new-purchase.js');
+  const source = fs.readFileSync(file, 'utf8');
+  for (const match of source.matchAll(/from '(\.[^']+)'/g)) {
+    const target = path.resolve(path.dirname(file), match[1]);
+    assert.ok(fs.existsSync(target), `${match[1]} resolves to a real file`);
+  }
+  assert.match(source, /from '\.\/ui\.js'/, 'the shared components live next door');
+});
