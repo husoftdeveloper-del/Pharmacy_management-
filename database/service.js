@@ -11,6 +11,11 @@ const text = (v, label, required = false, max = 2000) => { const s = String(v ??
 const date = v => { const s = text(v, 'date', true, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s)) || new Date(s).toISOString().slice(0,10) !== s) fail('Invalid date.'); return s; };
 const method = v => { if (!['cash','bank','credit'].includes(v)) fail('Invalid payment method.'); return v; };
 const bool = v => Number(v) ? 1 : 0;
+/* The tables a demonstration build may have written to. A row is only ever
+   deleted when demo_rows names its id, so listing a table here is harmless - it
+   just saves the count from being asked of a table this version never made. */
+const DEMO_TABLES = ['categories','manufacturers','customers','suppliers','staff','medicines','batches','purchases','purchase_items','purchase_returns','purchase_return_items','sales','sale_items','sale_returns','sale_return_items','payments','payment_allocations','expenses','advances','salaries','prescriptions','offers','transfers','adjustments','stock_counts','stock_count_items','cash_movements','cash_sessions','stock_movements'];
+
 const sum = (rows, key) => round(rows.reduce((a,r) => a + Number(r[key] || 0), 0));
 
 class PharmacyService {
@@ -77,6 +82,74 @@ class PharmacyService {
     const returns = this.get(`SELECT COALESCE(SUM(r.credit_amount),0) AS balance FROM ${type === 'customer' ? 'sale_returns r JOIN sales i ON i.id=r.sale_id' : 'purchase_returns r JOIN purchases i ON i.id=r.purchase_id'} WHERE i.${type}_id=?`, party.id).balance;
     const payments = this.get('SELECT COALESCE(SUM(amount),0) AS balance FROM payments WHERE party_type=? AND party_id=?', type, party.id).balance;
     return { ...party, balance: round(party.opening_balance + invoices - returns - payments) };
+  }
+  /* ---- Removing demonstration records --------------------------------
+     A fresh installation used to be filled with sample medicines, customers and
+     sales so that no screen looked empty. A real pharmacy starts with its own
+     stock, so those rows have to go - and only those. The list in demo_rows
+     names every row the demonstration wrote; nothing the pharmacy entered is in
+     it, and nothing outside it is ever touched.
+
+     The rows go in the reverse of the order they were written: the sale lines
+     first, then the sale, then the batch the sale moved, and only then the
+     medicine. That keeps every foreign key satisfied and puts the stock movement
+     history back to where it started. A backup is taken before this runs, by the
+     caller, so there is a way back. */
+  // How many rows of each table a demonstration build left behind.
+  demoData(user) {
+    this.require(user,'settings');
+    const counts = {};
+    for (const table of DEMO_TABLES) {
+      counts[table] = this.get('SELECT COUNT(*) AS n FROM demo_rows WHERE table_name=?', table).n;
+    }
+    return { marked: DEMO_TABLES.reduce((total, table) => total + counts[table], 0), tables: counts };
+  }
+  /* Delete order, worked out from the schema itself: a table is emptied before
+     every table it points at. Guessing the order by hand breaks the moment a new
+     column is added, and this has to stay right for years. */
+  demoOrder() {
+    const tables = this.all("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").map((row) => row.name);
+    const children = new Map(tables.map((table) => [table, []]));
+    for (const table of tables) {
+      for (const key of this.all(`PRAGMA foreign_key_list(${table})`)) {
+        if (children.has(key.table)) children.get(key.table).push(table);
+      }
+    }
+    const order = [];
+    const seen = new Set();
+    const visit = (table) => {
+      if (seen.has(table)) return;
+      seen.add(table);
+      for (const child of children.get(table) || []) visit(child);
+      order.push(table);
+    };
+    tables.forEach(visit);
+    return order;
+  }
+  removeDemoData(user) {
+    this.require(user,'settings',true);
+    if (user.role !== 'admin') fail('Only an administrator can remove the demonstration records.');
+    // Children first, in the order the schema itself asks for.
+    const order = this.demoOrder();
+    return transaction(this.db, () => {
+      const removed = {};
+      let total = 0;
+      for (const table of order) {
+        const rows = this.all('SELECT row_id FROM demo_rows WHERE table_name=?', table).map((row) => Number(row.row_id));
+        if (!rows.length) continue;
+        // A mark whose row is already gone (an older build, a restored copy) is
+        // cleared without pretending anything was deleted.
+        let gone = 0;
+        for (const rowId of rows) {
+          const result = this.run(`DELETE FROM ${table} WHERE id=?`, rowId);
+          gone += Number(result.changes) || 0;
+        }
+        this.run('DELETE FROM demo_rows WHERE table_name=?', table);
+        if (gone) { removed[table] = gone; total += gone; }
+      }
+      audit(this.db, user, 'remove_demo_data', 'demo_rows', '', removed);
+      return { removed, total };
+    });
   }
   bootstrap() { return { initialized: !!this.get('SELECT id FROM users LIMIT 1'), pharmacyName: this.setting('pharmacy_name') }; }
   setup(input) {
