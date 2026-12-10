@@ -251,7 +251,7 @@ app.whenReady().then(async()=>{
     modal.querySelector('[name=expiry]').value='2030-12-31';
     modal.querySelector('[name=qty]').value='5';
     modal.querySelector('[name=cost]').value='6';
-    modal.querySelector('[name=price]').value='12';
+    modal.querySelector('[name=price]').value='10';
     modal.querySelector('[name=method]').value='credit';
     modal.querySelector('[name=method]').dispatchEvent(new Event('change'));
     modal.querySelector('form').requestSubmit();return true;`);
@@ -274,7 +274,7 @@ app.whenReady().then(async()=>{
     modal.querySelector('[name=expiry]').value='2030-12-31';
     modal.querySelector('[name=qty]').value='2';
     modal.querySelector('[name=cost]').value='6';
-    modal.querySelector('[name=price]').value='12';
+    modal.querySelector('[name=price]').value='10';
     modal.querySelector('[name=method]').value='cash';
     modal.querySelector('[name=method]').dispatchEvent(new Event('change'));
     if(modal.querySelector('[name=account_id]').value!=='1')throw new Error('Cash account was not selected');
@@ -296,7 +296,7 @@ app.whenReady().then(async()=>{
     modal.querySelector('[name=expiry]').value='2030-12-31';
     modal.querySelector('[name=qty]').value='1';
     modal.querySelector('[name=cost]').value='6';
-    modal.querySelector('[name=price]').value='12';
+    modal.querySelector('[name=price]').value='10';
     modal.querySelector('[name=method]').value='bank';
     modal.querySelector('[name=method]').dispatchEvent(new Event('change'));
     if(modal.querySelector('[name=account_id]').value!=='2')throw new Error('Bank account was not selected');
