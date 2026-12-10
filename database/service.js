@@ -23,6 +23,8 @@ const BOOKS = [
   { key: 'staff', tables: ['salaries','advances','staff'] },
 ];
 
+const RESET_EXTRA = ['audit_logs', 'password_resets'];
+
 const sum = (rows, key) => round(rows.reduce((a,r) => a + Number(r[key] || 0), 0));
 
 class PharmacyService {
@@ -90,6 +92,10 @@ class PharmacyService {
     const payments = this.get('SELECT COALESCE(SUM(amount),0) AS balance FROM payments WHERE party_type=? AND party_id=?', type, party.id).balance;
     return { ...party, balance: round(party.opening_balance + invoices - returns - payments) };
   }
+  /* Everything a pharmacy types in: the books above, plus the history of who did
+     what. The audit log is deliberately part of the reset - a client database
+     that still remembers yesterday's sales is not a fresh start - and so is the
+     record of password-reset requests. */
   // How many rows each book holds right now, so the card can say it in numbers.
   bookCounts(user) {
     this.require(user,'settings',true);
@@ -99,13 +105,16 @@ class PharmacyService {
         .filter((table) => this.get("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table))
         .reduce((total, table) => total + Number(this.get(`SELECT COUNT(*) AS n FROM ${table}`).n), 0);
     }
+    counts.history = RESET_EXTRA
+      .filter((table) => this.get("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table))
+      .reduce((total, table) => total + Number(this.get(`SELECT COUNT(*) AS n FROM ${table}`).n), 0);
     return counts;
   }
   /* Delete order, read from the schema: a table is emptied before every table it
      points at. Written by hand this breaks the moment a column is added, and it
      has to stay right for years. */
   emptyOrder() {
-    const tables = BOOKS.flatMap((book) => book.tables)
+    const tables = [...BOOKS.flatMap((book) => book.tables), ...RESET_EXTRA]
       .filter((table) => this.get("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table));
     const children = new Map(tables.map((table) => [table, []]));
     for (const table of tables) {
@@ -124,26 +133,57 @@ class PharmacyService {
     tables.forEach(visit);
     return order;
   }
-  /* Empty the books completely, so a database used for practice can be handed to
-     the client as a clean start. Every row of every book goes; settings, users
-     and the chart of accounts stay, because they are the program, not the books.
+  /* Reset the operational data completely, so the program starts exactly as it
+     did on the first day - while staying the same program.
+
+     Removed: every medicine, category, manufacturer, supplier, customer, patient,
+     purchase, sale, return, payment, batch, stock movement, expense, journal,
+     cash session, staff record, salary, advance, offer, transfer, adjustment,
+     stock count and prescription - and the activity history that goes with them.
+
+     Kept: users and their passwords (the administrator signs in with the same
+     details), every setting, the pharmacy name, the chart of accounts, the stock
+     location, and the licence (which lives in a file, not here, and is never
+     touched).
+
+     The ids start again at 1: `sqlite_sequence` is cleared for exactly the tables
+     that were emptied, so the first medicine of the new start is MED-0001 and the
+     first invoice is 1, not 57. Rows that were kept are never renumbered.
+
      A copy of the whole database is written first (main.js), so the day before is
-     one Restore away. All books go together on purpose: a sale line points at a
-     batch, so emptying one book while keeping another would leave rows pointing
-     at nothing. */
+     one Restore away. */
   emptyBooks(user) {
     this.require(user,'settings',true);
-    if (user.role !== 'admin') fail('Only an administrator can empty the books.');
+    if (user.role !== 'admin') fail('Only an administrator can reset the data.');
     const order = this.emptyOrder();
     return transaction(this.db, () => {
+      /* The activity log is write-once: triggers refuse every UPDATE and DELETE,
+         which is what makes it trustworthy in ordinary use. A reset is the one
+         act that has to clear it - a client's new database must not remember
+         yesterday's sales - so the delete trigger is lifted for the length of the
+         transaction and put back exactly as it was. If anything fails, the
+         transaction rolls back and the triggers come back with it. */
+      const auditTriggers = this.all("SELECT name, sql FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_logs'");
+      if (auditTriggers.length) {
+        for (const trigger of auditTriggers) this.db.exec(`DROP TRIGGER IF EXISTS ${trigger.name}`);
+      }
       const removed = {};
       let total = 0;
       for (const table of order) {
         const changed = Number(this.run(`DELETE FROM ${table}`).changes) || 0;
         if (changed) { removed[table] = changed; total += changed; }
       }
-      audit(this.db, user, 'empty_books', 'database', BOOKS.map((book) => book.key).join(','), removed);
-      return { removed, total };
+      // Every guarantee comes back before anything else is written.
+      for (const trigger of auditTriggers) this.db.exec(trigger.sql);
+      // AUTOINCREMENT tables count on in sqlite_sequence; a fresh start begins at
+      // 1 again. Only the emptied tables are touched.
+      const sequences = this.get("SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'")
+        ? order.filter((table) => this.run('DELETE FROM sqlite_sequence WHERE name=?', table).changes)
+        : [];
+      // One line in the new, empty history: who did this, and when - the first
+      // entry of the new start rather than a memory of the old one.
+      audit(this.db, user, 'reset_data', 'database', BOOKS.map((book) => book.key).join(','), { rows: total, sequences: sequences.length });
+      return { removed, total, sequences };
     });
   }
   bootstrap() { return { initialized: !!this.get('SELECT id FROM users LIMIT 1'), pharmacyName: this.setting('pharmacy_name') }; }

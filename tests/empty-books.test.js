@@ -83,14 +83,19 @@ test('emptying the books leaves no row behind anywhere, and no broken link', (t)
   assert.equal(counts.medicines, 1, 'and the card counts it');
 });
 
-test('emptying is written in the activity log, so it is never a silent act', (t) => {
+test('the reset is the first entry of the new history, never a silent act', (t) => {
   const { s, admin } = shop(t);
   tradingDay(s, admin);
+  assert.ok(s.get('SELECT COUNT(*) AS n FROM audit_logs').n > 1, 'the old history is there first');
   s.emptyBooks(admin);
-  const entry = s.get("SELECT * FROM audit_logs WHERE action='empty_books' ORDER BY id DESC LIMIT 1");
-  assert.ok(entry, 'the act is recorded');
-  assert.equal(entry.username, 'admin');
-  assert.match(entry.details, /medicines/, 'with what was cleared');
+  // The old history is gone - a client's database must not remember yesterday -
+  // and the reset itself is the one line that explains the empty books.
+  const rows = s.all('SELECT * FROM audit_logs');
+  assert.equal(rows.length, 1, 'one line, the reset');
+  assert.equal(rows[0].action, 'reset_data');
+  assert.equal(rows[0].id, 1, 'and it is entry number one of the new start');
+  assert.equal(rows[0].username, 'admin');
+  assert.match(String(rows[0].details), /"rows"/, 'with how much was cleared');
 });
 
 test('only an administrator may empty the books', (t) => {
@@ -147,4 +152,72 @@ test('the screen and the shell are wired: counts, a button, a backup first, one 
   // Deleting every row is by table, in the order the schema asks for.
   assert.match(service, /emptyOrder\(\)/);
   assert.match(service, /PRAGMA foreign_key_list/);
+});
+
+test('ids start again at 1, and rows that were kept are never renumbered', (t) => {
+  const { s, admin } = shop(t);
+  tradingDay(s, admin);
+  // Burn a few ids so a plain delete would leave the next medicine at 3.
+  s.saveEntity(admin, 'medicines', { name: 'Second 500mg', sku: 'SEC-2', unit: 'tablet', price: 9, cost: 4, reorder_level: 1, active: 1 });
+  s.saveEntity(admin, 'customers', { name: 'Second customer', active: 1 });
+  assert.ok(Number(s.get('SELECT MAX(id) AS n FROM medicines').n) >= 2, 'ids were used');
+  const result = s.emptyBooks(admin);
+  assert.ok(Array.isArray(result.sequences), 'the id counter was reset');
+  // The first medicine of the new start is number 1, the first invoice number 1.
+  const medicine = s.saveEntity(admin, 'medicines', { name: 'Fresh 500mg', sku: 'FR-1', unit: 'tablet', price: 12, cost: 7, reorder_level: 5, active: 1 });
+  assert.equal(medicine.id, 1, 'the medicine ids begin again');
+  s.register(admin, 'open', { opening: 100 });
+  const supplier = s.saveEntity(admin, 'suppliers', { name: 'Fresh supplies', active: 1 }).id;
+  s.receivePurchase(admin, { supplierId: supplier, invoiceNo: 'PUR-NEW', paymentMethod: 'credit', paid: 0, items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'F-1', expiry: '2031-01-01', quantity: 5, cost: 7, price: 12 }] });
+  const sale = s.sale(admin, { items: [{ medicineId: medicine.id, quantity: 1 }], paymentMethod: 'cash', accountId: 1 });
+  assert.ok(sale.id >= 1);
+  assert.equal(s.get('SELECT MIN(id) AS n FROM sales').n, 1, 'the sale ids begin again');
+  // What was kept keeps its own numbers: the administrator is still user 1, the
+  // chart of accounts is exactly as it was.
+  assert.equal(s.get('SELECT id FROM users').id, 1, 'the administrator was not renumbered');
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM accounts').n, 16);
+});
+
+test('the activity log is write-once again after the reset', (t) => {
+  const { s, admin, db } = shop(t);
+  tradingDay(s, admin);
+  s.emptyBooks(admin);
+  // The reset lifts the immutability trigger for its own length, and puts it back.
+  assert.throws(() => s.run('DELETE FROM audit_logs'), /immutable/i, 'the log cannot be deleted again');
+  assert.throws(() => s.run("UPDATE audit_logs SET action='x'"), /immutable/i, 'nor edited');
+  const triggers = s.all("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_logs'").map((row) => row.name);
+  assert.deepEqual(triggers.sort(), ['audit_no_delete', 'audit_no_update']);
+  assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
+});
+
+test('a reset keeps the password, the pharmacy name and the chosen language', (t) => {
+  const { s, admin } = shop(t);
+  tradingDay(s, admin);
+  s.settings(admin, { currency: 'USD', language: 'ps' });
+  s.emptyBooks(admin);
+  assert.equal(s.setting('currency'), 'USD', 'the settings are the owner\'s, not the books');
+  assert.equal(s.setting('language'), 'ps');
+  // The stored password hash is untouched, so the same sign-in still works.
+  const before = admin.password_hash;
+  const after = s.get('SELECT password_hash FROM users WHERE id=?', admin.id);
+  assert.equal(after.password_hash, before, 'the password was not re-hashed or cleared');
+  const { verifyPassword } = require('../database/database');
+  assert.ok(verifyPassword('CorrectHorse42!', after.password_hash), 'and it still verifies');
+});
+
+test('the reset refuses to run when no backup could be taken', () => {
+  // main.js takes the copy and stops there: nothing is deleted without a way back.
+  const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+  const at = main.indexOf("c==='emptyBooks'");
+  const block = main.slice(at, at + 1200);
+  const backup = block.indexOf('autoBackup.run(');
+  const failed = block.indexOf('throw new Error', backup);
+  const removal = block.indexOf('service.emptyBooks(user)');
+  assert.ok(backup > 0, 'a backup is taken');
+  // The throw lives inside the catch that follows the backup attempt: it fires
+  // before the reset is reached, so a failed copy means the books are untouched.
+  assert.ok(failed > backup, 'the failure is reported after the backup attempt');
+  assert.ok(removal > failed, 'and the reset comes last, after the failure path');
+  assert.ok(block.indexOf('catch(error)') < removal, 'the catch is before the reset');
+  assert.match(block, /nothing was removed/i, 'and it says so in words');
 });
