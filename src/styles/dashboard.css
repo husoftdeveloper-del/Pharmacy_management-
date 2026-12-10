@@ -39,3 +39,22 @@ tr.row-focus td{font-weight:600}
    a quiet line says what it was before the returns. */
 .stat-note{display:flex;align-items:center;gap:6px;margin-top:-2px;font-size:10px;color:var(--muted)}
 .stat-note svg{opacity:.75}
+
+/* ---- The four money boxes, to the approved screen -----------------------
+   Icon and title on the first line, the amount under them, and the quiet line
+   that explains it. Short and wide, so all four keep one row on a laptop. */
+.dashboard-stats{gap:15px;margin-bottom:18px}
+.dashboard-stat{padding:17px 19px;border-radius:12px;min-height:0;display:grid;grid-template-rows:auto auto 1fr;align-content:start}
+.dashboard-stat .stat-top{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.dashboard-stat .stat-icon{width:35px;height:35px;border-radius:10px;flex-shrink:0}
+.dashboard-stat .stat-label{font-size:12px;font-weight:500;color:var(--muted);line-height:1.3;min-width:0}
+.dashboard-stat .stat-value{font-size:24px;font-weight:700;letter-spacing:-.6px;line-height:1.2;display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden}
+.dashboard-stat .stat-value small{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.3px}
+.dashboard-stat .stat-note{margin-top:7px;font-size:10px;color:var(--muted);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.dashboard-stat .stat-note svg{color:var(--amber);flex-shrink:0}
+.dashboard-stat .stat-footer{margin-top:9px;font-size:10px;color:var(--muted);min-height:13px}
+.dashboard-stat.is-link{cursor:pointer}
+.dashboard-stat.is-link:hover{border-color:color-mix(in srgb,var(--primary) 34%,var(--border));box-shadow:0 8px 20px #17344812}
+.dashboard-stat.is-link:focus-visible{outline:3px solid #58b9ae;outline-offset:2px}
+@media(max-width:1180px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.dashboard-stats{grid-template-columns:1fr}.dashboard-stat .stat-value{font-size:22px}}

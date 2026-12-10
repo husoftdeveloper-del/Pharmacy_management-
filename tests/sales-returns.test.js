@@ -105,14 +105,14 @@ test('the screens are wired to those figures', () => {
   assert.match(service, /sale_returns WHERE strftime\('%Y-%m',date\)/, 'the month does too');
   assert.match(service, /SUM\(total-credit_amount\)/, 'the list knows the cash part of a return');
   const dashboard = fs.readFileSync(path.join(root, 'src/pages/dashboard.js'), 'utf8');
-  assert.match(dashboard, /salesBeforeReturns/, 'the card says what it was before the returns');
+  assert.match(dashboard, /t\('returned'\)/, 'the card says how much came back');
   const sales = fs.readFileSync(path.join(root, 'src/pages/sales.js'), 'utf8');
   assert.match(sales, /t\('refunded'\)/, 'the list shows the refund');
   assert.match(sales, /t\('returned'\)/, 'and the returned amount');
   const documents = fs.readFileSync(path.join(root, 'src/components/documents.js'), 'utf8');
   assert.match(documents, /d\.refunded/, 'the invoice shows the refund');
   const i18n = fs.readFileSync(path.join(root, 'src/scripts/i18n.js'), 'utf8');
-  for (const key of ['refunded', 'leftOnAccount', 'salesBeforeReturns']) {
+  for (const key of ['refunded', 'leftOnAccount', 'afterReturns']) {
     assert.equal((i18n.match(new RegExp(`${key}:'`, 'g')) || []).length, 3, `${key} in all three languages`);
   }
 });

@@ -333,12 +333,16 @@ app.whenReady().then(async()=>{
   const {renderPDF}=require('../database/pdf');
   const pdf=await renderPDF('printBarcode',{value:'PAR50001',svg:require('../database/barcode').code128('PAR50001')},{pharmacy_name:'Kabul Care Pharmacy'});
   assert.equal(pdf.subarray(0,5).toString(),'%PDF-');fs.writeFileSync(path.join(artifacts,'electron-barcode.pdf'),pdf);
-  // Dashboard boxes: four boxes in one row, no record rows inside, click opens the module.
+  // Dashboard boxes: the four money boxes in one row, then the four warning
+  // boxes, no record rows inside, and a click opens the module.
   await run("document.querySelector('[data-page=dashboard]').click();return true;");
-  await until(()=>run("return document.querySelectorAll('.insight-card').length===4"),'four dashboard boxes');
+  await until(()=>run("return document.querySelectorAll('.insight-card').length===4 && document.querySelectorAll('.dashboard-stat').length===4"),'four dashboard boxes');
+  const statLabels=await run("return [...document.querySelectorAll('.dashboard-stat')].map(x=>x.dataset.go).join(',')");
+  assert.equal(statLabels,'sales,reports,reports,inventory','four money boxes: Today, This Month, Profit, Inventory');
+  assert.equal(await run("return [...document.querySelectorAll('.dashboard-stat .stat-value')].some(x=>x.textContent.includes('Estimated')) "),false,'a box is a figure, not a sentence');
   assert.equal(await run("return document.querySelectorAll('.insight-list, .insight-row, .insight-empty').length"),0,'dashboard boxes must not list records');
   const boxLabels=await run("return [...document.querySelectorAll('.insight-card')].map(x=>x.dataset.go).join(',')");
-  assert.equal(boxLabels,'finance,inventory,reports,sales');
+  assert.equal(boxLabels,'finance,inventory,reports,sales','the four warning boxes still open their pages');
   await run("document.querySelector('.insight-card[data-go=sales]').click();return true;");
   await until(()=>run("return !!document.querySelector('.sales-table') && document.querySelectorAll('[data-page=\"sales\"]').length>=0"),'sales page from dashboard box');
   await run("document.querySelector('[data-page=dashboard]').click();return true;");

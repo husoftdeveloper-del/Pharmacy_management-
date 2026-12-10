@@ -1343,6 +1343,29 @@ class PharmacyService {
     if(p.includes('inventory')){result.lowCount=this.all('SELECT m.id FROM medicines m LEFT JOIN batches b ON b.medicine_id=m.id WHERE m.active=1 GROUP BY m.id HAVING COALESCE(SUM(b.quantity),0)<=m.reorder_level').length;result.expiringCount=this.all("SELECT b.id FROM batches b WHERE b.quantity>0 AND b.expiry<=date('now','+'||?||' days')",this.setting('low_stock_days')).length;}
     if(p.includes('finance'))result.expenses={today:this.get("SELECT COALESCE(SUM(amount),0) AS total FROM expenses WHERE date=date('now')").total,month:this.get("SELECT COALESCE(SUM(amount),0) AS total,COUNT(*) AS count FROM expenses WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now')"),recent:this.all('SELECT id,date,category,description,amount FROM expenses ORDER BY id DESC LIMIT 4')};
     if(p.includes('customers'))result.receivable=this.get('SELECT COALESCE(SUM(l.debit-l.credit),0) AS n FROM journal_lines l WHERE l.account_id=3').n;
+    if(p.includes('reports')||p.includes('finance')){
+      // Two figures for the owner, both about money rather than stock:
+      //  - inventoryValue: what the shelves cost, not what they sell for. The
+      //    same sum the stock list uses (quantity x batch cost).
+      //  - profit: what was kept on the goods that actually left the shop. Every
+      //    sale line records the batch cost at the moment of the sale, so a
+      //    delivery that changed cost does not rewrite yesterday's profit. A
+      //    return takes its share back out, using the same ratio the return
+      //    credited the customer with. This month, and the same day last month
+      //    for comparison.
+      result.inventoryValue=this.get('SELECT COALESCE(SUM(quantity*cost),0) AS n FROM batches WHERE quantity>0').n;
+      const monthProfit=this.get(`SELECT COALESCE(SUM(si.quantity*si.price - si.quantity*si.cost),0) AS n
+        FROM sale_items si JOIN sales s ON s.id=si.sale_id
+        WHERE strftime('%Y-%m',date(s.date))=strftime('%Y-%m','now')`).n;
+      const monthReturned=this.get(`SELECT COALESCE(SUM(ri.quantity*(i.price-i.cost)*(CASE WHEN r.subtotal>0 THEN r.total/r.subtotal ELSE 1 END)),0) AS n
+        FROM sale_return_items ri JOIN sale_returns sr ON sr.id=ri.return_id
+        JOIN sale_items i ON i.id=ri.sale_item_id JOIN sales r ON r.id=sr.sale_id
+        WHERE strftime('%Y-%m',date(sr.date))=strftime('%Y-%m','now')`).n;
+      const lastMonthProfit=this.get(`SELECT COALESCE(SUM(si.quantity*si.price - si.quantity*si.cost),0) AS n
+        FROM sale_items si JOIN sales s ON s.id=si.sale_id
+        WHERE strftime('%Y-%m',date(s.date))=strftime('%Y-%m','now','-1 month')`).n;
+      result.profit={month:round(monthProfit-monthReturned),lastMonth:round(lastMonthProfit),returned:round(monthReturned)};
+    }
     result.register=this.session()?{id:this.session().id}:null;result.recent=p.includes('sales')?this.all('SELECT s.id,s.invoice_no,s.total,s.date,c.name AS customer FROM sales s LEFT JOIN customers c ON c.id=s.customer_id ORDER BY s.id DESC LIMIT 5'):[];
     return result;
   }
