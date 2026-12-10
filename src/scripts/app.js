@@ -14,10 +14,34 @@ const app=document.querySelector('#app');
 let currentPageCleanup=null,navigateTimer=null;
 function brand(){return `<div class="brand"><div class="brand-mark">${icon('plus',28)}</div><div class="brand-name">Pharmaca<small>MANAGEMENT SYSTEM</small></div></div>`;}
 function languageButtons(){return `<div class="auth-language">${[['en','English'],['ps','پښتو'],['fa-AF','دری']].map(([value,label])=>`<button data-lang="${value}" class="${getLanguage()===value?'active':''}">${label}</button>`).join('')}</div>`;}
+// A small "look inside" strip at the bottom of the sign-in screen. It sits below
+// the form, so nothing that was already on the screen moves or changes size.
+function aboutReveal(){
+  return `<section class="welcome-reveal" aria-labelledby="about-title"><figure><img class="welcome-shot" src="../assets/dashboard.png" alt="" width="1440" height="900" loading="lazy" decoding="async"><figcaption data-i18n="aboutCaption"></figcaption></figure><div class="welcome-copy"><div class="eyebrow" data-i18n="aboutEyebrow"></div><h3 id="about-title" data-i18n="aboutTitle"></h3><p data-i18n="aboutLead"></p><ul class="welcome-points"><li data-i18n="aboutPoint1"></li><li data-i18n="aboutPoint2"></li><li data-i18n="aboutPoint3"></li></ul></div></section>`;
+}
+// The animation only starts once the strip is actually on screen: an
+// IntersectionObserver adds .is-revealed and the CSS does the rest. When the
+// browser cannot observe (or the owner asked for less motion) the strip is
+// simply shown, never left invisible.
+function revealOnScroll(section){
+  if(!section)return;
+  const show=()=>section.classList.add('is-revealed');
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(reduce||typeof IntersectionObserver!=='function'){show();return;}
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting)continue;
+      show();
+      observer.disconnect();
+    }
+  },{threshold:.18,rootMargin:'0px 0px -8% 0px'});
+  observer.observe(section);
+}
 async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
   state.user=null;state.permissions=[];
-  app.innerHTML=`<main class="auth-screen"><section class="auth-art">${brand()}<div class="auth-art-copy"><div class="eyebrow" data-i18n="${setup?'firstRun':'secure'}"></div><h1 data-i18n="${setup?'setupTitle':'loginTitle'}"></h1><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><div class="auth-illustration"><div class="auth-cross">${icon('plus',65)}</div></div></div><div class="auth-art-bottom"><span>${icon('shield',16)}<span data-i18n="offline"></span></span><span>${icon('lock',16)}<span data-i18n="localData"></span></span></div></section><section class="auth-panel"><div class="auth-form-wrap"><div class="eyebrow" data-i18n="${setup?'firstRun':'welcome'}"></div><h2 data-i18n="${setup?'setup':'loginTitle'}"></h2><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><form id="auth-form"><div class="form-grid">${setup?`<label class="field"><span data-i18n="pharmacyName"></span><input name="pharmacyName" required maxlength="120"></label><label class="field"><span data-i18n="name"></span><input name="name" required maxlength="100" autocomplete="name"></label>`:''}<label class="field"><span data-i18n="username"></span><input name="username" required minlength="3" maxlength="40" autocomplete="username" pattern="[A-Za-z0-9._\\-]+"></label><label class="field"><span data-i18n="password"></span><input name="password" type="password" required minlength="${setup?10:1}" maxlength="128" autocomplete="${setup?'new-password':'current-password'}">${setup?'<small>At least 10 characters. There is no default password.</small>':''}</label></div><div class="form-error" role="alert"></div><div class="form-footer"><button class="btn btn-primary" type="submit"><span data-i18n="${setup?'setup':'login'}"></span>${icon('arrow',18)}</button></div></form>${languageButtons()}<div class="auth-privacy">${icon('shield')}<span data-i18n="privacy"></span><small class="app-build">${APP_BUILD}</small></div></div></section></main>`;
+  app.innerHTML=`<main class="auth-screen"><section class="auth-art">${brand()}<div class="auth-art-copy"><div class="eyebrow" data-i18n="${setup?'firstRun':'secure'}"></div><h1 data-i18n="${setup?'setupTitle':'loginTitle'}"></h1><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><div class="auth-illustration"><div class="auth-cross">${icon('plus',65)}</div></div></div><div class="auth-art-bottom"><span>${icon('shield',16)}<span data-i18n="offline"></span></span><span>${icon('lock',16)}<span data-i18n="localData"></span></span></div></section><section class="auth-panel"><div class="auth-form-wrap"><div class="eyebrow" data-i18n="${setup?'firstRun':'welcome'}"></div><h2 data-i18n="${setup?'setup':'loginTitle'}"></h2><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><form id="auth-form"><div class="form-grid">${setup?`<label class="field"><span data-i18n="pharmacyName"></span><input name="pharmacyName" required maxlength="120"></label><label class="field"><span data-i18n="name"></span><input name="name" required maxlength="100" autocomplete="name"></label>`:''}<label class="field"><span data-i18n="username"></span><input name="username" required minlength="3" maxlength="40" autocomplete="username" pattern="[A-Za-z0-9._\\-]+"></label><label class="field"><span data-i18n="password"></span><input name="password" type="password" required minlength="${setup?10:1}" maxlength="128" autocomplete="${setup?'new-password':'current-password'}">${setup?'<small>At least 10 characters. There is no default password.</small>':''}</label></div><div class="form-error" role="alert"></div><div class="form-footer"><button class="btn btn-primary" type="submit"><span data-i18n="${setup?'setup':'login'}"></span>${icon('arrow',18)}</button></div></form>${languageButtons()}<div class="auth-privacy">${icon('shield')}<span data-i18n="privacy"></span><small class="app-build">${APP_BUILD}</small></div>${aboutReveal()}</div></section></main>`;
   translatePage(app);
+  revealOnScroll(app.querySelector('.welcome-reveal'));
   // The Windows setup already asked for the pharmacy name: offer it here so the
   // first-run screen only needs the administrator account. It stays editable.
   const nameField=app.querySelector('[name=pharmacyName]');
@@ -35,6 +59,7 @@ async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
   // A licence that has run out is visible the moment the screen opens, not only
   // after a sign-in attempt, so the Renew button is always reachable.
   licenceNotice=setup?null:renewPanel();
+  renewEntry();
   if(licenceNotice)licenceStatus(licenceMessage);
   app.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const form=ev.currentTarget,button=form.querySelector('button');button.disabled=true;try{const data=Object.fromEntries(new FormData(form));const result=await api(setup?'setup':'login',data);await startSession(result);}catch(error){if(error.code==='LICENSE_EXPIRED'&&!setup){licenceEnded(error.message);return;}form.querySelector('.form-error').textContent=error.message;button.disabled=false;}};
 }
@@ -111,6 +136,7 @@ function renewMessage(error){
  return key?t(key):((error&&error.message)||t('renewSerialInvalid'));
 }
 let licenceNotice=null;      // the notice on the current sign-in screen
+let licenceEntry=null;       // the always-there Renew button above the footer
 let justRenewed=false;       // shown once on the screen after a renewal
 // The notice, once per screen. Returns the element the caller fills in.
 function renewPanel(){
@@ -132,11 +158,29 @@ function renewPanel(){
   ev.preventDefault();
   openRenewForm();
  });
- return notice;
+  return notice;
+}
+/* The same button when the licence still has time left. The owner renews a
+   10-day key for a year while the pharmacy is still working, so the button has
+   to be reachable at any time, not only after the key has ended: it sits above
+   the two footer lines on the sign-in screen. One place opens the form. */
+function renewEntry(){
+ const wrap=app.querySelector('.auth-privacy');
+ if(!wrap)return null;
+ const entry=document.createElement('div');
+ entry.className='licence-entry';
+ entry.innerHTML=`<button class="btn btn-secondary" type="button" id="renew-open">${icon('key',16)}<span>${e(t('renewSerialKey'))}</span></button><small>${e(t('renewSerialHint'))}</small>`;
+ wrap.before(entry);
+ entry.querySelector('#renew-open').onclick=()=>openRenewForm();
+ licenceEntry=entry;
+ return entry;
 }
 function showLicenceEnded(message,info){
  if(!licenceNotice)return;
  licenceNotice.hidden=false;
+ // The notice carries its own button and sentence: one button on the screen,
+ // never two, so the owner cannot wonder which one to press.
+ if(licenceEntry)licenceEntry.hidden=true;
  if(message)licenceNotice.dataset.message=message;
  // The sentence is the owner's, word for word, until main.js sends its own.
  licenceNotice.querySelector('.licence-message').textContent=message||'Your Serial key has expired, please Renew Serial key on the Owner.';
@@ -151,6 +195,8 @@ function showLicenceEnded(message,info){
  }
 }
 // Is the licence on this computer spent? If so the notice appears by itself.
+// A key that still has time is not an error: the button above the footer is
+// already there, and renewing early is normal, so nothing red is shown for it.
 async function licenceStatus(message){
  try{
   const info=await api('licence');

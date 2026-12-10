@@ -105,7 +105,7 @@ press **Download raw file**, put it in a folder of your own (for example
 **Pharmacy setup** and **License Generator** right beside itself:
 
 ```
-Pharmacy-Setup-build99.exe          <- install this on the pharmacy PCs
+Pharmacy-Setup-build100.exe          <- install this on the pharmacy PCs
 Generator-Setup-2.3.10.exe         <- install this on the owner's PC
 old\                               <- any older copies, never deleted
 ```
@@ -126,6 +126,24 @@ and then downloads. `-NoPull` skips that step.
 A report is always written beside the file as `get-latest-log.txt`; when
 something fails the window prints it, including whether GitHub could be reached
 at all.
+
+### Sending a guide to the customer
+
+`manual/pharmacy-management-guide.html` is **one file**: every screen of the
+program with a real screenshot of it, the eight setup steps, and the questions
+customers ask. Open it in a browser and print it, mail it as an attachment, or
+copy it to a USB stick — it needs no internet, no image folder and no other file.
+
+Regenerate it after a change to the application:
+
+```powershell
+npx electron scripts/capture-manual.js   # photographs every page (Windows, once)
+npm test                                  # fails if the committed guide is stale
+```
+
+CI does both on every build and attaches the file to the release as
+`Pharmacy-Guide-<version>-<build>.html`; `get-latest.bat` also downloads it beside
+the two setup files.
 
 ### Changing a customer's duration from the Generator
 ### Changing a customer's duration from the Generator

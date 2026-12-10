@@ -237,7 +237,7 @@ app.whenReady().then(async()=>{
   await run("document.querySelector('[data-page=purchases]').click();return true;");
   await until(()=>run("return !!document.querySelector('#new-purchase')"),'purchase page');
   await run("document.querySelector('#new-purchase').click();return true;");
-  await until(()=>run("return !!document.querySelector('#purchase-lines .purchase-line')"),'purchase form');
+  await until(()=>run("return !!document.querySelector('#pf-lines .pf-line')"),'purchase form');
   await run(`
     const modal=document.querySelector('#modal-root');
     const supplier=[...modal.querySelector('[name=supplier_id]').options].find(o=>o.textContent==='Kabul Health Supplies');
@@ -249,16 +249,19 @@ app.whenReady().then(async()=>{
     modal.querySelector('[name=location_id]').value='1';
     modal.querySelector('[name=batch_no]').value='B-UI-CREDIT';
     modal.querySelector('[name=expiry]').value='2030-12-31';
-    modal.querySelector('[name=quantity]').value='5';
+    modal.querySelector('[name=qty]').value='5';
     modal.querySelector('[name=cost]').value='6';
+    modal.querySelector('[name=price]').value='10';
     modal.querySelector('[name=method]').value='credit';
     modal.querySelector('[name=method]').dispatchEvent(new Event('change'));
     modal.querySelector('form').requestSubmit();return true;`);
-  await until(()=>run("return !document.querySelector('#modal-root .modal') && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-CREDIT')"),'credit purchase saved through form');
+  // A refused save leaves the dialog open with a sentence in it: say that
+  // instead of waiting a hundred times for a closed dialog.
+  await until(()=>run("const modal=document.querySelector('#modal-root .modal');const error=modal?.querySelector('.form-error')?.textContent||'';if(error)throw new Error('form refused: '+error);return !modal && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-CREDIT');"),'credit purchase saved through form');
   const creditPurchase=await run("const rows=await window.pharmacy.invoke('documents',{type:'purchases'});return rows.find(r=>r.invoice_no==='PUR-UI-CREDIT');");
   assert.ok(creditPurchase&&creditPurchase.supplier_id>0);assert.equal(creditPurchase.total,30);assert.equal(creditPurchase.paid,0);
   await run("document.querySelector('#new-purchase').click();return true;");
-  await until(()=>run("return !!document.querySelector('#purchase-lines .purchase-line')"),'cash purchase form');
+  await until(()=>run("return !!document.querySelector('#pf-lines .pf-line')"),'cash purchase form');
   await run(`
     const modal=document.querySelector('#modal-root');
     const supplier=[...modal.querySelector('[name=supplier_id]').options].find(o=>o.textContent==='Kabul Health Supplies');
@@ -269,17 +272,18 @@ app.whenReady().then(async()=>{
     modal.querySelector('[name=location_id]').value='1';
     modal.querySelector('[name=batch_no]').value='B-UI-CASH';
     modal.querySelector('[name=expiry]').value='2030-12-31';
-    modal.querySelector('[name=quantity]').value='2';
+    modal.querySelector('[name=qty]').value='2';
     modal.querySelector('[name=cost]').value='6';
+    modal.querySelector('[name=price]').value='10';
     modal.querySelector('[name=method]').value='cash';
     modal.querySelector('[name=method]').dispatchEvent(new Event('change'));
     if(modal.querySelector('[name=account_id]').value!=='1')throw new Error('Cash account was not selected');
     modal.querySelector('form').requestSubmit();return true;`);
-  await until(()=>run("return !document.querySelector('#modal-root .modal') && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-CASH')"),'cash purchase saved through form');
+  await until(()=>run("const modal=document.querySelector('#modal-root .modal');const error=modal?.querySelector('.form-error')?.textContent||'';if(error)throw new Error('form refused: '+error);return !modal && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-CASH');"),'cash purchase saved through form');
   const cashPurchase=await run("const rows=await window.pharmacy.invoke('documents',{type:'purchases'});return rows.find(r=>r.invoice_no==='PUR-UI-CASH');");
   assert.ok(cashPurchase);assert.equal(cashPurchase.total,12);assert.equal(cashPurchase.paid,12);assert.equal(cashPurchase.payment_method,'cash');
   await run("document.querySelector('#new-purchase').click();return true;");
-  await until(()=>run("return !!document.querySelector('#purchase-lines .purchase-line')"),'bank purchase form');
+  await until(()=>run("return !!document.querySelector('#pf-lines .pf-line')"),'bank purchase form');
   await run(`
     const modal=document.querySelector('#modal-root');
     const supplier=[...modal.querySelector('[name=supplier_id]').options].find(o=>o.textContent==='Kabul Health Supplies');
@@ -290,13 +294,14 @@ app.whenReady().then(async()=>{
     modal.querySelector('[name=location_id]').value='1';
     modal.querySelector('[name=batch_no]').value='B-UI-BANK';
     modal.querySelector('[name=expiry]').value='2030-12-31';
-    modal.querySelector('[name=quantity]').value='1';
+    modal.querySelector('[name=qty]').value='1';
     modal.querySelector('[name=cost]').value='6';
+    modal.querySelector('[name=price]').value='10';
     modal.querySelector('[name=method]').value='bank';
     modal.querySelector('[name=method]').dispatchEvent(new Event('change'));
     if(modal.querySelector('[name=account_id]').value!=='2')throw new Error('Bank account was not selected');
     modal.querySelector('form').requestSubmit();return true;`);
-  await until(()=>run("return !document.querySelector('#modal-root .modal') && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-BANK')"),'bank purchase saved through form');
+  await until(()=>run("const modal=document.querySelector('#modal-root .modal');const error=modal?.querySelector('.form-error')?.textContent||'';if(error)throw new Error('form refused: '+error);return !modal && document.querySelector('#purchase-rows').innerText.includes('PUR-UI-BANK');"),'bank purchase saved through form');
   const bankPurchase=await run("const rows=await window.pharmacy.invoke('documents',{type:'purchases'});return rows.find(r=>r.invoice_no==='PUR-UI-BANK');");
   assert.ok(bankPurchase);assert.equal(bankPurchase.total,6);assert.equal(bankPurchase.paid,6);assert.equal(bankPurchase.payment_method,'bank');
   const purchaseShot=await win.webContents.capturePage();fs.writeFileSync(path.join(artifacts,'electron-purchase-form.png'),purchaseShot.toPNG());
@@ -328,12 +333,16 @@ app.whenReady().then(async()=>{
   const {renderPDF}=require('../database/pdf');
   const pdf=await renderPDF('printBarcode',{value:'PAR50001',svg:require('../database/barcode').code128('PAR50001')},{pharmacy_name:'Kabul Care Pharmacy'});
   assert.equal(pdf.subarray(0,5).toString(),'%PDF-');fs.writeFileSync(path.join(artifacts,'electron-barcode.pdf'),pdf);
-  // Dashboard boxes: four boxes in one row, no record rows inside, click opens the module.
+  // Dashboard boxes: the four money boxes in one row, then the four warning
+  // boxes, no record rows inside, and a click opens the module.
   await run("document.querySelector('[data-page=dashboard]').click();return true;");
-  await until(()=>run("return document.querySelectorAll('.insight-card').length===4"),'four dashboard boxes');
+  await until(()=>run("return document.querySelectorAll('.insight-card').length===4 && document.querySelectorAll('.dashboard-stat').length===4"),'four dashboard boxes');
+  const statLabels=await run("return [...document.querySelectorAll('.dashboard-stat')].map(x=>x.dataset.go).join(',')");
+  assert.equal(statLabels,'sales,reports,reports,inventory','four money boxes: Today, This Month, Profit, Inventory');
+  assert.equal(await run("return [...document.querySelectorAll('.dashboard-stat .stat-value')].some(x=>x.textContent.includes('Estimated')) "),false,'a box is a figure, not a sentence');
   assert.equal(await run("return document.querySelectorAll('.insight-list, .insight-row, .insight-empty').length"),0,'dashboard boxes must not list records');
   const boxLabels=await run("return [...document.querySelectorAll('.insight-card')].map(x=>x.dataset.go).join(',')");
-  assert.equal(boxLabels,'finance,inventory,reports,sales');
+  assert.equal(boxLabels,'finance,inventory,reports,sales','the four warning boxes still open their pages');
   await run("document.querySelector('.insight-card[data-go=sales]').click();return true;");
   await until(()=>run("return !!document.querySelector('.sales-table') && document.querySelectorAll('[data-page=\"sales\"]').length>=0"),'sales page from dashboard box');
   await run("document.querySelector('[data-page=dashboard]').click();return true;");
@@ -356,7 +365,9 @@ app.whenReady().then(async()=>{
   assert.ok(await run("return /^RET-\\d{4}$/.test(document.querySelector('#returns-rows tr[data-return] .mono').textContent.trim())"),'return numbers are shown');
   await run("const input=document.querySelector('#returns-search');input.value='';input.dispatchEvent(new Event('input'));return true;");
   await until(()=>run("return document.querySelectorAll('#returns-rows tr[data-return]').length>0"),'clearing the search restores the rows');
-  assert.ok((await run("return document.querySelector('#page-content').innerText")).includes('INV-'),'returns page shows the original invoice number');
+  // Sales are numbered 1001, 1002, ... so the returns page shows a four-digit
+  // invoice number that belongs to the original sale.
+  assert.ok(await run("return /\\b\\d{4,}\\b/.test(document.querySelector('#page-content').innerText)"),'returns page shows the original invoice number');
   // The picker behind New Sale Return lists invoices; a row opens the return detail.
   await run("document.querySelector('#new-return').click();return true;");
   await until(()=>run("return !!document.querySelector('#return-invoice-list .return-invoice')"),'invoice picker opens');

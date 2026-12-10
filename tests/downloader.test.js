@@ -129,8 +129,22 @@ test('one double-click also updates the git checkout it sits in', () => {
   // downloads, so the owner has a single action.
   assert.match(embedded, /function Update-WorkingCopy/);
   assert.match(embedded, /& git -C \$inner pull --ff-only/, 'a fast-forward pull only');
-  assert.match(embedded, /\$dirty = \(& git -C \$inner status --porcelain\)/, 'changes are detected first');
-  assert.match(embedded, /files in the checkout have unsaved changes, so it is not pulled/, 'local work is never thrown away');
+  // The pull is tried even when something is changed. Only a real conflict may
+  // stop it, and git itself stops then - so a stray .part file or an old setup in
+  // the folder can never leave the checkout pinned to an old build again.
+  assert.doesNotMatch(embedded, /files in the checkout have unsaved changes, so it is not pulled/);
+  assert.ok(
+    embedded.indexOf('pull --ff-only') < embedded.indexOf('these files are changed on this computer'),
+    'the pull comes before any complaint about local changes',
+  );
+  assert.match(embedded, /these files are changed on this computer/);
+  assert.match(embedded, /git stash push/, 'it says how to put the work aside, without discarding it');
+  // What this script itself leaves in the folder is kept out of git locally, so
+  // it never looks like work in progress.
+  assert.match(embedded, /info\\exclude/, "the script's own files go in .git/info/exclude");
+  for (const pattern of ['installer/*.part', 'installer/get-latest-log.txt', 'installer/Pharmacy-Setup-build*.exe']) {
+    assert.ok(embedded.includes(`'${pattern}'`), `${pattern} is kept out of git`);
+  }
   assert.doesNotMatch(embedded, /reset --hard|clean -[a-z]*f/, 'nothing is ever discarded');
   assert.match(embedded, /Update-WorkingCopy\n/, 'it really runs before the downloads');
   assert.ok(embedded.indexOf('Update-WorkingCopy\n') < embedded.indexOf('Invoke-WebRequest'), 'the pull comes first');
@@ -194,6 +208,20 @@ test('the .ps1 tells the same story, and keeps its own switches', () => {
   }
 });
 
+test('the customer guide is downloaded beside the setups, and may be missing', () => {
+  // The guide is small and arrives with the same double-click. A release made
+  // before the guide existed must not be reported as a failed download.
+  assert.match(embedded, /Name = "Pharmacy-Guide-build\$buildNumber\.html"/);
+  assert.match(embedded, /Name = "Pharmacy-Guide-build\$buildNumber\.pdf"/);
+  assert.match(embedded, /Kind = 'guide'/);
+  assert.match(embedded, /MinSize = 0\.2MB/, 'a small file, so a smaller minimum');
+  assert.ok(embedded.includes('Optional = $true'));
+  assert.match(embedded, /if \(\$file\.Optional\) \{/, 'an optional file is skipped, not failed');
+  assert.match(embedded, /skip    \$\(\$file\.Name\): not in this release yet/);
+  // It is fetched from the same release as the setup.
+  assert.match(embedded, /\$base\/v\$pharmacyVersion-\$buildLabel\/Pharmacy-Guide-\$pharmacyVersion-\$buildLabel\.html/);
+});
+
 test('the Windows scripts are stored with Windows line endings', () => {
   // cmd.exe silently skips blocks in a .bat that ends lines with a bare \n, so
   // a double-clicked copy would download nothing at all.
@@ -240,7 +268,7 @@ test('the 103 MB setup is never committed, so git pull stays small', () => {
   const workflow = read('.github/workflows/windows.yml');
   assert.doesNotMatch(workflow, /git add src\/pages\/Pharmacy-Setup\.exe/, 'the workflow does not commit it');
   assert.doesNotMatch(workflow, /Update Pharmacy-Setup\.exe/, 'no build produces such a commit');
-  assert.match(workflow, /releases\/download\/v\$version-\$build\/Pharmacy-\$version-x64\.exe/, 'the release link is reported instead');
+  assert.match(workflow, /releases\/download\/\$tag\/Pharmacy-\$version-x64\.exe/, 'the release link is reported instead');
   assert.equal(fs.existsSync(path.join(root, 'src/pages/Pharmacy-Setup.exe')), false, 'it is not tracked any more');
 });
 

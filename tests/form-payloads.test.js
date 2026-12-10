@@ -17,19 +17,21 @@ test('purchase form names are translated to the secure IPC contract and saved', 
   const supplier = s.saveEntity(user, 'suppliers', { name: 'Hafiz Ullah', active: 1 });
   const medicine = s.saveEntity(user, 'medicines', { name: 'Panadol', sku: 'PAN-01', unit: 'tablet', price: 10, cost: 6, active: 1 });
   const data = { supplier_id: String(supplier.id), invoice_no: 'PUR-FORM-1', discount: '0', method: 'credit', account_id: '' };
-  const lines = [{ medicine_id: String(medicine.id), location_id: '1', batch_no: 'B-FORM-1', expiry: '2030-12-31', quantity: '5', cost: '6' }];
+  const lines = [{ medicine_id: String(medicine.id), location_id: '1', batch_no: 'B-FORM-1', expiry: '2030-12-31', quantity: '5', cost: '6', price: '12' }];
   const payload = purchasePayload(data, lines);
   assert.equal(payload.supplierId, String(supplier.id));
   assert.equal(payload.invoiceNo, 'PUR-FORM-1');
   assert.equal(payload.paymentMethod, 'credit');
   assert.equal(payload.accountId, undefined);
-  assert.deepEqual(payload.items, [{ medicineId: String(medicine.id), locationId: '1', batchNo: 'B-FORM-1', expiry: '2030-12-31', quantity: '5', cost: '6' }]);
+  assert.deepEqual(payload.items, [{ medicineId: String(medicine.id), locationId: '1', batchNo: 'B-FORM-1', expiry: '2030-12-31', quantity: '5', cost: '6', price: '12' }]);
   const result = s.receivePurchase(user, payload);
   const saved = s.document(user, 'purchase', result.id);
   assert.equal(saved.supplier_id, supplier.id);
   assert.equal(saved.items[0].medicine_id, medicine.id);
   assert.equal(saved.items[0].quantity, 5);
   assert.equal(s.get('SELECT SUM(quantity) AS n FROM batches').n, 5);
+  // The selling price typed on the delivery becomes the medicine's price.
+  assert.equal(s.get('SELECT price FROM medicines WHERE id=?', medicine.id).price, 12);
   // The old raw form payload must still be rejected; validation is not weakened.
   assert.throws(() => s.receivePurchase(user, { ...data, items: lines }), /Invalid supplier ID/);
 });

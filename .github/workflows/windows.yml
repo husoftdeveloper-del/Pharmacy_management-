@@ -30,7 +30,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - run: npm test
+      - name: Run the unit tests
+        shell: bash
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee "$RUNNER_TEMP/test.log"
+      - name: Keep the test log when it fails
+        if: failure()
+        shell: bash
+        run: |
+          # The log of this job cannot be read from every environment, so a
+          # failing unit test leaves its reason in the branch as a file.
+          if [ -f "$RUNNER_TEMP/test.log" ]; then cp "$RUNNER_TEMP/test.log" test-failure.log; else echo "no test log was written" > test-failure.log; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f test-failure.log
+          git commit -m "Record the failing unit test [skip ci]" || echo "nothing to record"
+          git push || echo "could not push the log"
       - name: Electron renderer, SQLite, PDF and RTL smoke test
         run: npx electron tests/electron-smoke.js
       - name: Build Windows installer and portable EXE
@@ -544,15 +560,26 @@ jobs:
       # NOT committed into src/pages/: every commit of a 103 MB binary stays in
       # the history for ever, so a `git pull` of a few text changes used to drag
       # hundreds of megabytes (and once deleted the owner's extra folders).
-      - name: Note where the setup can be downloaded
+      # The guide is built by its own workflow (.github/workflows/manual.yml) and
+      # committed with its pictures and PDF. Rebuilding it here would produce a
+      # slightly different PDF on every build, which makes this pipeline fail on
+      # a comparison instead of shipping the application.
+      - name: Check the committed customer guide is current
         if: success()
         shell: bash
+        run: node --test tests/manual.test.js
+      - name: Offer the customer guide with the release
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          build=$(sed -n "s/.*APP_BUILD='\(build\.[0-9]*\)'.*/\1/p" src/scripts/version.js)
           version=$(node -p "require('./package.json').version")
-          echo "The setup is published for this build, nothing is committed:" > setup-download.txt
-          echo "  build   : $version ($build)" >> setup-download.txt
-          echo "  setup   : https://github.com/$GITHUB_REPOSITORY/releases/download/v$version-$build/Pharmacy-$version-x64.exe" >> setup-download.txt
-          echo "  portable: https://github.com/$GITHUB_REPOSITORY/releases/download/v$version-$build/Pharmacy-$version-Portable.exe" >> setup-download.txt
-          echo "  folder  : double-click installer/get-latest.bat to fetch both" >> setup-download.txt
-          cat setup-download.txt >> "$GITHUB_STEP_SUMMARY"
+          build=$(sed -n "s/.*APP_BUILD='\(build\.[0-9]*\)'.*/\1/p" src/scripts/version.js)
+          tag="v$version-$build"
+          if [ -f manual/pharmacy-management-guide.html ]; then
+            cp manual/pharmacy-management-guide.html "Pharmacy-Guide-$version-$build.html"
+            gh release upload "$tag" "Pharmacy-Guide-$version-$build.html" --clobber
+            echo "guide: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/Pharmacy-Guide-$version-$build.html" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "setup: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/Pharmacy-$version-x64.exe" >> "$GITHUB_STEP_SUMMARY"

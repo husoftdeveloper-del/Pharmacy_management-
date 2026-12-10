@@ -1,4 +1,8 @@
 node_modules/
+# The screenshots are generated on Windows by scripts/capture-manual.js and are
+# committed by CI together with the guide (see .github/workflows/manual.yml).
+# The capture log is only kept when a run fails.
+/manual/capture.log
 release/
 dist/
 out/
@@ -23,3 +27,9 @@ artifacts/
 
 # The report get-latest.bat writes next to itself.
 /installer/get-latest-log.txt
+
+# Written by CI only when a unit test fails.
+/test-failure.log
+
+/preview-app/
+/preview-sign-in-reveal.html

@@ -804,6 +804,36 @@ class PharmacyService {
     result.batches = this.all('SELECT b.id,m.name,b.batch_no,b.expiry,b.quantity,b.cost,l.name AS location FROM batches b JOIN medicines m ON m.id=b.medicine_id JOIN locations l ON l.id=b.location_id WHERE b.quantity>0 ORDER BY b.expiry LIMIT 2000');
     return result;
   }
+  /* The next purchase number: the same four-digit counter, kept separately, so a
+     supplier's bill 1004 and a customer's bill 1004 are never confused. */
+  nextPurchaseNo() {
+    const highest = this.get("SELECT invoice_no FROM purchases WHERE invoice_no GLOB '[0-9]*' ORDER BY LENGTH(invoice_no) DESC, invoice_no DESC LIMIT 1");
+    const stored = Number(this.setting('purchase_next') || 0);
+    const fromRows = highest ? Number(highest.invoice_no) : 0;
+    let next = Math.max(Number.isFinite(stored) ? stored : 0, Number.isFinite(fromRows) ? fromRows + 1 : 0, 1001);
+    while (this.get('SELECT id FROM purchases WHERE invoice_no=?', String(next))) next += 1;
+    this.run("INSERT INTO settings(key,value) VALUES ('purchase_next',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", String(next + 1));
+    return String(next);
+  }
+  /* The next invoice number: four digits, 1001, 1002, 1003 …
+
+     The old number carried a timestamp (INV-1796829014458-637), which nobody
+     can read out over the phone or write on a paper bill. The counter is kept
+     in the settings table, so the numbers follow on from the highest one on
+     this computer - deleting the setting cannot hand out a number twice, and a
+     restored backup continues where it stopped. Past 9999 the number is simply
+     wider (10000), because stopping sales is worse than five digits. */
+  nextInvoiceNo() {
+    const highest = this.get("SELECT invoice_no FROM sales WHERE invoice_no GLOB '[0-9]*' ORDER BY LENGTH(invoice_no) DESC, invoice_no DESC LIMIT 1");
+    const stored = Number(this.setting('invoice_next') || 0);
+    const fromRows = highest ? Number(highest.invoice_no) : 0;
+    let next = Math.max(Number.isFinite(stored) ? stored : 0, Number.isFinite(fromRows) ? fromRows + 1 : 0, 1001);
+    // The setting is only trusted when it is still ahead of the sales: a restored
+    // backup, or a hand-edited setting, must never repeat a number.
+    while (this.get('SELECT id FROM sales WHERE invoice_no=?', String(next))) next += 1;
+    this.run("INSERT INTO settings(key,value) VALUES ('invoice_next',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", String(next + 1));
+    return String(next);
+  }
   sale(user, input) {
     this.require(user, 'pos', true);
     if (!Array.isArray(input.items) || !input.items.length || input.items.length > 100) fail('Add between 1 and 100 items.');
@@ -839,7 +869,7 @@ class PharmacyService {
       if (due > 0 && !customer) fail('Walk-in sales require full payment. Select a customer to allow credit.');
       if (due > 0 && customer.credit_limit > 0 && customer.balance+due > customer.credit_limit) fail('Customer credit limit would be exceeded.');
       const account = payment === 'credit' ? null : this.paymentAccount(input.accountId,payment);
-      const invoice = 'INV-' + Date.now() + '-' + Math.floor(Math.random()*1000);
+      const invoice = this.nextInvoiceNo();
       const r = this.run('INSERT INTO sales(invoice_no,customer_id,patient_id,prescription_id,subtotal,discount,tax,total,paid,payment_method,user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)',invoice,customer?.id||null,prescription?.patient_id||null,prescription?.id||null,subtotal,discount,tax,total,paid,payment,user.id);
       const saleId = Number(r.lastInsertRowid);
       let cogs = 0;
@@ -874,7 +904,7 @@ class PharmacyService {
     sql += ` WHERE date(${dateField}) BETWEEN ? AND ? ORDER BY id DESC LIMIT ?`;
     const rows = ['customerpayments','supplierpayments'].includes(type) ? this.all(`SELECT * FROM payments WHERE party_type=? AND date(${dateField}) BETWEEN ? AND ? ORDER BY id DESC LIMIT ?`,type==='customerpayments'?'customer':'supplier',from,to,limit) : this.all(sql,from,to,limit);
     return rows.map(row => {
-      if (type==='sales') return {...row,customer:this.get('SELECT name FROM customers WHERE id=?',row.customer_id)?.name||'Walk-in',returns:this.get('SELECT COALESCE(SUM(total),0) AS n FROM sale_returns WHERE sale_id=?',row.id).n};
+      if (type==='sales') return {...row,customer:this.get('SELECT name FROM customers WHERE id=?',row.customer_id)?.name||'Walk-in',returns:this.get('SELECT COALESCE(SUM(total),0) AS n FROM sale_returns WHERE sale_id=?',row.id).n,refunded:this.get('SELECT COALESCE(SUM(total-credit_amount),0) AS n FROM sale_returns WHERE sale_id=?',row.id).n};
       if (type==='salereturns') {
         const sale=this.get('SELECT invoice_no,customer_id FROM sales WHERE id=?',row.sale_id);
         return {...row,invoice_no:sale?.invoice_no||'',customer:(sale?.customer_id&&this.get('SELECT name FROM customers WHERE id=?',sale.customer_id)?.name)||'Walk-in',items:this.get('SELECT COALESCE(SUM(quantity),0) AS n FROM sale_return_items WHERE return_id=?',row.id).n,user:this.get('SELECT name FROM users WHERE id=?',row.user_id)?.name||''};
@@ -903,12 +933,18 @@ class PharmacyService {
     // The printed bill carries the patient and the prescribing doctor.
     const patientName=type==='sale'&&row.patient_id?this.get('SELECT name FROM patients WHERE id=?',row.patient_id)?.name||'':' ';
     const doctor=type==='sale'&&row.prescription_id?this.get('SELECT doctor FROM prescriptions WHERE id=?',row.prescription_id)?.doctor||'':' ';
-    return {...row,cashier,patientName:patientName.trim(),doctor:doctor.trim(),items,party,returns:type==='stockcount'?[]:this.all(`SELECT * FROM ${type}_returns WHERE ${type}_id=?`,row.id)};
+    const returns=type==='stockcount'?[]:this.all(`SELECT * FROM ${type}_returns WHERE ${type}_id=?`,row.id);
+    // What came back on this invoice, and how much of it was cash handed over
+    // (the rest was left on the customer's account).
+    const returned=returns.reduce((sum,item)=>sum+Number(item.total||0),0);
+    const refunded=returns.reduce((sum,item)=>sum+(Number(item.total||0)-Number(item.credit_amount||0)),0);
+    return {...row,cashier,patientName:patientName.trim(),doctor:doctor.trim(),items,party,returns,returned,refunded};
   }
   receivePurchase(user,input) {
     this.require(user,'purchases',true);
     const supplier = this.party('supplier',id(input.supplierId,'supplier'));
-    const invoice = text(input.invoiceNo,'invoice number',true,80);
+    // Left blank, the purchase takes the next four-digit number (1001, 1002 …).
+    const invoice = String(input.invoiceNo||'').trim() ? text(input.invoiceNo,'invoice number',true,80) : this.nextPurchaseNo();
     const payment = method(input.paymentMethod);
     if (!Array.isArray(input.items)||!input.items.length||input.items.length>100) fail('Add purchase items.');
     return transaction(this.db,()=>{
@@ -919,11 +955,24 @@ class PharmacyService {
         const medicine=this.get('SELECT * FROM medicines WHERE id=? AND active=1',id(item.medicineId,'medicine'));
         if(!medicine) fail('Medicine not found.');
         const expiry=date(item.expiry); if(expiry<=new Date().toISOString().slice(0,10)) fail('Expiry must be in the future.');
-        return {medicine,location:id(item.locationId||1,'location'),batch:text(item.batchNo,'batch number',true,80),expiry,quantity:integer(item.quantity,'quantity'),grossCost:round(number(item.cost,'cost',0.01)),cost:round(number(item.cost,'cost',0.01)*(1-purchaseDiscount/purchaseSubtotal))};
+        // The shelf price belongs to receiving: what this delivery will be sold
+        // for. The medicine's price follows the newest delivery.
+        const price=item.price===undefined||item.price===null||item.price===''?undefined:round(number(item.price,'price',0.01));
+        return {medicine,location:id(item.locationId||1,'location'),batch:text(item.batchNo,'batch number',true,80),expiry,quantity:integer(item.quantity,'quantity'),grossCost:round(number(item.cost,'cost',0.01)),cost:round(number(item.cost,'cost',0.01)*(1-purchaseDiscount/purchaseSubtotal)),price};
       });
       const subtotal=round(items.reduce((a,i)=>a+i.quantity*i.cost,0));
       const discount=round(number(input.discount||0,'discount')); if(discount>subtotal) fail('Discount exceeds subtotal.');
-      const total=round(subtotal-discount),paid=payment==='credit'?0:total;
+      // A supplier bill may be paid in part: the rest stays owed and is the
+      // balance due on the purchases list. Credit means nothing was paid now.
+      const total=round(subtotal-discount);
+      let paid=payment==='credit'?0:total;
+      if(input.paid!==undefined&&input.paid!==null&&input.paid!==''){
+        paid=round(number(input.paid,'paid',0));
+        // Zero is not a part payment: a credit bill says 0 and is still credit.
+        if(paid>0&&payment==='credit') fail('Choose cash or bank to record a part payment.');
+        if(paid>total) fail('The paid amount cannot be more than the total.');
+        if(payment==='credit') paid=0;
+      }
       const account=payment==='credit'?null:this.paymentAccount(input.accountId,payment);
       const r=this.run('INSERT INTO purchases(invoice_no,supplier_id,subtotal,discount,total,paid,payment_method,user_id) VALUES(?,?,?,?,?,?,?,?)',invoice,supplier.id,subtotal,discount,total,paid,payment,user.id);
       const purchaseId=Number(r.lastInsertRowid);
@@ -935,6 +984,7 @@ class PharmacyService {
         this.move(batch.id,item.quantity,'purchase',invoice,user);
         this.run('INSERT INTO purchase_items(purchase_id,medicine_id,batch_id,quantity,cost) VALUES(?,?,?,?,?)',purchaseId,item.medicine.id,batch.id,item.quantity,item.grossCost);
         this.run('UPDATE medicines SET cost=? WHERE id=?',round(item.cost),item.medicine.id);
+        if(item.price!==undefined)this.run('UPDATE medicines SET price=? WHERE id=?',item.price,item.medicine.id);
       }
       this.journal(user,'Inventory purchase',[[4,total],[account?.id,0,paid],[6,0,total-paid]],`PUR-${purchaseId}`);
       audit(this.db,user,'receive','purchases',purchaseId,{invoice,total}); return {id:purchaseId,total};
@@ -1277,14 +1327,45 @@ class PharmacyService {
   dashboard(user) {
     this.require(user,'dashboard');const p=this.permissions(user);const result={pharmacyName:this.setting('pharmacy_name'),currency:this.setting('currency')};
     if(p.includes('reports')||p.includes('finance')){
-      result.today=this.get("SELECT COALESCE(SUM(total),0) AS sales,COUNT(*) AS orders,COALESCE(SUM(discount),0) AS discounts FROM sales WHERE date(date)=date('now')");
-      result.month=this.get("SELECT COALESCE(SUM(total),0) AS sales FROM sales WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now')").sales;
-      result.trend=this.all("SELECT date(date) AS day,SUM(total) AS total,COUNT(*) AS orders FROM sales WHERE date>=date('now','-6 days') GROUP BY date(date) ORDER BY day");
+      // Money that came back counts against the day it came back on. A customer
+      // who bought for 100 and returned 50 leaves 50 of sales today, not 100:
+      // the return is subtracted from the day of the return, and the invoice
+      // itself keeps its own total (the Returns column shows what came back).
+      result.today=this.get("SELECT (SELECT COALESCE(SUM(total),0) FROM sales WHERE date(date)=date('now')) AS sales,(SELECT COUNT(*) FROM sales WHERE date(date)=date('now')) AS orders,(SELECT COALESCE(SUM(discount),0) FROM sales WHERE date(date)=date('now')) AS discounts,(SELECT COALESCE(SUM(r.total),0) FROM sale_returns r WHERE date(r.date)=date('now')) AS refunds");
+      result.today.returned=result.today.refunds;
+      result.today.gross=result.today.sales;
+      result.today.sales=round(result.today.sales-result.today.refunds);
+      result.month=this.get("SELECT (SELECT COALESCE(SUM(total),0) FROM sales WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now'))-(SELECT COALESCE(SUM(total),0) FROM sale_returns WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now')) AS sales").sales;
+      result.monthRefunds=this.get("SELECT COALESCE(SUM(total),0) AS n FROM sale_returns WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now')").n;
+      result.trend=this.all("SELECT day,SUM(total)-SUM(refunded) AS total,SUM(orders) AS orders FROM (SELECT date(date) AS day,total,0 AS refunded,1 AS orders FROM sales WHERE date>=date('now','-6 days') UNION ALL SELECT date(date),0,total,0 FROM sale_returns WHERE date>=date('now','-6 days')) GROUP BY day ORDER BY day");
     }
     if(p.includes('inventory')){result.medicines=this.get('SELECT COUNT(*) AS n FROM medicines WHERE active=1').n;result.low=this.all('SELECT m.id,m.name,m.reorder_level,COALESCE(SUM(b.quantity),0) AS stock FROM medicines m LEFT JOIN batches b ON b.medicine_id=m.id WHERE m.active=1 GROUP BY m.id HAVING stock<=m.reorder_level ORDER BY stock LIMIT 8');result.expiring=this.all("SELECT m.name,b.batch_no,b.expiry,b.quantity FROM batches b JOIN medicines m ON m.id=b.medicine_id WHERE b.quantity>0 AND b.expiry<=date('now','+'||?||' days') ORDER BY b.expiry LIMIT 8",this.setting('low_stock_days'));result.stockValue=this.get('SELECT COALESCE(SUM(quantity*cost),0) AS n FROM batches').n;}
     if(p.includes('inventory')){result.lowCount=this.all('SELECT m.id FROM medicines m LEFT JOIN batches b ON b.medicine_id=m.id WHERE m.active=1 GROUP BY m.id HAVING COALESCE(SUM(b.quantity),0)<=m.reorder_level').length;result.expiringCount=this.all("SELECT b.id FROM batches b WHERE b.quantity>0 AND b.expiry<=date('now','+'||?||' days')",this.setting('low_stock_days')).length;}
     if(p.includes('finance'))result.expenses={today:this.get("SELECT COALESCE(SUM(amount),0) AS total FROM expenses WHERE date=date('now')").total,month:this.get("SELECT COALESCE(SUM(amount),0) AS total,COUNT(*) AS count FROM expenses WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now')"),recent:this.all('SELECT id,date,category,description,amount FROM expenses ORDER BY id DESC LIMIT 4')};
     if(p.includes('customers'))result.receivable=this.get('SELECT COALESCE(SUM(l.debit-l.credit),0) AS n FROM journal_lines l WHERE l.account_id=3').n;
+    if(p.includes('reports')||p.includes('finance')){
+      // Two figures for the owner, both about money rather than stock:
+      //  - inventoryValue: what the shelves cost, not what they sell for. The
+      //    same sum the stock list uses (quantity x batch cost).
+      //  - profit: what was kept on the goods that actually left the shop. Every
+      //    sale line records the batch cost at the moment of the sale, so a
+      //    delivery that changed cost does not rewrite yesterday's profit. A
+      //    return takes its share back out, using the same ratio the return
+      //    credited the customer with. This month, and the same day last month
+      //    for comparison.
+      result.inventoryValue=this.get('SELECT COALESCE(SUM(quantity*cost),0) AS n FROM batches WHERE quantity>0').n;
+      const monthProfit=this.get(`SELECT COALESCE(SUM(si.quantity*si.price - si.quantity*si.cost),0) AS n
+        FROM sale_items si JOIN sales s ON s.id=si.sale_id
+        WHERE strftime('%Y-%m',date(s.date))=strftime('%Y-%m','now')`).n;
+      const monthReturned=this.get(`SELECT COALESCE(SUM(ri.quantity*(i.price-i.cost)*(CASE WHEN r.subtotal>0 THEN r.total/r.subtotal ELSE 1 END)),0) AS n
+        FROM sale_return_items ri JOIN sale_returns sr ON sr.id=ri.return_id
+        JOIN sale_items i ON i.id=ri.sale_item_id JOIN sales r ON r.id=sr.sale_id
+        WHERE strftime('%Y-%m',date(sr.date))=strftime('%Y-%m','now')`).n;
+      const lastMonthProfit=this.get(`SELECT COALESCE(SUM(si.quantity*si.price - si.quantity*si.cost),0) AS n
+        FROM sale_items si JOIN sales s ON s.id=si.sale_id
+        WHERE strftime('%Y-%m',date(s.date))=strftime('%Y-%m','now','-1 month')`).n;
+      result.profit={month:round(monthProfit-monthReturned),lastMonth:round(lastMonthProfit),returned:round(monthReturned)};
+    }
     result.register=this.session()?{id:this.session().id}:null;result.recent=p.includes('sales')?this.all('SELECT s.id,s.invoice_no,s.total,s.date,c.name AS customer FROM sales s LEFT JOIN customers c ON c.id=s.customer_id ORDER BY s.id DESC LIMIT 5'):[];
     return result;
   }

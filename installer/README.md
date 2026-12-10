@@ -8,8 +8,9 @@ The folder holds exactly two files, named the way it always has:
 
 | File | What it is |
 | --- | --- |
-| `Pharmacy-Setup-build99.exe` | The Pharmacy **setup** the customer installs. Asks for **Enter your Pharmacy Name** and the **six-character serial key**. |
+| `Pharmacy-Setup-build100.exe` | The Pharmacy **setup** the customer installs. Asks for **Enter your Pharmacy Name** and the **six-character serial key**. |
 | `Generator-Setup-2.3.10.exe` | The owner's licence generator. It prints the six-character install key and has the ⚙ Settings window. |
+| `Pharmacy-Guide-build100.html` | The customer guide: one file, every screen with a picture. Send it by e-mail or copy it to a USB stick — it opens in a browser with no internet. |
 
 Install the generator first, create the licence, then run the Pharmacy setup.
 
@@ -29,7 +30,7 @@ files **next to itself** and moves any older `Pharmacy-Setup-build*.exe` /
 ```
 Desktop\Pharmacy_Pro_installer\
     get-latest.bat            <- the only file you copy
-    Pharmacy-Setup-build99.exe        (downloaded by it)
+    Pharmacy-Setup-build100.exe        (downloaded by it)
     Generator-Setup-2.3.10.exe        (downloaded by it)
     get-latest-log.txt        <- what happened, written every run
     old\                      <- older builds, kept

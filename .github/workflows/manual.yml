@@ -1,0 +1,101 @@
+name: Build the customer manual
+
+# The manual is a single HTML file with real screenshots of the application.
+# It is rebuilt whenever the application changes, so the pictures can never show
+# an older version than the one the customer installs.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/**', 'main']
+    paths:
+      - 'manual/**'
+      - 'scripts/capture-manual.js'
+      - 'main.js'
+      - 'src/**'
+      - 'database/**'
+      - '.github/workflows/manual.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: manual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  manual:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Capture every screen of the application
+        shell: bash
+        run: |
+          set -o pipefail
+          npx electron scripts/capture-manual.js 2>&1 | tee manual/capture.log
+      - name: Record the capture log when it fails
+        if: failure()
+        shell: bash
+        run: |
+          # The log of this job cannot be read from every environment, so a
+          # failure leaves its reason in the branch as a file.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f manual/capture.log
+          git commit -m "Record the manual capture log [skip ci]" || echo "nothing to record"
+          git push || echo "could not push the log"
+      - name: Build the one-file guide and its PDF
+        shell: bash
+        run: |
+          node manual/build.js
+          npx electron scripts/build-guide-pdf.js
+          ls -la manual/pharmacy-management-guide.*
+      - name: Keep the guide as a download
+        uses: actions/upload-artifact@v4
+        with:
+          name: pharmacy-management-guide
+          path: |
+            manual/pharmacy-management-guide.html
+            manual/pharmacy-management-guide.pdf
+      - name: Keep the finished guide in the branch
+        if: success()
+        shell: bash
+        run: |
+          # The guide that customers receive is the one committed here: pictures
+          # included, so it can be read, reviewed and printed straight from the
+          # repository. It changes only when the application does.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The pictures are committed with the guide: the manual must be
+          # readable in the repository, not only on a build machine.
+          git add -f manual/pharmacy-management-guide.html manual/pharmacy-management-guide.pdf manual/screenshots
+          if git diff --cached --quiet; then
+            echo "the guide is already up to date" >> "$GITHUB_STEP_SUMMARY"
+          else
+            git commit -m "Rebuild the customer guide with the current screens [skip ci]"
+            git push || echo "could not push the guide"
+          fi
+      - name: Publish the guide with the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          build=$(sed -n "s/.*APP_BUILD='\(build\.[0-9]*\)'.*/\1/p" src/scripts/version.js)
+          tag="v$version-$build"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            cp manual/pharmacy-management-guide.html "Pharmacy-Guide-$version-$build.html"
+            gh release upload "$tag" "Pharmacy-Guide-$version-$build.html" --clobber
+            if [ -f manual/pharmacy-management-guide.pdf ]; then
+              cp manual/pharmacy-management-guide.pdf "Pharmacy-Guide-$version-$build.pdf"
+              gh release upload "$tag" "Pharmacy-Guide-$version-$build.pdf" --clobber
+            fi
+            echo "attached the guide (HTML + PDF) to $tag" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "no release $tag yet: the guide is in the artifacts of this run" >> "$GITHUB_STEP_SUMMARY"
+          fi

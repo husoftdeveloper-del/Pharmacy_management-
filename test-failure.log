@@ -1,0 +1,1470 @@
+
+> pharmacy-management-system@1.0.1 test
+> node --test tests/*.test.js
+
+TAP version 13
+# (node:9740) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the default folder sits inside the user Documents folder
+ok 1 - the default folder sits inside the user Documents folder
+  ---
+  duration_ms: 1.1661
+  type: 'test'
+  ...
+# Subtest: file names carry the day, and a close copy is unique to the second
+ok 2 - file names carry the day, and a close copy is unique to the second
+  ---
+  duration_ms: 1.1197
+  type: 'test'
+  ...
+# Subtest: the daily copy runs once per calendar day
+ok 3 - the daily copy runs once per calendar day
+  ---
+  duration_ms: 2566.9843
+  type: 'test'
+  ...
+# Subtest: closing and manual copies are always new files
+ok 4 - closing and manual copies are always new files
+  ---
+  duration_ms: 1868.2664
+  type: 'test'
+  ...
+# Subtest: old copies are pruned and foreign files are never touched
+ok 5 - old copies are pruned and foreign files are never touched
+  ---
+  duration_ms: 7032.8715
+  type: 'test'
+  ...
+# Subtest: copies to keep is clamped to a sane range
+ok 6 - copies to keep is clamped to a sane range
+  ---
+  duration_ms: 0.5198
+  type: 'test'
+  ...
+# Subtest: a backup of the real database can be validated as a restore source
+ok 7 - a backup of the real database can be validated as a restore source
+  ---
+  duration_ms: 2132.2988
+  type: 'test'
+  ...
+# Subtest: ten days left on day one, then nine, eight ... the countdown the owner asked for
+ok 8 - ten days left on day one, then nine, eight ... the countdown the owner asked for
+  ---
+  duration_ms: 4.081
+  type: 'test'
+  ...
+# Subtest: the sentences are the ones a pharmacist reads
+ok 9 - the sentences are the ones a pharmacist reads
+  ---
+  duration_ms: 11.7204
+  type: 'test'
+  ...
+# Subtest: a lifetime licence and a licence ending at a time
+ok 10 - a lifetime licence and a licence ending at a time
+  ---
+  duration_ms: 27.9444
+  type: 'test'
+  ...
+# Subtest: a machine with no licence says nothing rather than "0 days left"
+ok 11 - a machine with no licence says nothing rather than "0 days left"
+  ---
+  duration_ms: 0.2696
+  type: 'test'
+  ...
+# Subtest: the days are counted by UTC day number, so a late evening is still that day
+ok 12 - the days are counted by UTC day number, so a late evening is still that day
+  ---
+  duration_ms: 0.8959
+  type: 'test'
+  ...
+# Subtest: the Settings page shows it, under the key, in every language
+ok 13 - the Settings page shows it, under the key, in every language
+  ---
+  duration_ms: 2.8999
+  type: 'test'
+  ...
+# (node:7512) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 100 sale with 50 paid, 100 more on credit, then a return — the balance runs 50 → 150 → 110
+ok 14 - 100 sale with 50 paid, 100 more on credit, then a return — the balance runs 50 → 150 → 110
+  ---
+  duration_ms: 2780.1321
+  type: 'test'
+  ...
+# Subtest: a later payment and a cash refund land in the right totals
+ok 15 - a later payment and a cash refund land in the right totals
+  ---
+  duration_ms: 2524.2251
+  type: 'test'
+  ...
+# Subtest: an opening balance is part of the balance and the statement starts with it
+ok 16 - an opening balance is part of the balance and the statement starts with it
+  ---
+  duration_ms: 3652.2686
+  type: 'test'
+  ...
+# Subtest: the Customers page shows the four totals, the statement and its own IPC channel
+ok 17 - the Customers page shows the four totals, the statement and its own IPC channel
+  ---
+  duration_ms: 0.4613
+  type: 'test'
+  ...
+# (node:8272) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: first-run setup, salted password hashing, login and role permissions
+ok 18 - first-run setup, salted password hashing, login and role permissions
+  ---
+  duration_ms: 3436.9473
+  type: 'test'
+  ...
+# Subtest: purchase, FEFO sale, exact payment, stock ledger and balanced accounting
+ok 19 - purchase, FEFO sale, exact payment, stock ledger and balanced accounting
+  ---
+  duration_ms: 2446.2462
+  type: 'test'
+  ...
+# Subtest: a walk-in sale is paid in full, a named customer may pay part on account
+ok 20 - a walk-in sale is paid in full, a named customer may pay part on account
+  ---
+  duration_ms: 3595.6915
+  type: 'test'
+  ...
+# Subtest: purchase book, supplier book and supplier accounts share one ledger
+ok 21 - purchase book, supplier book and supplier accounts share one ledger
+  ---
+  duration_ms: 3412.2347
+  type: 'test'
+  ...
+# Subtest: label book lists medicines and printing validates copies and barcodes
+ok 22 - label book lists medicines and printing validates copies and barcodes
+  ---
+  duration_ms: 3167.2837
+  type: 'test'
+  ...
+# Subtest: price list shows shelf quantity, both prices and profit per medicine
+ok 23 - price list shows shelf quantity, both prices and profit per medicine
+  ---
+  duration_ms: 1513.6618
+  type: 'test'
+  ...
+# Subtest: editing a medicine updates the same row and never collides on its barcode
+ok 24 - editing a medicine updates the same row and never collides on its barcode
+  ---
+  duration_ms: 1232.8955
+  type: 'test'
+  ...
+# Subtest: the edit form can add stock through a new batch, booked as an adjustment
+ok 25 - the edit form can add stock through a new batch, booked as an adjustment
+  ---
+  duration_ms: 655.3221
+  type: 'test'
+  ...
+# Subtest: new medicine form saves the catalogue entry with its opening stock
+ok 26 - new medicine form saves the catalogue entry with its opening stock
+  ---
+  duration_ms: 944.7065
+  type: 'test'
+  ...
+# Subtest: medicine catalogue and inventory stock are separate views of the same data
+ok 27 - medicine catalogue and inventory stock are separate views of the same data
+  ---
+  duration_ms: 1058.3603
+  type: 'test'
+  ...
+# Subtest: customer book lists email, status and ledger balance for every customer
+ok 28 - customer book lists email, status and ledger balance for every customer
+  ---
+  duration_ms: 711.3895
+  type: 'test'
+  ...
+# Subtest: existing databases gain the customer email column without losing data
+ok 29 - existing databases gain the customer email column without losing data
+  ---
+  duration_ms: 253.0922
+  type: 'test'
+  ...
+# Subtest: credit limits, customer payment allocation and receivable balance
+ok 30 - credit limits, customer payment allocation and receivable balance
+  ---
+  duration_ms: 845.4704
+  type: 'test'
+  ...
+# Subtest: sales returns restore stock only when requested and respect original quantities
+ok 31 - sales returns restore stock only when requested and respect original quantities
+  ---
+  duration_ms: 559.867
+  type: 'test'
+  ...
+# Subtest: purchase returns remove batch stock and reduce supplier payable
+ok 32 - purchase returns remove batch stock and reduce supplier payable
+  ---
+  duration_ms: 451.4626
+  type: 'test'
+  ...
+# Subtest: supplier payment and operating expenses
+ok 33 - supplier payment and operating expenses
+  ---
+  duration_ms: 404.3417
+  type: 'test'
+  ...
+# Subtest: salary advances are deducted once and monthly payroll is unique
+ok 34 - salary advances are deducted once and monthly payroll is unique
+  ---
+  duration_ms: 656.8407
+  type: 'test'
+  ...
+# Subtest: transfer conserves stock; adjustment and physical count create audit trails
+ok 35 - transfer conserves stock; adjustment and physical count create audit trails
+  ---
+  duration_ms: 351.9271
+  type: 'test'
+  ...
+# Subtest: offers are validated on the server and never trust a renderer total
+ok 36 - offers are validated on the server and never trust a renderer total
+  ---
+  duration_ms: 350.2649
+  type: 'test'
+  ...
+# Subtest: prescription attachment validation and Rx enforcement
+ok 37 - prescription attachment validation and Rx enforcement
+  ---
+  duration_ms: 471.8391
+  type: 'test'
+  ...
+# Subtest: cash close reconciles counted cash and records over/short
+ok 38 - cash close reconciles counted cash and records over/short
+  ---
+  duration_ms: 485.2701
+  type: 'test'
+  ...
+# Subtest: audit immutability, SQL search escaping and barcode checksum
+ok 39 - audit immutability, SQL search escaping and barcode checksum
+  ---
+  duration_ms: 337.8052
+  type: 'test'
+  ...
+# Subtest: online backup is consistent and validates before restore
+ok 40 - online backup is consistent and validates before restore
+  ---
+  duration_ms: 611.7175
+  type: 'test'
+  ...
+# Subtest: multiple medicines can omit optional barcodes
+ok 41 - multiple medicines can omit optional barcodes
+  ---
+  duration_ms: 417.9509
+  type: 'test'
+  ...
+# Subtest: one-click barcode generation is unique, valid and not assigned until saved
+ok 42 - one-click barcode generation is unique, valid and not assigned until saved
+  ---
+  duration_ms: 485.238
+  type: 'test'
+  ...
+# Subtest: finance pages read expenses, the profit statement and the report overview
+ok 43 - finance pages read expenses, the profit statement and the report overview
+  ---
+  duration_ms: 1585.0506
+  type: 'test'
+  ...
+# Subtest: every report tab has its own filters, KPI boxes and rows
+ok 44 - every report tab has its own filters, KPI boxes and rows
+  ---
+  duration_ms: 512.4361
+  type: 'test'
+  ...
+# Subtest: the staff section reads employees, monthly salaries and advances
+ok 45 - the staff section reads employees, monthly salaries and advances
+  ---
+  duration_ms: 531.3132
+  type: 'test'
+  ...
+# Subtest: a saved permission set can never lock the administrator out of the app
+ok 46 - a saved permission set can never lock the administrator out of the app
+  ---
+  duration_ms: 576.7617
+  type: 'test'
+  ...
+# Subtest: settings: profile, password and notification preferences
+ok 47 - settings: profile, password and notification preferences
+  ---
+  duration_ms: 1882.8672
+  type: 'test'
+  ...
+# Subtest: receipt renderer: the printed bill, templates, paper and copies
+ok 48 - receipt renderer: the printed bill, templates, paper and copies
+  ---
+  duration_ms: 2.1959
+  type: 'test'
+  ...
+# Subtest: the .bat is one file that works on its own, on the Desktop
+ok 49 - the .bat is one file that works on its own, on the Desktop
+  ---
+  duration_ms: 2.2533
+  type: 'test'
+  ...
+# Subtest: the program it runs names the newest build and generator, read from the repository
+ok 50 - the program it runs names the newest build and generator, read from the repository
+  ---
+  duration_ms: 0.219
+  type: 'test'
+  ...
+# Subtest: older copies go to old\\ and nothing is deleted
+ok 51 - older copies go to old\\ and nothing is deleted
+  ---
+  duration_ms: 0.2153
+  type: 'test'
+  ...
+# Subtest: the downloader files already carry the newest build number
+ok 52 - the downloader files already carry the newest build number
+  ---
+  duration_ms: 0.1812
+  type: 'test'
+  ...
+# Subtest: a window that closes too fast still leaves a readable report
+ok 53 - a window that closes too fast still leaves a readable report
+  ---
+  duration_ms: 0.203
+  type: 'test'
+  ...
+# Subtest: the notes do not send the owner to a clone he does not need
+ok 54 - the notes do not send the owner to a clone he does not need
+  ---
+  duration_ms: 1.0598
+  type: 'test'
+  ...
+# Subtest: one double-click also updates the git checkout it sits in
+ok 55 - one double-click also updates the git checkout it sits in
+  ---
+  duration_ms: 0.2508
+  type: 'test'
+  ...
+# Subtest: -Check reports the build without downloading anything
+ok 56 - -Check reports the build without downloading anything
+  ---
+  duration_ms: 0.1313
+  type: 'test'
+  ...
+# Subtest: a file that is already in the folder is downloaded again
+ok 57 - a file that is already in the folder is downloaded again
+  ---
+  duration_ms: 0.3281
+  type: 'test'
+  ...
+# Subtest: it asks GitHub which build is the newest, so a Desktop copy never goes stale
+ok 58 - it asks GitHub which build is the newest, so a Desktop copy never goes stale
+  ---
+  duration_ms: 0.4463
+  type: 'test'
+  ...
+# Subtest: the text it prints is plain ASCII, so the console never shows A-with-a-dot
+ok 59 - the text it prints is plain ASCII, so the console never shows A-with-a-dot
+  ---
+  duration_ms: 1.7262
+  type: 'test'
+  ...
+# Subtest: the .ps1 tells the same story, and keeps its own switches
+ok 60 - the .ps1 tells the same story, and keeps its own switches
+  ---
+  duration_ms: 0.2289
+  type: 'test'
+  ...
+# Subtest: the customer guide is downloaded beside the setups, and may be missing
+ok 61 - the customer guide is downloaded beside the setups, and may be missing
+  ---
+  duration_ms: 0.1806
+  type: 'test'
+  ...
+# Subtest: the Windows scripts are stored with Windows line endings
+ok 62 - the Windows scripts are stored with Windows line endings
+  ---
+  duration_ms: 0.4369
+  type: 'test'
+  ...
+# Subtest: the downloader really fetches both files for the newest build
+ok 63 - the downloader really fetches both files for the newest build
+  ---
+  duration_ms: 0.3185
+  type: 'test'
+  ...
+# Subtest: the 103 MB setup is never committed, so git pull stays small
+ok 64 - the 103 MB setup is never committed, so git pull stays small
+  ---
+  duration_ms: 0.3746
+  type: 'test'
+  ...
+# Subtest: publishing a build that is already released does not fail the run
+ok 65 - publishing a build that is already released does not fail the run
+  ---
+  duration_ms: 0.2562
+  type: 'test'
+  ...
+# Subtest: a published build is offered as a normal download, not a pre-release
+ok 66 - a published build is offered as a normal download, not a pre-release
+  ---
+  duration_ms: 0.7257
+  type: 'test'
+  ...
+# (node:1448) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: editing an employee updates the same row instead of adding a duplicate
+ok 67 - editing an employee updates the same row instead of adding a duplicate
+  ---
+  duration_ms: 3106.2263
+  type: 'test'
+  ...
+# Subtest: removing an employee hides the row from the payroll but keeps paid history
+ok 68 - removing an employee hides the row from the payroll but keeps paid history
+  ---
+  duration_ms: 2012.848
+  type: 'test'
+  ...
+# Subtest: the page sends the edit id inside the record and offers a delete icon
+ok 69 - the page sends the edit id inside the record and offers a delete icon
+  ---
+  duration_ms: 0.6721
+  type: 'test'
+  ...
+# Subtest: the new employee strings exist in English, Pashto and Dari
+ok 70 - the new employee strings exist in English, Pashto and Dari
+  ---
+  duration_ms: 0.247
+  type: 'test'
+  ...
+# (node:7044) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:7044) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/a/Pharmacy_management-/Pharmacy_management-/src/scripts/payloads.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to D:\\a\\Pharmacy_management-\\Pharmacy_management-\\package.json.
+# Subtest: purchase form names are translated to the secure IPC contract and saved
+ok 71 - purchase form names are translated to the secure IPC contract and saved
+  ---
+  duration_ms: 3008.8656
+  type: 'test'
+  ...
+# Subtest: transaction form helpers preserve IDs, accounts and optional salary gross
+ok 72 - transaction form helpers preserve IDs, accounts and optional salary gross
+  ---
+  duration_ms: 0.7991
+  type: 'test'
+  ...
+# Subtest: the icon file holds every Windows resolution the logo needs
+ok 73 - the icon file holds every Windows resolution the logo needs
+  ---
+  duration_ms: 1.2385
+  type: 'test'
+  ...
+# Subtest: every frame of the icon is drawn from the uploaded logo, not a placeholder
+ok 74 - every frame of the icon is drawn from the uploaded logo, not a placeholder
+  ---
+  duration_ms: 4.2708
+  type: 'test'
+  ...
+# Subtest: the window, the setup, the uninstaller and the shortcuts all use that icon
+ok 75 - the window, the setup, the uninstaller and the shortcuts all use that icon
+  ---
+  duration_ms: 0.5006
+  type: 'test'
+  ...
+# Subtest: the fold is called with a length the macro cannot overwrite
+ok 76 - the fold is called with a length the macro cannot overwrite
+  ---
+  duration_ms: 1.4417
+  type: 'test'
+  ...
+# Subtest: the setup wizard asks for the serial key before anything is installed
+ok 77 - the setup wizard asks for the serial key before anything is installed
+  ---
+  duration_ms: 0.4488
+  type: 'test'
+  ...
+# Subtest: the installer and the generator run the same arithmetic
+ok 78 - the installer and the generator run the same arithmetic
+  ---
+  duration_ms: 0.2588
+  type: 'test'
+  ...
+# Subtest: a 10-minute key is accepted and carries its exact minute
+ok 79 - a 10-minute key is accepted and carries its exact minute
+  ---
+  duration_ms: 3.7886
+  type: 'test'
+  ...
+# Subtest: every key the owner generates is accepted by the wizard
+ok 80 - every key the owner generates is accepted by the wizard
+  ---
+  duration_ms: 1.0941
+  type: 'test'
+  ...
+# Subtest: a mistyped or invented key is refused
+ok 81 - a mistyped or invented key is refused
+  ---
+  duration_ms: 20.2522
+  type: 'test'
+  ...
+# Subtest: a key printed by the older generator (16 characters) still installs
+ok 82 - a key printed by the older generator (16 characters) still installs
+  ---
+  duration_ms: 1.0659
+  type: 'test'
+  ...
+# Subtest: a pasted serial gets a hint about the short key
+ok 83 - a pasted serial gets a hint about the short key
+  ---
+  duration_ms: 0.1815
+  type: 'test'
+  ...
+# Subtest: every run asks for the key and no earlier install can skip it
+ok 84 - every run asks for the key and no earlier install can skip it
+  ---
+  duration_ms: 1.0677
+  type: 'test'
+  ...
+# Subtest: the application never asks for a key, it only reads the licence
+ok 85 - the application never asks for a key, it only reads the licence
+  ---
+  duration_ms: 1.7626
+  type: 'test'
+  ...
+# Subtest: the wizard still owns the shortcuts and files
+ok 86 - the wizard still owns the shortcuts and files
+  ---
+  duration_ms: 0.2705
+  type: 'test'
+  ...
+# Subtest: a lifetime key never stops the application
+ok 87 - a lifetime key never stops the application
+  ---
+  duration_ms: 2.5621
+  type: 'test'
+  ...
+# Subtest: a 10-day key works on its last day and is refused the day after
+ok 88 - a 10-day key works on its last day and is refused the day after
+  ---
+  duration_ms: 1.7426
+  type: 'test'
+  ...
+# Subtest: the key decides the date, not the number in the file
+ok 89 - the key decides the date, not the number in the file
+  ---
+  duration_ms: 159.7438
+  type: 'test'
+  ...
+# Subtest: an older key without an expiry keeps working
+ok 90 - an older key without an expiry keeps working
+  ---
+  duration_ms: 0.9256
+  type: 'test'
+  ...
+# Subtest: the six-character key carries the same expiry as the nine-character one
+ok 91 - the six-character key carries the same expiry as the nine-character one
+  ---
+  duration_ms: 0.6966
+  type: 'test'
+  ...
+# Subtest: the pharmacy name the customer typed into the setup is offered to the app
+ok 92 - the pharmacy name the customer typed into the setup is offered to the app
+  ---
+  duration_ms: 2.4081
+  type: 'test'
+  ...
+# Subtest: no licence file means business as usual
+ok 93 - no licence file means business as usual
+  ---
+  duration_ms: 0.2699
+  type: 'test'
+  ...
+# Subtest: a damaged or hand-written file is ignored, not fatal
+ok 94 - a damaged or hand-written file is ignored, not fatal
+  ---
+  duration_ms: 1.1909
+  type: 'test'
+  ...
+# Subtest: the arithmetic is the same in the app, the setup and the generator
+ok 95 - the arithmetic is the same in the app, the setup and the generator
+  ---
+  duration_ms: 0.7842
+  type: 'test'
+  ...
+# Subtest: the day counter starts on 2025-01-01
+ok 96 - the day counter starts on 2025-01-01
+  ---
+  duration_ms: 0.3649
+  type: 'test'
+  ...
+# Subtest: the setup writes the licence where the app looks for it
+ok 97 - the setup writes the licence where the app looks for it
+  ---
+  duration_ms: 0.491
+  type: 'test'
+  ...
+# Subtest: the first-run screen opens with the name typed into the setup
+ok 98 - the first-run screen opens with the name typed into the setup
+  ---
+  duration_ms: 0.3939
+  type: 'test'
+  ...
+# Subtest: the sign-in screen shows the expiry message and nothing else
+ok 99 - the sign-in screen shows the expiry message and nothing else
+  ---
+  duration_ms: 2.0311
+  type: 'test'
+  ...
+# Subtest: ten days of use, then the sign-in is refused on the eleventh
+ok 100 - ten days of use, then the sign-in is refused on the eleventh
+  ---
+  duration_ms: 2.2034
+  type: 'test'
+  ...
+# Subtest: deleting license.json does not restart a finished licence
+ok 101 - deleting license.json does not restart a finished licence
+  ---
+  duration_ms: 0.6767
+  type: 'test'
+  ...
+# Subtest: the application writes the day down and reads it back
+ok 102 - the application writes the day down and reads it back
+  ---
+  duration_ms: 0.9026
+  type: 'test'
+  ...
+# Subtest: a 10-minute key lasts exactly ten minutes
+ok 103 - a 10-minute key lasts exactly ten minutes
+  ---
+  duration_ms: 1.859
+  type: 'test'
+  ...
+# Subtest: the ten-minute licence is remembered to the minute as well
+ok 104 - the ten-minute licence is remembered to the minute as well
+  ---
+  duration_ms: 0.8892
+  type: 'test'
+  ...
+# Subtest: the whole-day keys keep their meaning
+ok 105 - the whole-day keys keep their meaning
+  ---
+  duration_ms: 0.5134
+  type: 'test'
+  ...
+# Subtest: a renewed key beats an exhausted copy, in any file order
+ok 106 - a renewed key beats an exhausted copy, in any file order
+  ---
+  duration_ms: 584.6956
+  type: 'test'
+  ...
+# Subtest: the useful sentence stays first, the detail comes second
+ok 107 - the useful sentence stays first, the detail comes second
+  ---
+  duration_ms: 1.6615
+  type: 'test'
+  ...
+# Subtest: the guide is one file that opens with no internet connection
+ok 108 - the guide is one file that opens with no internet connection
+  ---
+  duration_ms: 6.8918
+  type: 'test'
+  ...
+# Subtest: it describes every page of the application, in the menu order
+ok 109 - it describes every page of the application, in the menu order
+  ---
+  duration_ms: 8.9163
+  type: 'test'
+  ...
+# Subtest: the setup steps match the real versions and the real key flow
+ok 110 - the setup steps match the real versions and the real key flow
+  ---
+  duration_ms: 0.823
+  type: 'test'
+  ...
+# Subtest: a screenshot that was not captured says so instead of pretending
+ok 111 - a screenshot that was not captured says so instead of pretending
+  ---
+  duration_ms: 1.8961
+  type: 'test'
+  ...
+# Subtest: the guide is also offered as a printable PDF
+ok 112 - the guide is also offered as a printable PDF
+  ---
+  duration_ms: 0.4012
+  type: 'test'
+  ...
+# Subtest: the guide is rebuilt with the application, not by hand
+not ok 113 - the guide is rebuilt with the application, not by hand
+  ---
+  duration_ms: 19.3023
+  type: 'test'
+  location: 'D:\\a\\Pharmacy_management-\\Pharmacy_management-\\tests\\manual.test.js:81:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the committed file is what manual/build.js produces
+    + actual - expected
+    
+    + '<!DOCTYPE html>\r\n' +
+    +   '<html lang="en" dir="ltr">\r\n' +
+    +   '<head>\r\n' +
+    +   '<meta charset="UTF-8">\r\n' +
+    +   '<meta name="viewport" content="width=device-width, initial-scale=1.0">\r\n' +
+    +   '<title>Pharmacy Management 1.0.1 — guide for the customer</title>\r\n' +
+    +   '<style>\r\n' +
+    +   '  :root{--primary:#07877b;--text:#172b3a;--muted:#6d7b8a;--border:#e8edf2;--bg:#f4f7fa;--surface:#fff;--soft:#e8f6f2}\r\n' +
+    +   '  *{box-sizing:border-box}\r\n' +
+    +   "  body{margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,sans-serif;color:var(--text);background:var(--bg)}\r\n" +
+    +   '  .wrap{max-width:1080px;margin:0 auto;padding:0 26px 70px}\r\n' +
+    +   '  header.top{background:linear-gradient(135deg,#0b3d40,#07877b);color:#fff;padding:54px 0 46px;margin-bottom:34px}\r\n' +
+    +   '  header.top .wrap{padding-bottom:0}\r\n' +
+    +   '  .brandline{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.4px}\r\n' +
+    +   '  .cross{width:42px;height:42px;border-radius:12px;background:#20aa94;display:grid;place-items:center;font-size:24px;font-weight:600}\r\n' +
+    +   '  h1{font-size:38px;line-height:1.2;margin:22px 0 12px;letter-spacing:-1px}\r\n' +
+    +   '  header.top p{margin:0;color:#cfeae6;font-size:16px;max-width:720px}\r\n' +
+    +   '  .meta{margin-top:18px;display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#a9d8d2}\r\n' +
+    +   '  h2{font-size:24px;letter-spacing:-.5px;margin:48px 0 6px}\r\n' +
+    +   '  h2+p.lead{color:var(--muted);margin:0 0 22px}\r\n' +
+    +   '  ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}\r\n' +
+    +   '  ol.steps li{display:flex;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px}\r\n' +
+    +   '  .step-n{flex:0 0 34px;height:34px;border-radius:50%;background:var(--soft);color:var(--primary);font-weight:700;display:grid;place-items:center}\r\n' +
+    +   '  ol.steps h3{margin:2px 0 4px;font-size:15px}\r\n' +
+    +   '  ol.steps p{margin:0;color:var(--muted);font-size:14px}\r\n' +
+    +   '  code{background:#eef2f6;border-radius:5px;padding:1px 6px;font-size:13px}\r\n' +
+    +   '  .toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:18px 0 6px}\r\n' +
+    +   '  .toc a{display:flex;gap:9px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 13px;color:var(--text);text-decoration:none;font-size:13px}\r\n' +
+    +   '  .toc a:hover{border-color:var(--primary);color:var(--primary)}\r\n' +
+    +   '  .toc .num{color:var(--primary);font-weight:700;font-size:12px;min-width:18px}\r\n' +
+    +   '  .page-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 24px 20px;margin-bottom:20px;box-shadow:0 4px 18px #17344808}\r\n' +
+    +   '  .page-card header{display:flex;align-items:center;gap:11px;margin-bottom:8px}\r\n' +
+    +   '  .page-card .num{width:26px;height:26px;border-radius:8px;background:var(--soft);color:var(--primary);display:grid;place-items:center;font-size:12px;font-weight:700}\r\n' +
+    +   '  .page-card h3{margin:0;font-size:18px;letter-spacing:-.3px}\r\n' +
+    +   '  .page-card .what{margin:0 0 14px;color:var(--muted);font-size:14px}\r\n' +
+    +   '  .page-card img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:11px;background:#fbfdfe}\r\n' +
+    +   '  .shot-missing{border:2px dashed var(--border);border-radius:11px;padding:34px 18px;text-align:center;color:var(--muted);background:var(--bg)}\r\n' +
+    +   '  .shot-missing strong{display:block;color:var(--text);margin-bottom:4px}\r\n' +
+    +   '  .page-card .how{margin:13px 0 0;font-size:13.5px;color:#3d5666}\r\n' +
+    +   '  details{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:14px 18px;margin-bottom:10px}\r\n' +
+    +   '  details summary{cursor:pointer;font-weight:600}\r\n' +
+    +   '  details p{margin:10px 0 0;color:var(--muted)}\r\n' +
+    +   '  .box{background:#fffaf0;border:1px solid #f0dfbc;border-radius:12px;padding:16px 20px;margin:18px 0;font-size:14px}\r\n' +
+    +   '  footer.end{margin-top:46px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}\r\n' +
+    +   '  @media print{body{background:#fff}header.top{padding:26px 0}.page-card,details,ol.steps li{break-inside:avoid;box-shadow:none}.toc{display:none}h2{break-after:avoid}}\r\n' +
+    +   '  @media(max-width:640px){h1{font-size:28px}.wrap{padding:0 16px 50px}}\r\n' +
+    +   '</style>\r\n' +
+    +   '</head>\r\n' +
+    +   '<body>\r\n' +
+    +   '<header class="top"><div class="wrap">\r\n' +
+    +   '  <div class="brandline"><span class="cross">+</span> PHARMACA · MANAGEMENT SYSTEM</div>\r\n' +
+    +   '  <h1>How to use your pharmacy program</h1>\r\n' +
+    +   '  <p>A short, picture-by-picture guide: what each page is for, how to set the program up on a new computer, and what to do when a licence ends.</p>\r\n' +
+    +   '  <div class="meta"><span>Version 1.0.1 · build.100</span><span>Generator 2.3.10</span><span>Windows 10 / 11</span><span>22 screens</span></div>\r\n' +
+    +   '</div></header>\r\n' +
+    +   '<div class="wrap">\r\n' +
+    +   '\r\n' +
+    +   '  <h2>Start here</h2>\r\n' +
+    +   '  <p class="lead">Eight steps from a new computer to the first invoice. Nothing here needs an internet connection.</p>\r\n' +
+    +   `  <ol class="steps"><li><span class="step-n">1</span><div><h3>Install the License Generator first</h3><p>Run <b>Generator-Setup-2.3.10.exe</b> on the owner's computer. It creates the licence for a customer: choose the product, the customer name and how long the licence lasts (1 month, 3 months, 6 months, 1 year), then press <b>Generate</b>.</p></div></li>\r\n` +
+    +   '<li><span class="step-n">2</span><div><h3>Copy the six-character key</h3><p>The generator shows an install key such as <code>AB12CD</code>. That key, plus the licence file the generator saves, is what the customer needs.</p></div></li>\r\n' +
+    +   '<li><span class="step-n">3</span><div><h3>Install the Pharmacy setup</h3><p>Run <b>Pharmacy-Setup-build100.exe</b> on the pharmacy computer. The wizard asks for two things: <b>Enter your Pharmacy Name</b> and the <b>six-character serial key</b>.</p></div></li>\r\n' +
+    +   '<li><span class="step-n">4</span><div><h3>Sign in and create the administrator</h3><p>On first start the name from the wizard is already filled in. Create the administrator account (username and a password of at least 10 characters) and the pharmacy opens.</p></div></li>\r\n' +
+    +   '<li><span class="step-n">5</span><div><h3>Add the medicines and the suppliers</h3><p><b>Medicines</b> → add each medicine with its sale price, cost and reorder level. <b>Suppliers</b> → add the companies the pharmacy buys from.</p></div></li>\r\n' +
+    +   '<li><span class="step-n">6</span><div><h3>Receive the stock</h3><p><b>Purchases</b> → new purchase → choose the supplier, then each medicine with its batch number, expiry date and quantity. The stock is now on the shelves in the app.</p></div></li>\r\n' +
+    +   '<li><span class="step-n">7</span><div><h3>Start selling</h3><p><b>Point of sale</b> → search the medicine → choose the batch → take the money → print the invoice.</p></div></li>\r\n' +
+    +   '<li><span class="step-n">8</span><div><h3>Watch the numbers</h3><p><b>Ledger</b> shows the real profit, <b>Reports</b> exports what an accountant asks for, and the <b>Dashboard</b> warns before a medicine runs out.</p></div></li></ol>\r\n' +
+    +   '  <div class="box"><b>One thing to remember:</b> the licence is what proves the pharmacy bought the program. Keep the licence file and the six-character key in a safe place — and take a backup from <b>Settings → Backup</b> every week.</div>\r\n' +
+    +   '\r\n' +
+    +   '  <h2>Every screen, one by one</h2>\r\n' +
+    +   '  <p class="lead">The same order as the left menu, so the guide can be followed with the program open.</p>\r\n' +
+    +   '  <div class="toc"><a href="#p-dashboard"><span class="num">1</span>The dashboard</a><a href="#p-pos"><span class="num">2</span>Point of sale</a><a href="#p-sales"><span class="num">3</span>Sales and invoices</a><a href="#p-returns"><span class="num">4</span>Sales and purchase returns</a><a href="#p-customers"><span class="num">5</span>Customers</a><a href="#p-customerpayments"><span class="num">6</span>Customer payments</a><a href="#p-register"><span class="num">7</span>Cash register</a><a href="#p-medicines"><span class="num">8</span>Medicines</a><a href="#p-inventory"><span class="num">9</span>Inventory</a><a href="#p-pricelist"><span class="num">10</span>Price list</a><a href="#p-printlabels"><span class="num">11</span>Barcode labels</a><a href="#p-purchases"><span class="num">12</span>Purchases</a><a href="#p-suppliers"><span class="num">13</span>Suppliers</a><a href="#p-supplierpayments"><span class="num">14</span>Supplier payments</a><a href="#p-expenses"><span class="num">15</span>Expenses</a><a href="#p-ledger"><span class="num">16</span>Ledger (profit and loss)</a><a href="#p-reports"><span class="num">17</span>Reports</a><a href="#p-employees"><span class="num">18</span>Employees</a><a href="#p-salaries"><span class="num">19</span>Salaries</a><a href="#p-advances"><span class="num">20</span>Salary advances</a><a href="#p-audit"><span class="num">21</span>Activity log</a><a href="#p-settings"><span class="num">22</span>Settings</a></div>\r\n' +
+    +   '  <section class="page-card" id="p-dashboard">\r\n' +
+    +   '      <header><span class="num">1</span><h3>The dashboard</h3></header>\r\n' +
+    +   '      <p class="what">Opens after signing in. It answers one question: how is the pharmacy doing today?</p>\r\n' +
+    +   '      PICTURE:The dashboard\r\n' +
+    +   `      <p class="how">Today's sales, this month, stock value and receivables, then one box per warning (low stock, expiring medicine, recent sales) and a seven-day sales chart. Every box opens the page that holds the records.</p>\r\n` +
+    +   '    </section>\r\n' +
+    +   '<section class="page-card" id="p-pos">\r\n' +
+    +   '      <header><span class="num">2</span><h3>Point of sale</h3></header>\r\n' +
+    +   '      <p class="what">Sells a medicine in a few seconds, at the counter.</p>\r\n' +
+    +   '      PICTURE:Point of sale\r\n' +
+    +   '      <p class="how">Scan or search a medicine, choose the batch, take payment (cash, bank or credit) and print the invoice.</p>\r\n' +
+    +   '    </section>\r\n' +
+    +   '<section class="page-card" id="p-sales">\r\n' +
+    +   '      <header><span class="num">3</span><h3>Sales and invoices</h3></header>\r\n' +
+    +   '      <p class="what">Every sale ever made, with the amount already returned on each invoice.</p>\r\n' +
+    +   '      PICTURE:Sales and invoices\r\n' +
+    +   '      <p class="how">Search by invoice or customer, open a sale to print it again, or start a return from here.</p>\r\n' +
+    +   '    </section>\r\n' +
+    +   '<section class="page-card" id="p-returns">\r\n' +
+    +   '      <header><span class="num">4</span><h3>Sales and purchase returns</h3></header>\r\n' +
+    +   '      <p class="w'... 8149 more characters
+    - '<!DOCTYPE html>\n' +
+    -   '<html lang="en" dir="ltr">\n' +
+    -   '<head>\n' +
+    -   '<meta charset="UTF-8">\n' +
+    -   '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+    -   '<title>Pharmacy Management 1.0.1 — guide for the customer</title>\n' +
+    -   '<style>\n' +
+    -   '  :root{--primary:#07877b;--text:#172b3a;--muted:#6d7b8a;--border:#e8edf2;--bg:#f4f7fa;--surface:#fff;--soft:#e8f6f2}\n' +
+    -   '  *{box-sizing:border-box}\n' +
+    -   "  body{margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,sans-serif;color:var(--text);background:var(--bg)}\n" +
+    -   '  .wrap{max-width:1080px;margin:0 auto;padding:0 26px 70px}\n' +
+    -   '  header.top{background:linear-gradient(135deg,#0b3d40,#07877b);color:#fff;padding:54px 0 46px;margin-bottom:34px}\n' +
+    -   '  header.top .wrap{padding-bottom:0}\n' +
+    -   '  .brandline{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.4px}\n' +
+    -   '  .cross{width:42px;height:42px;border-radius:12px;background:#20aa94;display:grid;place-items:center;font-size:24px;font-weight:600}\n' +
+    -   '  h1{font-size:38px;line-height:1.2;margin:22px 0 12px;letter-spacing:-1px}\n' +
+    -   '  header.top p{margin:0;color:#cfeae6;font-size:16px;max-width:720px}\n' +
+    -   '  .meta{margin-top:18px;display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#a9d8d2}\n' +
+    -   '  h2{font-size:24px;letter-spacing:-.5px;margin:48px 0 6px}\n' +
+    -   '  h2+p.lead{color:var(--muted);margin:0 0 22px}\n' +
+    -   '  ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}\n' +
+    -   '  ol.steps li{display:flex;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px}\n' +
+    -   '  .step-n{flex:0 0 34px;height:34px;border-radius:50%;background:var(--soft);color:var(--primary);font-weight:700;display:grid;place-items:center}\n' +
+    -   '  ol.steps h3{margin:2px 0 4px;font-size:15px}\n' +
+    -   '  ol.steps p{margin:0;color:var(--muted);font-size:14px}\n' +
+    -   '  code{background:#eef2f6;border-radius:5px;padding:1px 6px;font-size:13px}\n' +
+    -   '  .toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:18px 0 6px}\n' +
+    -   '  .toc a{display:flex;gap:9px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 13px;color:var(--text);text-decoration:none;font-size:13px}\n' +
+    -   '  .toc a:hover{border-color:var(--primary);color:var(--primary)}\n' +
+    -   '  .toc .num{color:var(--primary);font-weight:700;font-size:12px;min-width:18px}\n' +
+    -   '  .page-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 24px 20px;margin-bottom:20px;box-shadow:0 4px 18px #17344808}\n' +
+    -   '  .page-card header{display:flex;align-items:center;gap:11px;margin-bottom:8px}\n' +
+    -   '  .page-card .num{width:26px;height:26px;border-radius:8px;background:var(--soft);color:var(--primary);display:grid;place-items:center;font-size:12px;font-weight:700}\n' +
+    -   '  .page-card h3{margin:0;font-size:18px;letter-spacing:-.3px}\n' +
+    -   '  .page-card .what{margin:0 0 14px;color:var(--muted);font-size:14px}\n' +
+    -   '  .page-card img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:11px;background:#fbfdfe}\n' +
+    -   '  .shot-missing{border:2px dashed var(--border);border-radius:11px;padding:34px 18px;text-align:center;color:var(--muted);background:var(--bg)}\n' +
+    -   '  .shot-missing strong{display:block;color:var(--text);margin-bottom:4px}\n' +
+    -   '  .page-card .how{margin:13px 0 0;font-size:13.5px;color:#3d5666}\n' +
+    -   '  details{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:14px 18px;margin-bottom:10px}\n' +
+    -   '  details summary{cursor:pointer;font-weight:600}\n' +
+    -   '  details p{margin:10px 0 0;color:var(--muted)}\n' +
+    -   '  .box{background:#fffaf0;border:1px solid #f0dfbc;border-radius:12px;padding:16px 20px;margin:18px 0;font-size:14px}\n' +
+    -   '  footer.end{margin-top:46px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}\n' +
+    -   '  @media print{body{background:#fff}header.top{padding:26px 0}.page-card,details,ol.steps li{break-inside:avoid;box-shadow:none}.toc{display:none}h2{break-after:avoid}}\n' +
+    -   '  @media(max-width:640px){h1{font-size:28px}.wrap{padding:0 16px 50px}}\n' +
+    -   '</style>\n' +
+    -   '</head>\n' +
+    -   '<body>\n' +
+    -   '<header class="top"><div class="wrap">\n' +
+    -   '  <div class="brandline"><span class="cross">+</span> PHARMACA · MANAGEMENT SYSTEM</div>\n' +
+    -   '  <h1>How to use your pharmacy program</h1>\n' +
+    -   '  <p>A short, picture-by-picture guide: what each page is for, how to set the program up on a new computer, and what to do when a licence ends.</p>\n' +
+    -   '  <div class="meta"><span>Version 1.0.1 · build.100</span><span>Generator 2.3.10</span><span>Windows 10 / 11</span><span>22 screens</span></div>\n' +
+    -   '</div></header>\n' +
+    -   '<div class="wrap">\n' +
+    -   '\n' +
+    -   '  <h2>Start here</h2>\n' +
+    -   '  <p class="lead">Eight steps from a new computer to the first invoice. Nothing here needs an internet connection.</p>\n' +
+    -   `  <ol class="steps"><li><span class="step-n">1</span><div><h3>Install the License Generator first</h3><p>Run <b>Generator-Setup-2.3.10.exe</b> on the owner's computer. It creates the licence for a customer: choose the product, the customer name and how long the licence lasts (1 month, 3 months, 6 months, 1 year), then press <b>Generate</b>.</p></div></li>\n` +
+    -   '<li><span class="step-n">2</span><div><h3>Copy the six-character key</h3><p>The generator shows an install key such as <code>AB12CD</code>. That key, plus the licence file the generator saves, is what the customer needs.</p></div></li>\n' +
+    -   '<li><span class="step-n">3</span><div><h3>Install the Pharmacy setup</h3><p>Run <b>Pharmacy-Setup-build100.exe</b> on the pharmacy computer. The wizard asks for two things: <b>Enter your Pharmacy Name</b> and the <b>six-character serial key</b>.</p></div></li>\n' +
+    -   '<li><span class="step-n">4</span><div><h3>Sign in and create the administrator</h3><p>On first start the name from the wizard is already filled in. Create the administrator account (username and a password of at least 10 characters) and the pharmacy opens.</p></div></li>\n' +
+    -   '<li><span class="step-n">5</span><div><h3>Add the medicines and the suppliers</h3><p><b>Medicines</b> → add each medicine with its sale price, cost and reorder level. <b>Suppliers</b> → add the companies the pharmacy buys from.</p></div></li>\n' +
+    -   '<li><span class="step-n">6</span><div><h3>Receive the stock</h3><p><b>Purchases</b> → new purchase → choose the supplier, then each medicine with its batch number, expiry date and quantity. The stock is now on the shelves in the app.</p></div></li>\n' +
+    -   '<li><span class="step-n">7</span><div><h3>Start selling</h3><p><b>Point of sale</b> → search the medicine → choose the batch → take the money → print the invoice.</p></div></li>\n' +
+    -   '<li><span class="step-n">8</span><div><h3>Watch the numbers</h3><p><b>Ledger</b> shows the real profit, <b>Reports</b> exports what an accountant asks for, and the <b>Dashboard</b> warns before a medicine runs out.</p></div></li></ol>\n' +
+    -   '  <div class="box"><b>One thing to remember:</b> the licence is what proves the pharmacy bought the program. Keep the licence file and the six-character key in a safe place — and take a backup from <b>Settings → Backup</b> every week.</div>\n' +
+    -   '\n' +
+    -   '  <h2>Every screen, one by one</h2>\n' +
+    -   '  <p class="lead">The same order as the left menu, so the guide can be followed with the program open.</p>\n' +
+    -   '  <div class="toc"><a href="#p-dashboard"><span class="num">1</span>The dashboard</a><a href="#p-pos"><span class="num">2</span>Point of sale</a><a href="#p-sales"><span class="num">3</span>Sales and invoices</a><a href="#p-returns"><span class="num">4</span>Sales and purchase returns</a><a href="#p-customers"><span class="num">5</span>Customers</a><a href="#p-customerpayments"><span class="num">6</span>Customer payments</a><a href="#p-register"><span class="num">7</span>Cash register</a><a href="#p-medicines"><span class="num">8</span>Medicines</a><a href="#p-inventory"><span class="num">9</span>Inventory</a><a href="#p-pricelist"><span class="num">10</span>Price list</a><a href="#p-printlabels"><span class="num">11</span>Barcode labels</a><a href="#p-purchases"><span class="num">12</span>Purchases</a><a href="#p-suppliers"><span class="num">13</span>Suppliers</a><a href="#p-supplierpayments"><span class="num">14</span>Supplier payments</a><a href="#p-expenses"><span class="num">15</span>Expenses</a><a href="#p-ledger"><span class="num">16</span>Ledger (profit and loss)</a><a href="#p-reports"><span class="num">17</span>Reports</a><a href="#p-employees"><span class="num">18</span>Employees</a><a href="#p-salaries"><span class="num">19</span>Salaries</a><a href="#p-advances"><span class="num">20</span>Salary advances</a><a href="#p-audit"><span class="num">21</span>Activity log</a><a href="#p-settings"><span class="num">22</span>Settings</a></div>\n' +
+    -   '  <section class="page-card" id="p-dashboard">\n' +
+    -   '      <header><span class="num">1</span><h3>The dashboard</h3></header>\n' +
+    -   '      <p class="what">Opens after signing in. It answers one question: how is the pharmacy doing today?</p>\n' +
+    -   '      PICTURE:The dashboard\n' +
+    -   `      <p class="how">Today's sales, this month, stock value and receivables, then one box per warning (low stock, expiring medicine, recent sales) and a seven-day sales chart. Every box opens the page that holds the records.</p>\n` +
+    -   '    </section>\n' +
+    -   '<section class="page-card" id="p-pos">\n' +
+    -   '      <header><span class="num">2</span><h3>Point of sale</h3></header>\n' +
+    -   '      <p class="what">Sells a medicine in a few seconds, at the counter.</p>\n' +
+    -   '      PICTURE:Point of sale\n' +
+    -   '      <p class="how">Scan or search a medicine, choose the batch, take payment (cash, bank or credit) and print the invoice.</p>\n' +
+    -   '    </section>\n' +
+    -   '<section class="page-card" id="p-sales">\n' +
+    -   '      <header><span class="num">3</span><h3>Sales and invoices</h3></header>\n' +
+    -   '      <p class="what">Every sale ever made, with the amount already returned on each invoice.</p>\n' +
+    -   '      PICTURE:Sales and invoices\n' +
+    -   '      <p class="how">Search by invoice or customer, open a sale to print it again, or start a return from here.</p>\n' +
+    -   '    </section>\n' +
+    -   '<section class="page-card" id="p-returns">\n' +
+    -   '      <header><span class="num">4</span><h3>Sales and purchase returns</h3></header>\n' +
+    -   '      <p class="what">What came back, and why — with the invoice it belongs to.</p>\n' +
+    -   '      PICTURE:Sales and p'... 7932 more characters
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    <!DOCTYPE html>
+    <html lang="en" dir="ltr">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacy Management 1.0.1 — guide for the customer</title>
+    <style>
+      :root{--primary:#07877b;--text:#172b3a;--muted:#6d7b8a;--border:#e8edf2;--bg:#f4f7fa;--surface:#fff;--soft:#e8f6f2}
+      *{box-sizing:border-box}
+      body{margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,sans-serif;color:var(--text);background:var(--bg)}
+      .wrap{max-width:1080px;margin:0 auto;padding:0 26px 70px}
+      header.top{background:linear-gradient(135deg,#0b3d40,#07877b);color:#fff;padding:54px 0 46px;margin-bottom:34px}
+      header.top .wrap{padding-bottom:0}
+      .brandline{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.4px}
+      .cross{width:42px;height:42px;border-radius:12px;background:#20aa94;display:grid;place-items:center;font-size:24px;font-weight:600}
+      h1{font-size:38px;line-height:1.2;margin:22px 0 12px;letter-spacing:-1px}
+      header.top p{margin:0;color:#cfeae6;font-size:16px;max-width:720px}
+      .meta{margin-top:18px;display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#a9d8d2}
+      h2{font-size:24px;letter-spacing:-.5px;margin:48px 0 6px}
+      h2+p.lead{color:var(--muted);margin:0 0 22px}
+      ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+      ol.steps li{display:flex;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+      .step-n{flex:0 0 34px;height:34px;border-radius:50%;background:var(--soft);color:var(--primary);font-weight:700;display:grid;place-items:center}
+      ol.steps h3{margin:2px 0 4px;font-size:15px}
+      ol.steps p{margin:0;color:var(--muted);font-size:14px}
+      code{background:#eef2f6;border-radius:5px;padding:1px 6px;font-size:13px}
+      .toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:18px 0 6px}
+      .toc a{display:flex;gap:9px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 13px;color:var(--text);text-decoration:none;font-size:13px}
+      .toc a:hover{border-color:var(--primary);color:var(--primary)}
+      .toc .num{color:var(--primary);font-weight:700;font-size:12px;min-width:18px}
+      .page-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 24px 20px;margin-bottom:20px;box-shadow:0 4px 18px #17344808}
+      .page-card header{display:flex;align-items:center;gap:11px;margin-bottom:8px}
+      .page-card .num{width:26px;height:26px;border-radius:8px;background:var(--soft);color:var(--primary);display:grid;place-items:center;font-size:12px;font-weight:700}
+      .page-card h3{margin:0;font-size:18px;letter-spacing:-.3px}
+      .page-card .what{margin:0 0 14px;color:var(--muted);font-size:14px}
+      .page-card img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:11px;background:#fbfdfe}
+      .shot-missing{border:2px dashed var(--border);border-radius:11px;padding:34px 18px;text-align:center;color:var(--muted);background:var(--bg)}
+      .shot-missing strong{display:block;color:var(--text);margin-bottom:4px}
+      .page-card .how{margin:13px 0 0;font-size:13.5px;color:#3d5666}
+      details{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:14px 18px;margin-bottom:10px}
+      details summary{cursor:pointer;font-weight:600}
+      details p{margin:10px 0 0;color:var(--muted)}
+      .box{background:#fffaf0;border:1px solid #f0dfbc;border-radius:12px;padding:16px 20px;margin:18px 0;font-size:14px}
+      footer.end{margin-top:46px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+      @media print{body{background:#fff}header.top{padding:26px 0}.page-card,details,ol.steps li{break-inside:avoid;box-shadow:none}.toc{display:none}h2{break-after:avoid}}
+      @media(max-width:640px){h1{font-size:28px}.wrap{padding:0 16px 50px}}
+    </style>
+    </head>
+    <body>
+    <header class="top"><div class="wrap">
+      <div class="brandline"><span class="cross">+</span> PHARMACA · MANAGEMENT SYSTEM</div>
+      <h1>How to use your pharmacy program</h1>
+      <p>A short, picture-by-picture guide: what each page is for, how to set the program up on a new computer, and what to do when a licence ends.</p>
+      <div class="meta"><span>Version 1.0.1 · build.100</span><span>Generator 2.3.10</span><span>Windows 10 / 11</span><span>22 screens</span></div>
+    </div></header>
+    <div class="wrap">
+    
+      <h2>Start here</h2>
+      <p class="lead">Eight steps from a new computer to the first invoice. Nothing here needs an internet connection.</p>
+      <ol class="steps"><li><span class="step-n">1</span><div><h3>Install the License Generator first</h3><p>Run <b>Generator-Setup-2.3.10.exe</b> on the owner's computer. It creates the licence for a customer: choose the product, the customer name and how long the licence lasts (1 month, 3 months, 6 months, 1 year), then press <b>Generate</b>.</p></div></li>
+    <li><span class="step-n">2</span><div><h3>Copy the six-character key</h3><p>The generator shows an install key such as <code>AB12CD</code>. That key, plus the licence file the generator saves, is what the customer needs.</p></div></li>
+    <li><span class="step-n">3</span><div><h3>Install the Pharmacy setup</h3><p>Run <b>Pharmacy-Setup-build100.exe</b> on the pharmacy computer. The wizard asks for two things: <b>Enter your Pharmacy Name</b> and the <b>six-character serial key</b>.</p></div></li>
+    <li><span class="step-n">4</span><div><h3>Sign in and create the administrator</h3><p>On first start the name from the wizard is already filled in. Create the administrator account (username and a password of at least 10 characters) and the pharmacy opens.</p></div></li>
+    <li><span class="step-n">5</span><div><h3>Add the medicines and the suppliers</h3><p><b>Medicines</b> → add each medicine with its sale price, cost and reorder level. <b>Suppliers</b> → add the companies the pharmacy buys from.</p></div></li>
+    <li><span class="step-n">6</span><div><h3>Receive the stock</h3><p><b>Purchases</b> → new purchase → choose the supplier, then each medicine with its batch number, expiry date and quantity. The stock is now on the shelves in the app.</p></div></li>
+    <li><span class="step-n">7</span><div><h3>Start selling</h3><p><b>Point of sale</b> → search the medicine → choose the batch → take the money → print the invoice.</p></div></li>
+    <li><span class="step-n">8</span><div><h3>Watch the numbers</h3><p><b>Ledger</b> shows the real profit, <b>Reports</b> exports what an accountant asks for, and the <b>Dashboard</b> warns before a medicine runs out.</p></div></li></ol>
+      <div class="box"><b>One thing to remember:</b> the licence is what proves the pharmacy bought the program. Keep the licence file and the six-character key in a safe place — and take a backup from <b>Settings → Backup</b> every week.</div>
+    
+      <h2>Every screen, one by one</h2>
+      <p class="lead">The same order as the left menu, so the guide can be followed with the program open.</p>
+      <div class="toc"><a href="#p-dashboard"><span class="num">1</span>The dashboard</a><a href="#p-pos"><span class="num">2</span>Point of sale</a><a href="#p-sales"><span class="num">3</span>Sales and invoices</a><a href="#p-returns"><span class="num">4</span>Sales and purchase returns</a><a href="#p-customers"><span class="num">5</span>Customers</a><a href="#p-customerpayments"><span class="num">6</span>Customer payments</a><a href="#p-register"><span class="num">7</span>Cash register</a><a href="#p-medicines"><span class="num">8</span>Medicines</a><a href="#p-inventory"><span class="num">9</span>Inventory</a><a href="#p-pricelist"><span class="num">10</span>Price list</a><a href="#p-printlabels"><span class="num">11</span>Barcode labels</a><a href="#p-purchases"><span class="num">12</span>Purchases</a><a href="#p-suppliers"><span class="num">13</span>Suppliers</a><a href="#p-supplierpayments"><span class="num">14</span>Supplier payments</a><a href="#p-expenses"><span class="num">15</span>Expenses</a><a href="#p-ledger"><span class="num">16</span>Ledger (profit and loss)</a><a href="#p-reports"><span class="num">17</span>Reports</a><a href="#p-employees"><span class="num">18</span>Employees</a><a href="#p-salaries"><span class="num">19</span>Salaries</a><a href="#p-advances"><span class="num">20</span>Salary advances</a><a href="#p-audit"><span class="num">21</span>Activity log</a><a href="#p-settings"><span class="num">22</span>Settings</a></div>
+      <section class="page-card" id="p-dashboard">
+          <header><span class="num">1</span><h3>The dashboard</h3></header>
+          <p class="what">Opens after signing in. It answers one question: how is the pharmacy doing today?</p>
+          PICTURE:The dashboard
+          <p class="how">Today's sales, this month, stock value and receivables, then one box per warning (low stock, expiring medicine, recent sales) and a seven-day sales chart. Every box opens the page that holds the records.</p>
+        </section>
+    <section class="page-card" id="p-pos">
+          <header><span class="num">2</span><h3>Point of sale</h3></header>
+          <p class="what">Sells a medicine in a few seconds, at the counter.</p>
+          PICTURE:Point of sale
+          <p class="how">Scan or search a medicine, choose the batch, take payment (cash, bank or credit) and print the invoice.</p>
+        </section>
+    <section class="page-card" id="p-sales">
+          <header><span class="num">3</span><h3>Sales and invoices</h3></header>
+          <p class="what">Every sale ever made, with the amount already returned on each invoice.</p>
+          PICTURE:Sales and invoices
+          <p class="how">Search by invoice or customer, open a sale to print it again, or start a return from here.</p>
+        </section>
+    <section class="page-card" id="p-returns">
+          <header><span class="num">4</span><h3>Sales and purchase returns</h3></header>
+          <p class="what">What came back, and why — with the invoice it belongs to.</p>
+          PICTURE:Sales and purchase returns
+          <p class="how">Each return shows the invoice, the amount and the reason, so the stock and the money agree.</p>
+        </section>
+    <section class="page-card" id="p-customers">
+          <header><span class="num">5</span><h3>Customers</h3></header>
+          <p class="what">Who buys on credit, and what they still owe.</p>
+          PICTURE:Customers
+          <p class="how">Balances, credit limit, phone and the full history of each customer.</p>
+        </section>
+    <section class="page-card" id="p-customerpayments">
+          <header><span class="num">6</span><h3>Customer payments</h3></header>
+          <p class="what">Money received from customers, applied to the right invoices.</p>
+          PICTURE:Customer payments
+          <p class="how">Take a payment, choose which invoices it settles, and print the receipt.</p>
+        </section>
+    <section class="page-card" id="p-register">
+          <header><span class="num">7</span><h3>Cash register</h3></header>
+          <p class="what">Opens the shift and reconciles the cash drawer at the end of it.</p>
+          PICTURE:Cash register
+          <p class="how">Opening cash, money in and out during the day, and the closing count.</p>
+        </section>
+    <section class="page-card" id="p-medicines">
+          <header><span class="num">8</span><h3>Medicines</h3></header>
+          <p class="what">The catalogue: names, generic names, codes, prices and reorder levels.</p>
+          PICTURE:Medicines
+          <p class="how">This is where a new medicine is added, and where its sale price and cost are set.</p>
+        </section>
+    <section class="page-card" id="p-inventory">
+          <header><span class="num">9</span><h3>Inventory</h3></header>
+          <p class="what">Every batch on the shelves: quantity, expiry, location and the money it represents.</p>
+          PICTURE:Inventory
+          <p class="how">The stock value of the pharmacy is the sum of this page.</p>
+        </section>
+    <section class="page-card" id="p-pricelist">
+          <header><span class="num">10</span><h3>Price list</h3></header>
+          <p class="what">One printable sheet with shelf quantity and both prices on each medicine.</p>
+          PICTURE:Price list
+          <p class="how">Use it at the counter when a customer asks for a price.</p>
+        </section>
+    <section class="page-card" id="p-printlabels">
+          <header><span class="num">11</span><h3>Barcode labels</h3></header>
+          <p class="what">Prints shelf and product labels in bulk.</p>
+          PICTURE:Barcode labels
+          <p class="how">Choose the medicines, set how many labels are needed and print.</p>
+        </section>
+    <section class="page-card" id="p-purchases">
+          <header><span class="num">12</span><h3>Purchases</h3></header>
+          <p class="what">Stock received from suppliers, with the invoice and what is still owed.</p>
+          PICTURE:Purchases
+          <p class="how">A purchase fills the batches that the point of sale then sells.</p>
+        </section>
+    <section class="page-card" id="p-suppliers">
+          <header><span class="num">13</span><h3>Suppliers</h3></header>
+          <p class="what">The partners the pharmacy buys from, and their outstanding balance.</p>
+          PICTURE:Suppliers
+          <p class="how">Phone, address and every invoice from that supplier.</p>
+        </section>
+    <section class="page-card" id="p-supplierpayments">
+          <header><span class="num">14</span><h3>Supplier payments</h3></header>
+          <p class="what">Money paid to suppliers, with invoice allocation and receipt history.</p>
+          PICTURE:Supplier payments
+          <p class="how">Pay one invoice or several, and keep the receipt.</p>
+        </section>
+    <section class="page-card" id="p-expenses">
+          <header><span class="num">15</span><h3>Expenses</h3></header>
+          <p class="what">Every cost: rent, electricity, salaries paid out, transport.</p>
+          PICTURE:Expenses
+          <p class="how">Totals for this month and since the pharmacy started.</p>
+        </section>
+    <section class="page-card" id="p-ledger">
+          <header><span class="num">16</span><h3>Ledger (profit and loss)</h3></header>
+          <p class="what">Whether the pharmacy actually made money, not only took money.</p>
+          PICTURE:Ledger (profit and loss)
+          <p class="how">Revenue, cost of goods, expenses, and the profit that follows from them.</p>
+        </section>
+    <section class="page-card" id="p-reports">
+          <header><span class="num">17</span><h3>Reports</h3></header>
+          <p class="what">The numbers a shopkeeper needs at the end of the month.</p>
+          PICTURE:Reports
+          <p class="how">Sales, purchases, expiry, stock and profit reports, each exportable.</p>
+        </section>
+    <section class="page-card" id="p-employees">
+          <header><span class="num">18</span><h3>Employees</h3></header>
+          <p class="what">The team, their salary and any advance they still have to repay.</p>
+          PICTURE:Employees
+          <p class="how">Add an employee once; the payroll reads from here.</p>
+        </section>
+    <section class="page-card" id="p-salaries">
+          <header><span class="num">19</span><h3>Salaries</h3></header>
+          <p class="what">The monthly payroll, issued and reviewed.</p>
+          PICTURE:Salaries
+          <p class="how">Additions, deductions and advance recovery are applied in one step.</p>
+        </section>
+    <section class="page-card" id="p-advances">
+          <header><span class="num">20</span><h3>Salary advances</h3></header>
+          <p class="what">Money given to a team member before payday.</p>
+          PICTURE:Salary advances
+          <p class="how">Each advance stays visible until it is fully recovered.</p>
+        </section>
+    <section class="page-card" id="p-audit">
+          <header><span class="num">21</span><h3>Activity log</h3></header>
+          <p class="what">A permanent, read-only history of important actions.</p>
+          PICTURE:Activity log
+          <p class="how">Who did what, and when — useful when a number looks wrong.</p>
+        </section>
+    <section class="page-card" id="p-settings">
+          <header><span class="num">22</span><h3>Settings</h3></header>
+          <p class="what">Makes the workspace match this pharmacy.</p>
+          PICTURE:Settings
+          <p class="how">Currency, low-stock and expiry warnings, language (English, Pashto, Dari), theme, backups and staff permissions.</p>
+        </section>
+    
+      <h2>Questions customers ask</h2>
+      <p class="lead">Short answers, in plain words.</p>
+      <details><summary>Where is my data stored?</summary><p>On this computer only, in a local database. Nothing is sent to the internet; the pharmacy keeps working when the connection is down.</p></details>
+    <details><summary>How do I back it up?</summary><p><b>Settings</b> → <b>Backup</b> writes a copy of the database that you can keep on a USB stick. Do it every week.</p></details>
+    <details><summary>The licence has run out — what now?</summary><p>Ask the owner for a renewed licence. On the sign-in screen press <b>Renew Serial key</b>, paste the new licence and continue: the medicines, sales and customers stay exactly as they were.</p></details>
+    <details><summary>Can a customer buy 1 month and later move to 1 year?</summary><p>Yes. In the License Generator press <b>✎ Edit</b> in the <b>Actions</b> column of that customer's row, choose the new duration and confirm. The generator asks the customer to press <b>Renew Serial key</b> with the new key; nothing is re-entered.</p></details>
+    <details><summary>Which language does it open in?</summary><p>English, Pashto (پښتو) or Dari (دری) — switched from the top bar, or chosen in <b>Settings</b>. The whole interface and the printed invoices follow it.</p></details>
+    <details><summary>Can the pharmacy be used from a second computer?</summary><p>Not today. This is a Windows desktop application with its data on the one computer it is installed on. Two computers need either a shared network installation or a server, which is a separate project.</p></details>
+    
+      <footer class="end"><span>Pharmaca — Pharmacy Management 1.0.1 (build.100)</span><span>Guide built DATE · N of N screens</span></footer>
+    </div>
+    </body>
+    </html>
+  actual: |-
+    <!DOCTYPE html>
+    <html lang="en" dir="ltr">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacy Management 1.0.1 — guide for the customer</title>
+    <style>
+      :root{--primary:#07877b;--text:#172b3a;--muted:#6d7b8a;--border:#e8edf2;--bg:#f4f7fa;--surface:#fff;--soft:#e8f6f2}
+      *{box-sizing:border-box}
+      body{margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,sans-serif;color:var(--text);background:var(--bg)}
+      .wrap{max-width:1080px;margin:0 auto;padding:0 26px 70px}
+      header.top{background:linear-gradient(135deg,#0b3d40,#07877b);color:#fff;padding:54px 0 46px;margin-bottom:34px}
+      header.top .wrap{padding-bottom:0}
+      .brandline{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.4px}
+      .cross{width:42px;height:42px;border-radius:12px;background:#20aa94;display:grid;place-items:center;font-size:24px;font-weight:600}
+      h1{font-size:38px;line-height:1.2;margin:22px 0 12px;letter-spacing:-1px}
+      header.top p{margin:0;color:#cfeae6;font-size:16px;max-width:720px}
+      .meta{margin-top:18px;display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#a9d8d2}
+      h2{font-size:24px;letter-spacing:-.5px;margin:48px 0 6px}
+      h2+p.lead{color:var(--muted);margin:0 0 22px}
+      ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+      ol.steps li{display:flex;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+      .step-n{flex:0 0 34px;height:34px;border-radius:50%;background:var(--soft);color:var(--primary);font-weight:700;display:grid;place-items:center}
+      ol.steps h3{margin:2px 0 4px;font-size:15px}
+      ol.steps p{margin:0;color:var(--muted);font-size:14px}
+      code{background:#eef2f6;border-radius:5px;padding:1px 6px;font-size:13px}
+      .toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:18px 0 6px}
+      .toc a{display:flex;gap:9px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 13px;color:var(--text);text-decoration:none;font-size:13px}
+      .toc a:hover{border-color:var(--primary);color:var(--primary)}
+      .toc .num{color:var(--primary);font-weight:700;font-size:12px;min-width:18px}
+      .page-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 24px 20px;margin-bottom:20px;box-shadow:0 4px 18px #17344808}
+      .page-card header{display:flex;align-items:center;gap:11px;margin-bottom:8px}
+      .page-card .num{width:26px;height:26px;border-radius:8px;background:var(--soft);color:var(--primary);display:grid;place-items:center;font-size:12px;font-weight:700}
+      .page-card h3{margin:0;font-size:18px;letter-spacing:-.3px}
+      .page-card .what{margin:0 0 14px;color:var(--muted);font-size:14px}
+      .page-card img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:11px;background:#fbfdfe}
+      .shot-missing{border:2px dashed var(--border);border-radius:11px;padding:34px 18px;text-align:center;color:var(--muted);background:var(--bg)}
+      .shot-missing strong{display:block;color:var(--text);margin-bottom:4px}
+      .page-card .how{margin:13px 0 0;font-size:13.5px;color:#3d5666}
+      details{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:14px 18px;margin-bottom:10px}
+      details summary{cursor:pointer;font-weight:600}
+      details p{margin:10px 0 0;color:var(--muted)}
+      .box{background:#fffaf0;border:1px solid #f0dfbc;border-radius:12px;padding:16px 20px;margin:18px 0;font-size:14px}
+      footer.end{margin-top:46px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+      @media print{body{background:#fff}header.top{padding:26px 0}.page-card,details,ol.steps li{break-inside:avoid;box-shadow:none}.toc{display:none}h2{break-after:avoid}}
+      @media(max-width:640px){h1{font-size:28px}.wrap{padding:0 16px 50px}}
+    </style>
+    </head>
+    <body>
+    <header class="top"><div class="wrap">
+      <div class="brandline"><span class="cross">+</span> PHARMACA · MANAGEMENT SYSTEM</div>
+      <h1>How to use your pharmacy program</h1>
+      <p>A short, picture-by-picture guide: what each page is for, how to set the program up on a new computer, and what to do when a licence ends.</p>
+      <div class="meta"><span>Version 1.0.1 · build.100</span><span>Generator 2.3.10</span><span>Windows 10 / 11</span><span>22 screens</span></div>
+    </div></header>
+    <div class="wrap">
+    
+      <h2>Start here</h2>
+      <p class="lead">Eight steps from a new computer to the first invoice. Nothing here needs an internet connection.</p>
+      <ol class="steps"><li><span class="step-n">1</span><div><h3>Install the License Generator first</h3><p>Run <b>Generator-Setup-2.3.10.exe</b> on the owner's computer. It creates the licence for a customer: choose the product, the customer name and how long the licence lasts (1 month, 3 months, 6 months, 1 year), then press <b>Generate</b>.</p></div></li>
+    <li><span class="step-n">2</span><div><h3>Copy the six-character key</h3><p>The generator shows an install key such as <code>AB12CD</code>. That key, plus the licence file the generator saves, is what the customer needs.</p></div></li>
+    <li><span class="step-n">3</span><div><h3>Install the Pharmacy setup</h3><p>Run <b>Pharmacy-Setup-build100.exe</b> on the pharmacy computer. The wizard asks for two things: <b>Enter your Pharmacy Name</b> and the <b>six-character serial key</b>.</p></div></li>
+    <li><span class="step-n">4</span><div><h3>Sign in and create the administrator</h3><p>On first start the name from the wizard is already filled in. Create the administrator account (username and a password of at least 10 characters) and the pharmacy opens.</p></div></li>
+    <li><span class="step-n">5</span><div><h3>Add the medicines and the suppliers</h3><p><b>Medicines</b> → add each medicine with its sale price, cost and reorder level. <b>Suppliers</b> → add the companies the pharmacy buys from.</p></div></li>
+    <li><span class="step-n">6</span><div><h3>Receive the stock</h3><p><b>Purchases</b> → new purchase → choose the supplier, then each medicine with its batch number, expiry date and quantity. The stock is now on the shelves in the app.</p></div></li>
+    <li><span class="step-n">7</span><div><h3>Start selling</h3><p><b>Point of sale</b> → search the medicine → choose the batch → take the money → print the invoice.</p></div></li>
+    <li><span class="step-n">8</span><div><h3>Watch the numbers</h3><p><b>Ledger</b> shows the real profit, <b>Reports</b> exports what an accountant asks for, and the <b>Dashboard</b> warns before a medicine runs out.</p></div></li></ol>
+      <div class="box"><b>One thing to remember:</b> the licence is what proves the pharmacy bought the program. Keep the licence file and the six-character key in a safe place — and take a backup from <b>Settings → Backup</b> every week.</div>
+    
+      <h2>Every screen, one by one</h2>
+      <p class="lead">The same order as the left menu, so the guide can be followed with the program open.</p>
+      <div class="toc"><a href="#p-dashboard"><span class="num">1</span>The dashboard</a><a href="#p-pos"><span class="num">2</span>Point of sale</a><a href="#p-sales"><span class="num">3</span>Sales and invoices</a><a href="#p-returns"><span class="num">4</span>Sales and purchase returns</a><a href="#p-customers"><span class="num">5</span>Customers</a><a href="#p-customerpayments"><span class="num">6</span>Customer payments</a><a href="#p-register"><span class="num">7</span>Cash register</a><a href="#p-medicines"><span class="num">8</span>Medicines</a><a href="#p-inventory"><span class="num">9</span>Inventory</a><a href="#p-pricelist"><span class="num">10</span>Price list</a><a href="#p-printlabels"><span class="num">11</span>Barcode labels</a><a href="#p-purchases"><span class="num">12</span>Purchases</a><a href="#p-suppliers"><span class="num">13</span>Suppliers</a><a href="#p-supplierpayments"><span class="num">14</span>Supplier payments</a><a href="#p-expenses"><span class="num">15</span>Expenses</a><a href="#p-ledger"><span class="num">16</span>Ledger (profit and loss)</a><a href="#p-reports"><span class="num">17</span>Reports</a><a href="#p-employees"><span class="num">18</span>Employees</a><a href="#p-salaries"><span class="num">19</span>Salaries</a><a href="#p-advances"><span class="num">20</span>Salary advances</a><a href="#p-audit"><span class="num">21</span>Activity log</a><a href="#p-settings"><span class="num">22</span>Settings</a></div>
+      <section class="page-card" id="p-dashboard">
+          <header><span class="num">1</span><h3>The dashboard</h3></header>
+          <p class="what">Opens after signing in. It answers one question: how is the pharmacy doing today?</p>
+          PICTURE:The dashboard
+          <p class="how">Today's sales, this month, stock value and receivables, then one box per warning (low stock, expiring medicine, recent sales) and a seven-day sales chart. Every box opens the page that holds the records.</p>
+        </section>
+    <section class="page-card" id="p-pos">
+          <header><span class="num">2</span><h3>Point of sale</h3></header>
+          <p class="what">Sells a medicine in a few seconds, at the counter.</p>
+          PICTURE:Point of sale
+          <p class="how">Scan or search a medicine, choose the batch, take payment (cash, bank or credit) and print the invoice.</p>
+        </section>
+    <section class="page-card" id="p-sales">
+          <header><span class="num">3</span><h3>Sales and invoices</h3></header>
+          <p class="what">Every sale ever made, with the amount already returned on each invoice.</p>
+          PICTURE:Sales and invoices
+          <p class="how">Search by invoice or customer, open a sale to print it again, or start a return from here.</p>
+        </section>
+    <section class="page-card" id="p-returns">
+          <header><span class="num">4</span><h3>Sales and purchase returns</h3></header>
+          <p class="what">What came back, and why — with the invoice it belongs to.</p>
+          PICTURE:Sales and purchase returns
+          <p class="how">Each return shows the invoice, the amount and the reason, so the stock and the money agree.</p>
+        </section>
+    <section class="page-card" id="p-customers">
+          <header><span class="num">5</span><h3>Customers</h3></header>
+          <p class="what">Who buys on credit, and what they still owe.</p>
+          PICTURE:Customers
+          <p class="how">Balances, credit limit, phone and the full history of each customer.</p>
+        </section>
+    <section class="page-card" id="p-customerpayments">
+          <header><span class="num">6</span><h3>Customer payments</h3></header>
+          <p class="what">Money received from customers, applied to the right invoices.</p>
+          PICTURE:Customer payments
+          <p class="how">Take a payment, choose which invoices it settles, and print the receipt.</p>
+        </section>
+    <section class="page-card" id="p-register">
+          <header><span class="num">7</span><h3>Cash register</h3></header>
+          <p class="what">Opens the shift and reconciles the cash drawer at the end of it.</p>
+          PICTURE:Cash register
+          <p class="how">Opening cash, money in and out during the day, and the closing count.</p>
+        </section>
+    <section class="page-card" id="p-medicines">
+          <header><span class="num">8</span><h3>Medicines</h3></header>
+          <p class="what">The catalogue: names, generic names, codes, prices and reorder levels.</p>
+          PICTURE:Medicines
+          <p class="how">This is where a new medicine is added, and where its sale price and cost are set.</p>
+        </section>
+    <section class="page-card" id="p-inventory">
+          <header><span class="num">9</span><h3>Inventory</h3></header>
+          <p class="what">Every batch on the shelves: quantity, expiry, location and the money it represents.</p>
+          PICTURE:Inventory
+          <p class="how">The stock value of the pharmacy is the sum of this page.</p>
+        </section>
+    <section class="page-card" id="p-pricelist">
+          <header><span class="num">10</span><h3>Price list</h3></header>
+          <p class="what">One printable sheet with shelf quantity and both prices on each medicine.</p>
+          PICTURE:Price list
+          <p class="how">Use it at the counter when a customer asks for a price.</p>
+        </section>
+    <section class="page-card" id="p-printlabels">
+          <header><span class="num">11</span><h3>Barcode labels</h3></header>
+          <p class="what">Prints shelf and product labels in bulk.</p>
+          PICTURE:Barcode labels
+          <p class="how">Choose the medicines, set how many labels are needed and print.</p>
+        </section>
+    <section class="page-card" id="p-purchases">
+          <header><span class="num">12</span><h3>Purchases</h3></header>
+          <p class="what">Stock received from suppliers, with the invoice and what is still owed.</p>
+          PICTURE:Purchases
+          <p class="how">A purchase fills the batches that the point of sale then sells.</p>
+        </section>
+    <section class="page-card" id="p-suppliers">
+          <header><span class="num">13</span><h3>Suppliers</h3></header>
+          <p class="what">The partners the pharmacy buys from, and their outstanding balance.</p>
+          PICTURE:Suppliers
+          <p class="how">Phone, address and every invoice from that supplier.</p>
+        </section>
+    <section class="page-card" id="p-supplierpayments">
+          <header><span class="num">14</span><h3>Supplier payments</h3></header>
+          <p class="what">Money paid to suppliers, with invoice allocation and receipt history.</p>
+          PICTURE:Supplier payments
+          <p class="how">Pay one invoice or several, and keep the receipt.</p>
+        </section>
+    <section class="page-card" id="p-expenses">
+          <header><span class="num">15</span><h3>Expenses</h3></header>
+          <p class="what">Every cost: rent, electricity, salaries paid out, transport.</p>
+          PICTURE:Expenses
+          <p class="how">Totals for this month and since the pharmacy started.</p>
+        </section>
+    <section class="page-card" id="p-ledger">
+          <header><span class="num">16</span><h3>Ledger (profit and loss)</h3></header>
+          <p class="what">Whether the pharmacy actually made money, not only took money.</p>
+          PICTURE:Ledger (profit and loss)
+          <p class="how">Revenue, cost of goods, expenses, and the profit that follows from them.</p>
+        </section>
+    <section class="page-card" id="p-reports">
+          <header><span class="num">17</span><h3>Reports</h3></header>
+          <p class="what">The numbers a shopkeeper needs at the end of the month.</p>
+          PICTURE:Reports
+          <p class="how">Sales, purchases, expiry, stock and profit reports, each exportable.</p>
+        </section>
+    <section class="page-card" id="p-employees">
+          <header><span class="num">18</span><h3>Employees</h3></header>
+          <p class="what">The team, their salary and any advance they still have to repay.</p>
+          PICTURE:Employees
+          <p class="how">Add an employee once; the payroll reads from here.</p>
+        </section>
+    <section class="page-card" id="p-salaries">
+          <header><span class="num">19</span><h3>Salaries</h3></header>
+          <p class="what">The monthly payroll, issued and reviewed.</p>
+          PICTURE:Salaries
+          <p class="how">Additions, deductions and advance recovery are applied in one step.</p>
+        </section>
+    <section class="page-card" id="p-advances">
+          <header><span class="num">20</span><h3>Salary advances</h3></header>
+          <p class="what">Money given to a team member before payday.</p>
+          PICTURE:Salary advances
+          <p class="how">Each advance stays visible until it is fully recovered.</p>
+        </section>
+    <section class="page-card" id="p-audit">
+          <header><span class="num">21</span><h3>Activity log</h3></header>
+          <p class="what">A permanent, read-only history of important actions.</p>
+          PICTURE:Activity log
+          <p class="how">Who did what, and when — useful when a number looks wrong.</p>
+        </section>
+    <section class="page-card" id="p-settings">
+          <header><span class="num">22</span><h3>Settings</h3></header>
+          <p class="what">Makes the workspace match this pharmacy.</p>
+          PICTURE:Settings
+          <p class="how">Currency, low-stock and expiry warnings, language (English, Pashto, Dari), theme, backups and staff permissions.</p>
+        </section>
+    
+      <h2>Questions customers ask</h2>
+      <p class="lead">Short answers, in plain words.</p>
+      <details><summary>Where is my data stored?</summary><p>On this computer only, in a local database. Nothing is sent to the internet; the pharmacy keeps working when the connection is down.</p></details>
+    <details><summary>How do I back it up?</summary><p><b>Settings</b> → <b>Backup</b> writes a copy of the database that you can keep on a USB stick. Do it every week.</p></details>
+    <details><summary>The licence has run out — what now?</summary><p>Ask the owner for a renewed licence. On the sign-in screen press <b>Renew Serial key</b>, paste the new licence and continue: the medicines, sales and customers stay exactly as they were.</p></details>
+    <details><summary>Can a customer buy 1 month and later move to 1 year?</summary><p>Yes. In the License Generator press <b>✎ Edit</b> in the <b>Actions</b> column of that customer's row, choose the new duration and confirm. The generator asks the customer to press <b>Renew Serial key</b> with the new key; nothing is re-entered.</p></details>
+    <details><summary>Which language does it open in?</summary><p>English, Pashto (پښتو) or Dari (دری) — switched from the top bar, or chosen in <b>Settings</b>. The whole interface and the printed invoices follow it.</p></details>
+    <details><summary>Can the pharmacy be used from a second computer?</summary><p>Not today. This is a Windows desktop application with its data on the one computer it is installed on. Two computers need either a shared network installation or a server, which is a separate project.</p></details>
+    
+      <footer class="end"><span>Pharmaca — Pharmacy Management 1.0.1 (build.100)</span><span>Guide built DATE · N of N screens</span></footer>
+    </div>
+    </body>
+    </html>
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\a\Pharmacy_management-\Pharmacy_management-\tests\manual.test.js:92:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: every module the main process requires is packed into the installer
+ok 114 - every module the main process requires is packed into the installer
+  ---
+  duration_ms: 6.3582
+  type: 'test'
+  ...
+# Subtest: the licence module that the sign-in gate lives in is packed
+ok 115 - the licence module that the sign-in gate lives in is packed
+  ---
+  duration_ms: 1.0651
+  type: 'test'
+  ...
+# Subtest: the installer still leaves the setup executable out of the payload
+ok 116 - the installer still leaves the setup executable out of the payload
+  ---
+  duration_ms: 0.1618
+  type: 'test'
+  ...
+# Subtest: a missing module shows a sentence, not Electron’s error box
+ok 117 - a missing module shows a sentence, not Electron’s error box
+  ---
+  duration_ms: 0.3151
+  type: 'test'
+  ...
+# Subtest: the payload checker reads a real asar and names a missing module
+ok 118 - the payload checker reads a real asar and names a missing module
+  ---
+  duration_ms: 2.8022
+  type: 'test'
+  ...
+# Subtest: a renewal reads the serial the owner printed
+ok 119 - a renewal reads the serial the owner printed
+  ---
+  duration_ms: 4.4816
+  type: 'test'
+  ...
+# Subtest: a serial that is not a serial is refused with a reason the screen can show
+ok 120 - a serial that is not a serial is refused with a reason the screen can show
+  ---
+  duration_ms: 0.54
+  type: 'test'
+  ...
+# Subtest: an edited serial and a foreign serial do not pass signature checking
+ok 121 - an edited serial and a foreign serial do not pass signature checking
+  ---
+  duration_ms: 1.5946
+  type: 'test'
+  ...
+# Subtest: without the public key file a renewal still works, and says it was unchecked
+ok 122 - without the public key file a renewal still works, and says it was unchecked
+  ---
+  duration_ms: 1.4316
+  type: 'test'
+  ...
+# Subtest: the renewal produces the licence the sign-in screen and the License tab read
+ok 123 - the renewal produces the licence the sign-in screen and the License tab read
+  ---
+  duration_ms: 3.3953
+  type: 'test'
+  ...
+# Subtest: a lifetime serial needs no date, and a short one keeps its minute
+ok 124 - a lifetime serial needs no date, and a short one keeps its minute
+  ---
+  duration_ms: 2.8162
+  type: 'test'
+  ...
+# Subtest: an ended serial cannot renew, and a renewal never shortens a licence
+ok 125 - an ended serial cannot renew, and a renewal never shortens a licence
+  ---
+  duration_ms: 3.5853
+  type: 'test'
+  ...
+# Subtest: a renewal after the expiry date is the one the customer needs
+ok 126 - a renewal after the expiry date is the one the customer needs
+  ---
+  duration_ms: 2.5849
+  type: 'test'
+  ...
+# Subtest: the sign-in screen offers the button, the form, the message and the dashboard
+ok 127 - the sign-in screen offers the button, the form, the message and the dashboard
+  ---
+  duration_ms: 5.7008
+  type: 'test'
+  ...
+# Subtest: the main process renews without touching the pharmacy data
+ok 128 - the main process renews without touching the pharmacy data
+  ---
+  duration_ms: 0.8635
+  type: 'test'
+  ...
+# Subtest: the flow works with the app as installed: pick a serial, type it, sign in
+ok 129 - the flow works with the app as installed: pick a serial, type it, sign in
+  ---
+  duration_ms: 2.7267
+  type: 'test'
+  ...
+# (node:3804) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a return lowers Revenue by its value and Gross Profit only by its profit
+ok 130 - a return lowers Revenue by its value and Gross Profit only by its profit
+  ---
+  duration_ms: 1681.2186
+  type: 'test'
+  ...
+# Subtest: a full return leaves no revenue and no profit
+ok 131 - a full return leaves no revenue and no profit
+  ---
+  duration_ms: 753.3808
+  type: 'test'
+  ...
+# Subtest: goods returned damaged are not restocked, so their cost stays in the profit
+ok 132 - goods returned damaged are not restocked, so their cost stays in the profit
+  ---
+  duration_ms: 953.2151
+  type: 'test'
+  ...
+# Subtest: the Reports page reads Revenue and Gross Profit from the fixed totals
+ok 133 - the Reports page reads Revenue and Gross Profit from the fixed totals
+  ---
+  duration_ms: 0.8651
+  type: 'test'
+  ...
+1..133
+# tests 133
+# suites 0
+# pass 132
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34181.8965

@@ -136,7 +136,7 @@ export async function render(root,params={}){
           ${p.phone?`<small class="rphone">Phone: ${e(p.phone)}</small>`:''}
         </header>
         <div class="rmeta">
-          <div><span>#:</span><b>INV-1001</b></div>
+          <div><span>#:</span><b>1001</b></div>
           <div><span>Name:</span><b>Walk-in</b></div>
           <div><span>Date:</span><b>${e(date)}</b></div>
           <div><span>Time:</span><b>${e(time)}</b></div>
