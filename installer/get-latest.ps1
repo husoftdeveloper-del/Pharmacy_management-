@@ -1,9 +1,9 @@
 # Downloads the newest Pharmacy Setup and License Generator into the folder this
 # script sits in, and names them the way this folder already does:
 #
-#   Pharmacy-Setup-build120.exe
+#   Pharmacy-Setup-build121.exe
 #   Generator-Setup-2.3.10.exe
-#   Pharmacy-Setup-Portable-build120.exe   (only with -WithPortable)
+#   Pharmacy-Setup-Portable-build121.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
@@ -23,6 +23,13 @@ param(
   [switch]$NoPull
 )
 $ErrorActionPreference = 'Stop'
+# Progress bars are redrawn for every chunk of a 100 MB file and are a large
+# part of why a download feels slow. Turning them off makes the same file
+# arrive sooner; the report below says what is happening in words instead.
+$ProgressPreference = 'SilentlyContinue'
+# Old Windows machines default to an older TLS; asking for 1.2 once here saves
+# the failed handshake and the retry.
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
 $folder = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $folder
@@ -125,7 +132,7 @@ Update-WorkingCopy
 # Ask the working copy first; fall back to the numbers of the release these
 # files came from.
 $pharmacyVersion = '1.0.1'
-$buildLabel = 'build.120'
+$buildLabel = 'build.121'
 $generatorVersion = '2.3.10'
 
 $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
@@ -138,7 +145,7 @@ $generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json
 if (Test-Path $generatorPackage) {
   $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
 }
-# build.120 -> 120, so the file is named like the ones already in this folder.
+# build.121 -> 121, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')
 
 $files = @(
@@ -148,11 +155,16 @@ $files = @(
     Kind = 'setup'
     MinSize = 10MB
   },
+  # The generator never changes without a new version number, so a copy of the
+  # same version that is already in this folder is kept: it is 44 MB, and fetching
+  # it again on every double-click only makes the wait longer. A new version is
+  # always fetched, and -Clean still forces everything.
   @{
     Name = "Generator-Setup-$generatorVersion.exe"
     Url  = "$base/generator-v$generatorVersion/Top-In-Tech-License-Generator-Setup-$generatorVersion.exe"
     Kind = 'generator'
     MinSize = 10MB
+    KeepIfSame = $true
   },
   # The picture guide for the customer, as a web page and as a printable PDF.
   # They are small, so a smaller minimum, and a release made before the guide
@@ -182,8 +194,18 @@ if ($WithPortable) {
   }
 }
 
-Write-Report "Newest build : Pharmacy $pharmacyVersion $buildLabel   Generator $generatorVersion"
-Write-Report "Folder       : $folder"
+$stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+Write-Report "Pharmacy $pharmacyVersion $buildLabel   Generator $generatorVersion"
+Write-Report "Folder: $folder"
+# Windows PowerShell cannot Measure-Object a hashtable property, so the sizes
+# are taken one by one - and the whole line is best effort: a report line must
+# never be able to stop a download.
+try {
+  $planned = ($files | ForEach-Object { [double]$_.MinSize } | Measure-Object -Sum).Sum
+  Write-Report "Downloading $($files.Count) file(s), about $([math]::Round($planned / 1MB)) MB (the setup is the big one)"
+} catch {
+  Write-Report "Downloading $($files.Count) file(s) ..."
+}
 Write-Report ''
 
 if ($Check) {
@@ -200,6 +222,14 @@ $downloaded = @()
 
 foreach ($file in $files) {
   $target = Join-Path $folder $file.Name
+  # Already here, same version, right size: nothing to fetch. This is what keeps a
+  # second double-click short - it finds the new build and stops instead of
+  # pulling tens of megabytes down the line again.
+  if ($file.KeepIfSame -and (Test-Path $target) -and ((Get-Item $target).Length -ge $file.MinSize)) {
+    Write-Report "ok      $($file.Name)  (already here, same version)"
+    $downloaded += $target
+    continue
+  }
   Write-Report "downloading $($file.Name) ..."
   # The file is always fetched again: a copy already in the folder may be an old
   # build, or half a download from an interrupted run. It is never deleted first,
@@ -235,6 +265,7 @@ foreach ($file in $files) {
 }
 
 if ($failed -gt 0) {
+  Write-Report "stopped after $([math]::Round($stopwatch.Elapsed.TotalSeconds, 1)) seconds"
   Write-Error "$failed file(s) did not download. Check the connection, or open https://github.com/$repo/releases in a browser."
   exit 1
 }
@@ -268,5 +299,7 @@ foreach ($item in $list) {
 }
 Write-Report ''
 Write-Report 'Guide: open Pharmacy-Guide-build*.html in a browser and send it to the customer.'
-Write-Report 'Order: install the Generator first and create the licence, then run the Pharmacy setup.'
+Write-Report 'Next: double-click Pharmacy-Setup-build*.exe and set the pharmacy up.'
+Write-Report 'Only when a licence is needed: install the Generator on your own computer and create the key.'
+Write-Report "Time: $([math]::Round($stopwatch.Elapsed.TotalSeconds, 1)) seconds"
 Write-Report 'The setup asks for: Enter your Pharmacy Name, then the six-character serial key.'
