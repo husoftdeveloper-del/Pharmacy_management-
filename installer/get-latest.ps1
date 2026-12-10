@@ -1,9 +1,9 @@
 # Downloads the newest Pharmacy Setup and License Generator into the folder this
 # script sits in, and names them the way this folder already does:
 #
-#   Pharmacy-Setup-build111.exe
+#   Pharmacy-Setup-build112.exe
 #   Generator-Setup-2.3.10.exe
-#   Pharmacy-Setup-Portable-build111.exe   (only with -WithPortable)
+#   Pharmacy-Setup-Portable-build112.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
@@ -70,16 +70,50 @@ function Update-WorkingCopy {
   }
   Write-Report "updating the checkout in $(Resolve-Path $inner) ..."
   $branch = (& git -C $inner rev-parse --abbrev-ref HEAD) 2>$null
-  $dirty = (& git -C $inner status --porcelain) 2>$null
-  if ($dirty) {
-    # Never discard work: say what is changed and carry on with the downloads.
-    Write-Report "WARNING: files in the checkout have unsaved changes, so it is not pulled:"
-    ($dirty | Select-Object -First 10) | ForEach-Object { Write-Report "  $_" }
-    Write-Report '  commit or undo those changes, then run this again.'
-  } else {
-    & git -C $inner pull --ff-only 2>&1 | ForEach-Object { Write-Report "  git: $_" }
-    if ($LASTEXITCODE -ne 0) {
-      Write-Report 'WARNING: git pull did not succeed; the checkout was left as it was.'
+  # This script's own files - a half-finished download, an old setup, the report -
+  # are not somebody's work in progress. They are listed in .git/info/exclude,
+  # which lives only on this computer and changes no file, so they can never stop
+  # the pull or be committed by accident.
+  $excludeFile = Join-Path $gitFolder 'info\exclude'
+  try {
+    $excludeDir = Split-Path -Parent $excludeFile
+    if (-not (Test-Path $excludeDir)) { New-Item -ItemType Directory -Path $excludeDir -Force | Out-Null }
+    $excludeText = ''
+    if (Test-Path $excludeFile) { $excludeText = Get-Content $excludeFile -Raw }
+    $wanted = @(
+      'installer/Pharmacy-Setup-build*.exe',
+      'installer/Pharmacy-Setup-Portable-build*.exe',
+      'installer/Generator-Setup-*.exe',
+      'installer/Pharmacy-Guide-build*.html',
+      'installer/Pharmacy-Guide-build*.pdf',
+      'installer/*.part',
+      'installer/get-latest-log.txt',
+      'installer/old/'
+    )
+    $missing = @($wanted | Where-Object { $excludeText -notmatch [regex]::Escape($_) })
+    if ($missing.Count -gt 0) {
+      $added = "`r`n# written by get-latest.bat: files it made itself`r`n" + (($missing -join "`r`n") + "`r`n")
+      [System.IO.File]::WriteAllText($excludeFile, ($excludeText + $added), (New-Object System.Text.UTF8Encoding($false)))
+    }
+  } catch {
+    # Never fail the download because of this.
+  }
+  # The pull is attempted even when files are changed. Only when the incoming
+  # commits would overwrite such a file does git refuse, and it then changes
+  # nothing at all. Refusing on any local change at all - the old way - left a
+  # Desktop copy stuck on an old build for ever.
+  & git -C $inner pull --ff-only 2>&1 | ForEach-Object { Write-Report "  git: $_" }
+  if ($LASTEXITCODE -ne 0) {
+    Write-Report 'WARNING: git pull did not succeed; the checkout was left as it was.'
+    $dirty = (& git -C $inner status --porcelain) 2>$null
+    if ($dirty) {
+      Write-Report '  these files are changed on this computer:'
+      ($dirty | Select-Object -First 10) | ForEach-Object { Write-Report "  $_" }
+      Write-Report '  put them aside (nothing is deleted), then double-click this file again:'
+      Write-Report '    git stash push -m "before get-latest"'
+      Write-Report '    git pull --ff-only'
+      Write-Report '    git stash pop'
+    } else {
       Write-Report '  run  git pull  in the checkout to see why.'
     }
   }
@@ -91,7 +125,7 @@ Update-WorkingCopy
 # Ask the working copy first; fall back to the numbers of the release these
 # files came from.
 $pharmacyVersion = '1.0.1'
-$buildLabel = 'build.111'
+$buildLabel = 'build.112'
 $generatorVersion = '2.3.10'
 
 $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
@@ -104,7 +138,7 @@ $generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json
 if (Test-Path $generatorPackage) {
   $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
 }
-# build.111 -> 111, so the file is named like the ones already in this folder.
+# build.112 -> 112, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')
 
 $files = @(

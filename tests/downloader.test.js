@@ -129,8 +129,22 @@ test('one double-click also updates the git checkout it sits in', () => {
   // downloads, so the owner has a single action.
   assert.match(embedded, /function Update-WorkingCopy/);
   assert.match(embedded, /& git -C \$inner pull --ff-only/, 'a fast-forward pull only');
-  assert.match(embedded, /\$dirty = \(& git -C \$inner status --porcelain\)/, 'changes are detected first');
-  assert.match(embedded, /files in the checkout have unsaved changes, so it is not pulled/, 'local work is never thrown away');
+  // The pull is tried even when something is changed. Only a real conflict may
+  // stop it, and git itself stops then - so a stray .part file or an old setup in
+  // the folder can never leave the checkout pinned to an old build again.
+  assert.doesNotMatch(embedded, /files in the checkout have unsaved changes, so it is not pulled/);
+  assert.ok(
+    embedded.indexOf('pull --ff-only') < embedded.indexOf('these files are changed on this computer'),
+    'the pull comes before any complaint about local changes',
+  );
+  assert.match(embedded, /these files are changed on this computer/);
+  assert.match(embedded, /git stash push/, 'it says how to put the work aside, without discarding it');
+  // What this script itself leaves in the folder is kept out of git locally, so
+  // it never looks like work in progress.
+  assert.match(embedded, /info\\exclude/, "the script's own files go in .git/info/exclude");
+  for (const pattern of ['installer/*.part', 'installer/get-latest-log.txt', 'installer/Pharmacy-Setup-build*.exe']) {
+    assert.ok(embedded.includes(`'${pattern}'`), `${pattern} is kept out of git`);
+  }
   assert.doesNotMatch(embedded, /reset --hard|clean -[a-z]*f/, 'nothing is ever discarded');
   assert.match(embedded, /Update-WorkingCopy\n/, 'it really runs before the downloads');
   assert.ok(embedded.indexOf('Update-WorkingCopy\n') < embedded.indexOf('Invoke-WebRequest'), 'the pull comes first');
