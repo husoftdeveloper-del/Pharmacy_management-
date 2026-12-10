@@ -68,17 +68,23 @@ export async function render(root,params={}){
   const draw=()=>{
     const visible=rows.filter(matches);
     $('#sales-count').textContent=visible.length;
-    $('#sales-sum').textContent=money(visible.reduce((sum,row)=>sum+Number(row.total||0),0));
+    // The line above the table counts what stayed in the till: the invoices,
+    // less the money handed back on this screen's rows.
+    const invoiced=visible.reduce((sum,row)=>sum+Number(row.total||0),0);
+    const refunded=visible.reduce((sum,row)=>sum+Number(row.refunded||0),0);
+    $('#sales-sum').textContent=money(invoiced-refunded);
     $('#sales-rows').innerHTML=visible.map(row=>{
       const balance=Math.max(0,Number(row.total||0)-Number(row.paid||0)-Number(row.returns||0));
+      const returned=Number(row.returns||0);
+      const refunded=Number(row.refunded||0);
       return `<tr data-sale="${row.id}"${row.id===focus?' class="row-focus"':''}>
         <td class="mono positive">${e(row.invoice_no)}</td>
         <td class="nowrap">${e(dateTime(row.date))}</td>
         <td class="num">${money(row.subtotal)}</td>
         <td class="num">${money(row.discount)}</td>
-        <td class="num strong">${money(row.total)}</td>
-        <td class="num">${money(row.paid)}</td>
-        <td class="num">${balance>0.005?money(balance):`<span class="muted">${e(t('settled'))}</span>`}</td>
+        <td class="num strong">${money(row.total)}${returned>0.005?`<small class="table-sub">${e(t('returned'))} ${money(returned)}</small>`:''}</td>
+        <td class="num">${money(row.paid)}${refunded>0.005?`<small class="table-sub">${e(t('refunded'))} ${money(refunded)}</small>`:''}</td>
+        <td class="num">${balance>0.005?money(balance):returned>0.005?`<span class="badge muted">${e(t('returned'))}</span>`:`<span class="muted">${e(t('settled'))}</span>`}</td>
         <td class="nowrap">${e(row.user||'—')}</td>
         <td class="num">${icon('chevron',15)}</td>
       </tr>`;

@@ -874,7 +874,7 @@ class PharmacyService {
     sql += ` WHERE date(${dateField}) BETWEEN ? AND ? ORDER BY id DESC LIMIT ?`;
     const rows = ['customerpayments','supplierpayments'].includes(type) ? this.all(`SELECT * FROM payments WHERE party_type=? AND date(${dateField}) BETWEEN ? AND ? ORDER BY id DESC LIMIT ?`,type==='customerpayments'?'customer':'supplier',from,to,limit) : this.all(sql,from,to,limit);
     return rows.map(row => {
-      if (type==='sales') return {...row,customer:this.get('SELECT name FROM customers WHERE id=?',row.customer_id)?.name||'Walk-in',returns:this.get('SELECT COALESCE(SUM(total),0) AS n FROM sale_returns WHERE sale_id=?',row.id).n};
+      if (type==='sales') return {...row,customer:this.get('SELECT name FROM customers WHERE id=?',row.customer_id)?.name||'Walk-in',returns:this.get('SELECT COALESCE(SUM(total),0) AS n FROM sale_returns WHERE sale_id=?',row.id).n,refunded:this.get('SELECT COALESCE(SUM(total-credit_amount),0) AS n FROM sale_returns WHERE sale_id=?',row.id).n};
       if (type==='salereturns') {
         const sale=this.get('SELECT invoice_no,customer_id FROM sales WHERE id=?',row.sale_id);
         return {...row,invoice_no:sale?.invoice_no||'',customer:(sale?.customer_id&&this.get('SELECT name FROM customers WHERE id=?',sale.customer_id)?.name)||'Walk-in',items:this.get('SELECT COALESCE(SUM(quantity),0) AS n FROM sale_return_items WHERE return_id=?',row.id).n,user:this.get('SELECT name FROM users WHERE id=?',row.user_id)?.name||''};
@@ -903,7 +903,12 @@ class PharmacyService {
     // The printed bill carries the patient and the prescribing doctor.
     const patientName=type==='sale'&&row.patient_id?this.get('SELECT name FROM patients WHERE id=?',row.patient_id)?.name||'':' ';
     const doctor=type==='sale'&&row.prescription_id?this.get('SELECT doctor FROM prescriptions WHERE id=?',row.prescription_id)?.doctor||'':' ';
-    return {...row,cashier,patientName:patientName.trim(),doctor:doctor.trim(),items,party,returns:type==='stockcount'?[]:this.all(`SELECT * FROM ${type}_returns WHERE ${type}_id=?`,row.id)};
+    const returns=type==='stockcount'?[]:this.all(`SELECT * FROM ${type}_returns WHERE ${type}_id=?`,row.id);
+    // What came back on this invoice, and how much of it was cash handed over
+    // (the rest was left on the customer's account).
+    const returned=returns.reduce((sum,item)=>sum+Number(item.total||0),0);
+    const refunded=returns.reduce((sum,item)=>sum+(Number(item.total||0)-Number(item.credit_amount||0)),0);
+    return {...row,cashier,patientName:patientName.trim(),doctor:doctor.trim(),items,party,returns,returned,refunded};
   }
   receivePurchase(user,input) {
     this.require(user,'purchases',true);
@@ -1277,9 +1282,17 @@ class PharmacyService {
   dashboard(user) {
     this.require(user,'dashboard');const p=this.permissions(user);const result={pharmacyName:this.setting('pharmacy_name'),currency:this.setting('currency')};
     if(p.includes('reports')||p.includes('finance')){
-      result.today=this.get("SELECT COALESCE(SUM(total),0) AS sales,COUNT(*) AS orders,COALESCE(SUM(discount),0) AS discounts FROM sales WHERE date(date)=date('now')");
-      result.month=this.get("SELECT COALESCE(SUM(total),0) AS sales FROM sales WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now')").sales;
-      result.trend=this.all("SELECT date(date) AS day,SUM(total) AS total,COUNT(*) AS orders FROM sales WHERE date>=date('now','-6 days') GROUP BY date(date) ORDER BY day");
+      // Money that came back counts against the day it came back on. A customer
+      // who bought for 100 and returned 50 leaves 50 of sales today, not 100:
+      // the return is subtracted from the day of the return, and the invoice
+      // itself keeps its own total (the Returns column shows what came back).
+      result.today=this.get("SELECT (SELECT COALESCE(SUM(total),0) FROM sales WHERE date(date)=date('now')) AS sales,(SELECT COUNT(*) FROM sales WHERE date(date)=date('now')) AS orders,(SELECT COALESCE(SUM(discount),0) FROM sales WHERE date(date)=date('now')) AS discounts,(SELECT COALESCE(SUM(r.total),0) FROM sale_returns r WHERE date(r.date)=date('now')) AS refunds");
+      result.today.returned=result.today.refunds;
+      result.today.gross=result.today.sales;
+      result.today.sales=round(result.today.sales-result.today.refunds);
+      result.month=this.get("SELECT (SELECT COALESCE(SUM(total),0) FROM sales WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now'))-(SELECT COALESCE(SUM(total),0) FROM sale_returns WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now')) AS sales").sales;
+      result.monthRefunds=this.get("SELECT COALESCE(SUM(total),0) AS n FROM sale_returns WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now')").n;
+      result.trend=this.all("SELECT day,SUM(total)-SUM(refunded) AS total,SUM(orders) AS orders FROM (SELECT date(date) AS day,total,0 AS refunded,1 AS orders FROM sales WHERE date>=date('now','-6 days') UNION ALL SELECT date(date),0,total,0 FROM sale_returns WHERE date>=date('now','-6 days')) GROUP BY day ORDER BY day");
     }
     if(p.includes('inventory')){result.medicines=this.get('SELECT COUNT(*) AS n FROM medicines WHERE active=1').n;result.low=this.all('SELECT m.id,m.name,m.reorder_level,COALESCE(SUM(b.quantity),0) AS stock FROM medicines m LEFT JOIN batches b ON b.medicine_id=m.id WHERE m.active=1 GROUP BY m.id HAVING stock<=m.reorder_level ORDER BY stock LIMIT 8');result.expiring=this.all("SELECT m.name,b.batch_no,b.expiry,b.quantity FROM batches b JOIN medicines m ON m.id=b.medicine_id WHERE b.quantity>0 AND b.expiry<=date('now','+'||?||' days') ORDER BY b.expiry LIMIT 8",this.setting('low_stock_days'));result.stockValue=this.get('SELECT COALESCE(SUM(quantity*cost),0) AS n FROM batches').n;}
     if(p.includes('inventory')){result.lowCount=this.all('SELECT m.id FROM medicines m LEFT JOIN batches b ON b.medicine_id=m.id WHERE m.active=1 GROUP BY m.id HAVING COALESCE(SUM(b.quantity),0)<=m.reorder_level').length;result.expiringCount=this.all("SELECT b.id FROM batches b WHERE b.quantity>0 AND b.expiry<=date('now','+'||?||' days')",this.setting('low_stock_days')).length;}
