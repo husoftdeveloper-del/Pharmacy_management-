@@ -30,7 +30,11 @@ export async function renderUsers(container,{onSaved}={}){
       field('role',user.role||'cashier',{options:['admin','pharmacist','cashier','accountant'].map(value=>({value,label:t(value)})),required:true,blank:false})+
       field('password','',{type:'password',required:!user.id,label:'password',hint:t('passwordHint')})+
       `<div class="full"><h3>${e(t('permissions'))}</h3><div class="permissions-grid">${modules.map(key=>`<label><input type="checkbox" name="permission_${key}" ${admin||(overrides[key]??defaults[user.role||'cashier'].includes(key))?1:0} ${admin?'disabled checked':''}>${e(t(key))}</label>`).join('')}</div><p class="permission-note">${e(t('permissionNote'))}</p></div>`+
-      field('active',user.active??1,{type:'checkbox'})
+      field('active',user.active??1,{type:'checkbox'})+
+      // So this member of staff can get back into their own account from the
+      // sign-in screen without an email address. The answer is stored hashed.
+      field('recoveryQuestion',user.recovery_question||'',{label:'recoveryQuestionLabel',placeholder:t('recoveryQuestionPlaceholder')})+
+      field('recoveryAnswer','',{label:'recoveryAnswerLabel',placeholder:t('recoveryAnswerPlaceholder')})
     ),user.id?t('save'):t('create'));
     m.root.querySelector('[name=role]').onchange=event=>{
       const role=event.target.value;

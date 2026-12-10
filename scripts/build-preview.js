@@ -53,6 +53,10 @@ function toHTML(template, about) {
   // Every remaining choice keeps its sign-in branch: ${setup?'a':'b'} -> b.
   html = html.replace(/\$\{setup\?'([^']*)':'([^']*)'\}/g, (_, first, second) => second);
   html = html.replace(/\$\{setup\?10:1\}/g, '1');
+  // The Forgot password link is not shown on the first-run screen, so its whole
+  // ${setup ? '' : `...`} branch is dropped here - and the browser preview keeps
+  // the link that ships, drawn from the same markup.
+  html = html.replace(/\$\{setup\?'':`[\s\S]*?`\}/g, (match) => match.slice(match.indexOf('`') + 1, match.lastIndexOf('`')));
   html = html.replace(/\$\{brand\(\)\}/g, BRAND);
   html = html.replace(/\$\{icon\('([a-z]+)',?\s*\d*\)\}/g, (_, name) => `<span class="preview-icon" data-icon="${name}"></span>`);
   html = html.replace(/\$\{languageButtons\(\)\}/g, LANGUAGES);
@@ -62,6 +66,13 @@ function toHTML(template, about) {
   html = html.replace(/\$\{APP_BUILD\}/g, build);
   // Paths are written for src/scripts/app.js; the preview page sits next to assets/.
   html = html.replace(/src="\.\.\/assets\//g, 'src="assets/');
+  // Wording inside the delivered markup is resolved from the real dictionary,
+  // so the preview says exactly what the program says.
+  const i18n = read('src/scripts/i18n.js');
+  html = html.replace(/\$\{e\(t\('([a-zA-Z]+)'\)\)\}/g, (_, key) => {
+    const found = i18n.match(new RegExp(`(?:^|[,{\\s])${key}:'([^']*)'`, 'm'));
+    return found ? found[1] : key;
+  });
   const left = html.match(/\$\{[^}]*\}/g);
   if (left) throw new Error(`the preview does not know how to draw: ${left.join(', ')}`);
   return html;

@@ -394,6 +394,38 @@ async function dispatch(event, request) {
   // has run out cannot sign in, so it cannot ask for a licence while signed in.
   // The request carries both keys and everything else about it is checked above.
   if (c==='renewLicence') return renewLicence(p);
+  /* Forgot the password. Both channels are public for the same reason the
+     sign-in screen is: the person who cannot sign in cannot ask while signed in.
+     service.resetPassword() does the checking; this adds the one fact only the
+     desktop can know - whether the code typed is the Serial key that licensed
+     this computer. */
+  if (c==='resetLookup') return service.resetLookup(p);
+  if (c==='resetPassword') {
+    const supplied = String(p.ownerKey || '');
+    const here = licence.status({ files: licenceFiles() });
+    const remembered = rememberedLicence();
+    const valid = supplied ? [here, remembered].some((candidate) => {
+      if (!candidate || !candidate.found) return false;
+      const usable = candidate.expiresAt ? Date.parse(candidate.expiresAt) : null;
+      return String(candidate.key || '').toUpperCase() === supplied.toUpperCase() && (usable === null || usable >= Date.now() - 60000);
+    }) : false;
+    // Also accept the serial the customer was given (TIT1-...), checked with the
+    // same rule the renewal screen uses, so either key form works.
+    const setup = !valid && supplied ? renew.renewal({
+      serial: supplied,
+      pharmacy: installerPharmacy() || 'this pharmacy',
+      publicKeyPem: licencePublicKey(),
+      current: here,
+      remembered: here.found ? null : remembered
+    }) : null;
+    const ownerKeyValid = Boolean(valid || (setup && setup.days !== undefined));
+    service.ownerKeyValid = () => ownerKeyValid;
+    try {
+      return service.resetPassword(p);
+    } finally {
+      delete service.ownerKeyValid;
+    }
+  }
   if (c==='setup') { assertLicence();const result=service.setup(p);return {...result,token:createSession(event,result.user)}; }
   if (c==='login') {
     // A licence that has run out stops here, before the password is checked, so
@@ -450,6 +482,8 @@ async function dispatch(event, request) {
   if(c==='prescriptionFile')return service.prescriptionFile(user,p.id);
   if(c==='cancelPrescription')return service.cancelPrescription(user,p.id);
   if(c==='saveUser')return service.saveUser(user,p);
+  if(c==='recoveryStatus')return service.recoveryStatus(user);
+  if(c==='saveRecovery')return service.saveRecovery(user,p);
   if(c==='settings')return service.settings(user,p);
   if(c==='profile')return service.profile(user,p);
   if(c==='changePassword')return service.changePassword(user,p);

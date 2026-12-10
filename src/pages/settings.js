@@ -80,6 +80,20 @@ export async function render(root,params={}){
           <footer class="form-footer"><button class="btn btn-primary" type="submit"><span>${e(t('updatePassword'))}</span></button></footer>
         </form>
       </section>
+      <!-- How this account gets back in on a computer with no email address. -->
+      <section class="card settings-card">
+        <header class="settings-card-head">${icon('key',18)}<div><h2>${e(t('recoverySection'))}</h2><p>${e(t('recoverySectionHint'))}</p></div></header>
+        <form class="record-form" id="recovery-form">
+          <div class="form-grid">
+            ${field('recoveryQuestion',state.recovery?.question||'',{label:'recoveryQuestionLabel',placeholder:t('recoveryQuestionPlaceholder')})}
+            ${field('recoveryAnswer','',{label:'recoveryAnswerLabel',placeholder:t('recoveryAnswerPlaceholder')})}
+          </div>
+          <p class="settings-role" id="recovery-state">${e(state.recovery?.question?t('recoverySaved'):t('recoveryNone'))}</p>
+          <div class="form-error" role="alert"></div>
+          <footer class="form-footer"><button class="btn btn-primary" type="submit"><span>${e(t('createRecovery'))}</span></button></footer>
+          <p class="settings-note">${e(t('recoveryOwnerDoor'))}</p>
+        </form>
+      </section>
     </div>`;
   };
 
@@ -404,6 +418,20 @@ export async function render(root,params={}){
           formEl.reset();
           formEl.querySelector('.form-error').textContent='';
           toast(t('passwordChanged'));
+        }catch(error){formEl.querySelector('.form-error').textContent=error.message;}
+      };
+      body.querySelector('#recovery-form').onsubmit=async event=>{
+        event.preventDefault();
+        const formEl=event.currentTarget;
+        const data=Object.fromEntries(new FormData(formEl));
+        try{
+          await api('saveRecovery',{question:data.recoveryQuestion,answer:data.recoveryAnswer});
+          state.recovery={question:data.recoveryQuestion};
+          formEl.querySelector('[name=recoveryAnswer]').value='';
+          formEl.querySelector('.form-error').textContent='';
+          const line=body.querySelector('#recovery-state');
+          if(line)line.textContent=t('recoverySaved');
+          toast(t('recoverySaved'));
         }catch(error){formEl.querySelector('.form-error').textContent=error.message;}
       };
       return;
