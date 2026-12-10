@@ -52,14 +52,17 @@ const pages = [
 ];
 
 const steps = [
-  ['1', 'Install the License Generator first', `Run <b>Generator-Setup-${generator}.exe</b> on the owner's computer. It creates the licence for a customer: choose the product, the customer name and how long the licence lasts (1 month, 3 months, 6 months, 1 year), then press <b>Generate</b>.`],
-  ['2', 'Copy the six-character key', 'The generator shows an install key such as <code>AB12CD</code>. That key, plus the licence file the generator saves, is what the customer needs.'],
-  ['3', 'Install the Pharmacy setup', 'Run <b>Pharmacy-Setup-build' + build.replace('build.', '') + '.exe</b> on the pharmacy computer. The wizard asks for two things: <b>Enter your Pharmacy Name</b> and the <b>six-character serial key</b>.'],
-  ['4', 'Sign in and create the administrator', 'On first start the name from the wizard is already filled in. Create the administrator account (username and a password of at least 10 characters) and the pharmacy opens.'],
-  ['5', 'Add the medicines and the suppliers', '<b>Medicines</b> → add each medicine with its sale price, cost and reorder level. <b>Suppliers</b> → add the companies the pharmacy buys from.'],
-  ['6', 'Receive the stock', '<b>Purchases</b> → new purchase → choose the supplier, then each medicine with its batch number, expiry date and quantity. The stock is now on the shelves in the app.'],
-  ['7', 'Start selling', '<b>Point of sale</b> → search the medicine → choose the batch → take the money → print the invoice.'],
-  ['8', 'Watch the numbers', '<b>Ledger</b> shows the real profit, <b>Reports</b> exports what an accountant asks for, and the <b>Dashboard</b> warns before a medicine runs out.']
+  // The first thing a new owner does is get the newest program on the Desktop —
+  // one file, one double click. The licence comes after the program is there.
+  ['1', 'Double-click get-latest.bat, and the newest version arrives', `Put <b>get-latest.bat</b> on the Desktop and double-click it. It pulls the newest program and then downloads the newest installer, <b>Pharmacy-Setup-build${build.replace('build.', '')}.exe</b>, into the same folder, named <code>Pharmacy_${version}</code>. Nothing else is pressed and nothing older is deleted: the previous installers stay in the <b>old</b> folder.`],
+  ['2', 'Run the Pharmacy setup', `Double-click <b>Pharmacy-Setup-build${build.replace('build.', '')}.exe</b> from that folder. The wizard asks for two things: <b>Enter your Pharmacy Name</b> and the <b>six-character serial key</b>.`],
+  ['3', 'Sign in and create the administrator', 'On first start the name from the wizard is already filled in. Create the administrator account (username and a password of at least 10 characters) and the pharmacy opens.'],
+  ['4', 'Install the License Generator (on your own computer)', `Only when the pharmacy needs a licence: run <b>Generator-Setup-${generator}.exe</b> on your computer — not on the pharmacy's. It creates the licence: choose the product, the customer name and how long the licence lasts (1 month, 3 months, 6 months, 1 year), then press <b>Generate</b>.`],
+  ['5', 'Copy the six-character key to the pharmacy', 'The generator shows an install key such as <code>AB12CD</code>. That key, plus the licence file the generator saves, is what the customer needs — write it in the wizard, or in <b>Renew Serial key</b> on the sign-in screen when a licence ends.'],
+  ['6', 'Add the medicines and the suppliers', '<b>Medicines</b> → add each medicine with its sale price, cost and reorder level. <b>Suppliers</b> → add the companies the pharmacy buys from.'],
+  ['7', 'Receive the stock', '<b>Purchases</b> → new purchase → choose the supplier, then each medicine with its batch number, expiry date and quantity. The stock is now on the shelves in the app.'],
+  ['8', 'Start selling', '<b>Point of sale</b> → search the medicine → choose the batch → take the money → print the invoice.'],
+  ['9', 'Watch the numbers', '<b>Ledger</b> shows the real profit, <b>Reports</b> exports what an accountant asks for, and the <b>Dashboard</b> warns before a medicine runs out.']
 ];
 
 const faq = [
@@ -162,7 +165,7 @@ function build_() {
 <div class="wrap">
 
   <h2>Start here</h2>
-  <p class="lead">Eight steps from a new computer to the first invoice. Nothing here needs an internet connection.</p>
+  <p class="lead">Nine steps from a new computer to the first invoice. Only step 1 needs the internet; everything after it works offline.</p>
   <ol class="steps">${stepsHtml}</ol>
   <div class="box"><b>One thing to remember:</b> the licence is what proves the pharmacy bought the program. Keep the licence file and the six-character key in a safe place — and take a backup from <b>Settings → Backup</b> every week.</div>
 
