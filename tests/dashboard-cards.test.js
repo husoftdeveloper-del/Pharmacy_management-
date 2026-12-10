@@ -165,3 +165,17 @@ test('nilai inventaris dijelaskan dengan angka yang sama di tiga bahasa pun teta
     assert.equal(found, 3, `${key} is in en, ps and fa-AF`);
   }
 });
+
+test('every channel the explanation asks for is allowed through the preload', () => {
+  // The renderer may only call channels listed in preload.js. A channel that is
+  // rpc-routed in main.js but missing there fails at runtime with "not
+  // available" - which is exactly how the smoke test caught this once.
+  const preload = fs.readFileSync(path.join(root, 'preload.js'), 'utf8');
+  const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+  assert.match(main, /c==='inventoryValue'\)return service\.inventoryValue\(user\)/, 'main routes the call');
+  assert.match(preload, /'dashboard','inventoryValue'/, 'preload allows it');
+  const dialog = fs.readFileSync(path.join(root, 'src/components/inventory-value.js'), 'utf8');
+  for (const channel of [...dialog.matchAll(/api\('([a-zA-Z]+)'/g)].map((m) => m[1])) {
+    assert.ok(preload.includes(`'${channel}'`), `${channel} is allowed`);
+  }
+});
