@@ -1,6 +1,6 @@
 import {api,state,escapeHTML as e} from '../scripts/api.js';
 import {t,setLanguage,translatePage} from '../scripts/i18n.js';
-import {icon,button,form,field,bindForm,toast,run,confirmAction} from '../components/ui.js';
+import {icon,button,form,field,bindForm,toast,run,confirmAction,modal} from '../components/ui.js';
 import {renderUsers} from '../components/user-admin.js';
 import {APP_LABEL,APP_BUILD,APP_VERSION} from '../scripts/version.js';
 import {alertEnabled,desktopPermission,requestDesktopPermission,playSaleSound,notifyDesktop} from '../scripts/alerts.js';
@@ -319,9 +319,9 @@ export async function render(root,params={}){
   /* The books the owner can empty, with how many rows each one holds right now.
      The counts are a report, not a guess: the removal reads the same groups in
      the database, so what the card says is what is deleted. */
-  const BOOK_KEYS = ['medicines','sales','purchases','money','staff'];
+  const BOOK_KEYS = ['medicines','sales','purchases','money','staff','history'];
   let bookCounts = null;
-  const bookLabel = key => t(`book${key[0].toUpperCase()}${key.slice(1)}`);
+  const bookLabel = key => t(key==='history'?'bookHistory':`book${key[0].toUpperCase()}${key.slice(1)}`);
   const bookLine = key => {
     const n = bookCounts ? Number(bookCounts[key] || 0) : null;
     return n === null ? t('removeDemoChecking') : n ? `${n} ${t('records')}` : t('removeDemoNone');
@@ -332,6 +332,45 @@ export async function render(root,params={}){
       const line = root.querySelector(`#book-count-${key}`);
       if(line) line.textContent = bookLine(key);
     }
+  });
+
+  /* The last gate before everything goes: the administrator types the word that
+     the dialog asks for. A yes/no is too easy to hit by accident, and this is the
+     one action in the program that cannot be undone from inside it - only from
+     the copy taken a moment earlier. */
+  const RESET_WORD = 'RESET';
+  const askReset = () => new Promise(resolve => {
+    const body = modal(t('emptyConfirmTitle'), `
+      <div class="confirm-message">
+        <p>${e(t('emptyConfirmBody'))}</p>
+        <ul class="reset-keeps">
+          <li>${e(t('emptyKeepsUsers'))}</li>
+          <li>${e(t('emptyKeepsSettings'))}</li>
+          <li>${e(t('emptyKeepsLicence'))}</li>
+        </ul>
+        <p class="reset-warn">${e(t('emptyWarnIrreversible'))}</p>
+      </div>
+      <label class="field"><span>${e(t('emptyTypeWord'))} <b class="mono">${RESET_WORD}</b></span>
+        <input id="reset-word" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${RESET_WORD}">
+      </label>
+      <div class="form-error" role="alert"></div>
+      <footer class="form-footer">${button(t('cancel'),'','secondary','data-cancel')}${button(t('emptyNow'),'trash','primary','id="reset-go" disabled')}</footer>`);
+    const input = body.querySelector('#reset-word');
+    const go = body.querySelector('#reset-go');
+    const error = body.querySelector('.form-error');
+    input.oninput = () => {
+      const matches = input.value.trim().toUpperCase() === RESET_WORD;
+      go.disabled = !matches;
+      error.textContent = '';
+      if (matches) input.dataset.ok = '1'; else delete input.dataset.ok;
+    };
+    body.querySelector('[data-cancel]').onclick = () => { document.querySelector('#modal-root').innerHTML = ''; resolve(false); };
+    go.onclick = () => {
+      if (input.value.trim().toUpperCase() !== RESET_WORD) { error.textContent = t('emptyTypeWordWrong'); return; }
+      document.querySelector('#modal-root').innerHTML = '';
+      resolve(true);
+    };
+    input.focus();
   });
 
   const paintData=()=>{
@@ -643,7 +682,7 @@ export async function render(root,params={}){
       loadBookCounts();
       body.querySelector('#empty-books')?.addEventListener('click',()=>run(async()=>{
         if(bookCounts && !Object.values(bookCounts).some(n=>Number(n)>0)){ toast(t('emptyNothing'),'error'); return; }
-        if(!await confirmAction(t('emptyTitle'),t('emptyConfirm'))) return;
+        if(!await askReset()) return;
         const result = await api('emptyBooks');
         toast(`${Number(result.total)||0} ${t('records')}`);
         if(result.backup) toast(t('backupSavedTo')+': '+result.backup);

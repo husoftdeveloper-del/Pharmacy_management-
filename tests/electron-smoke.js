@@ -114,8 +114,8 @@ app.whenReady().then(async()=>{
   // Data tab: emptying the books, with a live count of each, sits under the backups.
   await run("document.querySelector('[data-tab=data]').click();return true;");
   await pause(260);
-  assert.ok(await run("return !!document.querySelector('#empty-books')"),'the empty-the-books button is on the Data tab');
-  assert.equal(await run("return document.querySelectorAll('[id^=book-count-]').length"),5,'each book shows its own count');
+  assert.ok(await run("return !!document.querySelector('#empty-books')"),'the reset button is on the Data tab');
+  assert.equal(await run("return document.querySelectorAll('[id^=book-count-]').length"),6,'each book shows its own count, history included');
   await until(()=>run("return !/Checking/.test(document.querySelector('#book-count-medicines').textContent)"),'book counts fill in');
   // The client copy: the button is on the Data tab, next to the backups.
   assert.ok(await run("return !!document.querySelector('#export-db')"),'the database export button is on the Data tab');

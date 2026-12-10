@@ -530,21 +530,22 @@ async function dispatch(event, request) {
     rememberBackup('manual',result.path);transaction(db,()=>audit(db,user,'backup','database',result.path));
     return {path:result.path};
   }
-  /* Emptying the books: the owner chooses what goes (medicines, sales, purchases,
-     money, staff) and it goes completely. A copy of the whole database is taken
-     first, in the backup folder he already chose, so the day before is never
-     lost. Settings, users and the chart of accounts stay - they are the program. */
+  /* Resetting the data completely: every medicine, sale, purchase, expense, staff
+     record and the activity history go; users, settings, the chart of accounts and
+     the licence stay, so the same administrator signs in to an empty pharmacy. The
+     ids start at 1 again. A copy of the whole database is written first, in the
+     backup folder he already chose, and nothing is removed if that copy fails. */
   if(c==='bookCounts'){
     service.require(user,'settings',true);
     return service.bookCounts(user);
   }
   if(c==='emptyBooks'){
     service.require(user,'settings',true);
-    if(user.role!=='admin')throw new Error('Only an administrator can empty the books.');
+    if(user.role!=='admin')throw new Error('Only an administrator can reset the data.');
     const config=backupConfig();
     let saved=null;
     try{const copy=await autoBackup.run(db,config.folder,'manual',config.copies);saved=copy.path;rememberBackup('manual',copy.path);}
-    catch(error){console.warn(`[empty] backup before emptying failed: ${error.message}`);throw new Error('A backup could not be taken, so nothing was removed. Check the backup folder in Settings.');}
+    catch(error){console.warn(`[reset] backup before the reset failed: ${error.message}`);throw new Error('A backup could not be taken, so nothing was removed. Check the backup folder in Settings.');}
     const result=service.emptyBooks(user);
     return {...result,backup:saved};
   }
