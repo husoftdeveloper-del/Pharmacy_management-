@@ -111,6 +111,14 @@ app.whenReady().then(async()=>{
     const tabText=await run("return document.querySelector('#settings-body').innerText");
     assert.ok(tabText.toLowerCase().includes(needle.toLowerCase()),tabKey+' tab renders '+needle+': '+tabText.slice(0,160));
   }
+  // Data tab: the sample-record card, with a live count, sits under the backups.
+  await run("document.querySelector('[data-tab=data]').click();return true;");
+  await pause(260);
+  assert.ok(await run("return !!document.querySelector('#remove-demo')"),'the sample-record button is on the Data tab');
+  await until(()=>run("return (document.querySelector('#demo-count')?.textContent||'').trim().length>0"),'sample-record count fills in');
+  assert.ok(await run("return !/Checking/.test(document.querySelector('#demo-count').textContent)"),'the count is the real number, not a placeholder');
+  // The client copy: the button is on the Data tab, next to the backups.
+  assert.ok(await run("return !!document.querySelector('#export-db')"),'the database export button is on the Data tab');
   // License tab: the app reads the key the setup wrote and shows when it ends.
   await run("document.querySelector('[data-tab=license]').click();return true;");
   await pause(220);

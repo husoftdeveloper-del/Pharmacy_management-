@@ -530,6 +530,22 @@ async function dispatch(event, request) {
     rememberBackup('manual',result.path);transaction(db,()=>audit(db,user,'backup','database',result.path));
     return {path:result.path};
   }
+  /* Removing demonstration records: a copy is taken first, in the same backup
+     folder the owner already chose, so there is always a way back. Only the rows
+     the demonstration wrote are deleted - see service.removeDemoData(). */
+  if(c==='demoData'){
+    service.require(user,'settings');
+    return service.demoData(user);
+  }
+  if(c==='removeDemoData'){
+    service.require(user,'settings',true);
+    if(user.role!=='admin')throw new Error('Only an administrator can remove the demonstration records.');
+    const config=backupConfig();
+    let saved=null;
+    try{const copy=await autoBackup.run(db,config.folder,'manual',config.copies);saved=copy.path;rememberBackup('manual',copy.path);}catch(error){console.warn(`[demo] backup before removal failed: ${error.message}`);throw new Error('A backup could not be taken, so nothing was removed. Check the backup folder in Settings.');}
+    const result=service.removeDemoData(user);
+    return {...result,backup:saved};
+  }
   if(c==='backupChooseFolder'){
     service.require(user,'settings');
     const win=senderWindow(event);
@@ -552,6 +568,24 @@ async function dispatch(event, request) {
     const result=await dialog.showSaveDialog(win,{title:'Save encrypted-at-rest storage is your responsibility',defaultPath:`pharmacy-backup-${new Date().toISOString().slice(0,10)}.sqlite`,filters:[{name:'SQLite backup',extensions:['sqlite']}]});
     if(result.canceled)return {cancelled:true};
     await backupDatabase(db,result.filePath);transaction(db,()=>audit(db,user,'backup','database'));return {path:result.filePath};
+  }
+  /* Hand the database to the client: one verified copy, named after the pharmacy
+     and the day, so it can be sent as it is. The copy is checked before the path
+     is returned - a file that opens is the only one worth handing over. */
+  if(c==='exportDatabase'){
+    service.require(user,'backup',true);
+    if(user.role!=='admin')throw new Error('Only an administrator can export the database.');
+    const win=senderWindow(event);
+    const name=(service.setting('pharmacy_name')||'pharmacy').replace(/[^\w.-]+/g,'-').replace(/^-+|-+$/g,'')||'pharmacy';
+    const today=new Date().toISOString().slice(0,10);
+    const result=await dialog.showSaveDialog(win,{title:'Save the database for the client',defaultPath:`Pharmacy-Database-${name}-${today}.sqlite`,filters:[{name:'SQLite database',extensions:['sqlite']}]});
+    if(result.canceled)return {cancelled:true};
+    const target=result.filePath.endsWith('.sqlite')?result.filePath:`${result.filePath}.sqlite`;
+    if(fs.existsSync(target))throw new Error('A file with that name is already there. Choose another name.');
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    await backupDatabase(db,target);
+    transaction(db,()=>audit(db,user,'export_database','database',target));
+    return {path:target};
   }
   if(c==='restore'){
     service.require(user,'backup',true);if(user.role!=='admin')throw new Error('Only an administrator may restore a database.');

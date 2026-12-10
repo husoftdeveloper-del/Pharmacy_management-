@@ -316,6 +316,18 @@ export async function render(root,params={}){
     try{return new Intl.DateTimeFormat(state.preferences.language==='en'?'en-GB':state.preferences.language,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(value));}
     catch{return value;}
   };
+  /* How many demonstration rows are still in the books. Read once when the Data
+     tab opens; the count is only a report, the removal is done by name in the
+     database (demo_rows), never by a guess. */
+  let demoCount = null;
+  const demoSummary = () => demoCount === null ? t('removeDemoChecking') : demoCount ? `${demoCount} ${t('records')}` : t('removeDemoNone');
+  const loadDemoCount = () => run(async()=>{
+    const info = await api('demoData');
+    demoCount = Number(info.marked) || 0;
+    const line = root.querySelector('#demo-count');
+    if(line) line.textContent = demoSummary();
+  });
+
   const paintData=()=>{
     const admin=state.user.role==='admin';
     const status=backupInfo||{auto:true,onClose:true,folder:'',copies:14,count:0,last:null,lastKind:''};
@@ -360,6 +372,30 @@ export async function render(root,params={}){
         <div class="data-row">
           <div class="data-copy"><strong>${e(t('restoreDataHint'))}</strong><small>${e(t('backupWarning'))}</small></div>
           ${admin?button(t('restore'),'shield','secondary','id="restore-now"'):`<span class="badge muted">${e(t('adminOnly'))}</span>`}
+        </div>
+      </div>
+    </section>
+    <!-- Sample rows from an older demonstration build, in one place, so they can
+         be taken out of the shop's own books in a single step. Nothing the
+         pharmacy entered is ever in this list. -->
+    <section class="card settings-card demo-card">
+      <header class="settings-card-head">${icon('trash',18)}<div><h2>${e(t('removeDemoTitle'))}</h2><p>${e(t('removeDemoHint'))}</p></div></header>
+      <div class="data-rows">
+        <div class="data-row">
+          <div class="data-copy"><strong id="demo-count">${e(demoSummary())}</strong><small>${e(t('removeDemoWhat'))}</small></div>
+          ${admin?button(t('removeDemoNow'),'trash','secondary','id="remove-demo"'):`<span class="badge muted">${e(t('adminOnly'))}</span>`}
+        </div>
+      </div>
+      <p class="backup-last"><em>${e(t('removeDemoBackup'))}</em></p>
+    </section>
+    <!-- The copy that goes to the client: the whole database in one file, saved
+         wherever the owner chooses, so it can be sent as it is. -->
+    <section class="card settings-card export-card">
+      <header class="settings-card-head">${icon('download',18)}<div><h2>${e(t('exportDbTitle'))}</h2><p>${e(t('exportDbHint'))}</p></div></header>
+      <div class="data-rows">
+        <div class="data-row">
+          <div class="data-copy"><strong>${e(t('exportDbWhat'))}</strong><small>${e(t('exportDbNote'))}</small></div>
+          ${admin?button(t('exportDbNow'),'download','primary','id="export-db"'):`<span class="badge muted">${e(t('adminOnly'))}</span>`}
         </div>
       </div>
     </section></div>`;
@@ -595,6 +631,25 @@ export async function render(root,params={}){
       });
       body.querySelector('#restore-now')?.addEventListener('click',()=>run(async()=>{
         if(await confirmAction(t('restore'),t('restoreConfirm'))){const result=await api('restore');if(!result.cancelled)toast(t('success'));}
+      }));
+      /* Remove the demonstration rows. A copy of the database is taken first by
+         the shell, so the shop can always be put back; only the rows the
+         demonstration wrote are deleted. */
+      loadDemoCount();
+      body.querySelector('#remove-demo')?.addEventListener('click',()=>run(async()=>{
+        if(!await confirmAction(t('removeDemoTitle'),t('removeDemoConfirm')))return;
+        const result=await api('removeDemoData');
+        const count=Number(result.total)||0;
+        toast(count?`${count} ${t('records')}`:t('removeDemoNone'));
+        if(result.backup)toast(t('backupSavedTo')+': '+result.backup);
+        demoCount=0;
+        await loadBackupInfo();
+        await paint();
+      }));
+      body.querySelector('#export-db')?.addEventListener('click',()=>run(async()=>{
+        const result=await api('exportDatabase');
+        if(result.cancelled)return;
+        toast(t('exportDbSaved')+': '+result.path);
       }));
     }
   };
