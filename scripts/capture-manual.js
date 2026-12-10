@@ -53,9 +53,8 @@ async function until(fn, label) {
 
 /** Demo data: the screenshots in the manual must not be empty, but a pharmacy
     that reads the manual must never find those rows in its own database. They
-    are therefore written straight into this capture copy of the database - and
-    every row is marked in demo_rows, so the screenshot shop can be wiped again
-    without a trace. Nothing here runs in the delivered program. */
+    exist only in this throwaway capture copy of the database (a fresh temporary
+    folder, deleted after the pictures are taken), never in a delivered program. */
 const DEMO = `(async()=>{
   const api = window.pharmacy.invoke;
   const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -91,26 +90,6 @@ const DEMO = `(async()=>{
   return true;
 })()`;
 
-/* Mark every row the demonstration wrote. The capture database is a fresh one,
-   so everything outside the rows the program itself creates at setup belongs to
-   the demonstration - marking by table is exact, and it catches the payment, the
-   journal and the stock movement that point back at a sample sale. */
-const DEMO_KEEP = ['settings','locations','accounts','users','audit_logs','password_resets','demo_rows'];
-function markDemoRows() {
-  const { DatabaseSync } = require('node:sqlite');
-  const db = new DatabaseSync(path.join(directory, 'pharmacy.sqlite'));
-  try {
-    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
-    const mark = db.prepare('INSERT OR IGNORE INTO demo_rows(table_name,row_id) VALUES (?,?)');
-    for (const { name } of tables) {
-      if (DEMO_KEEP.includes(name)) continue;
-      for (const row of db.prepare(`SELECT id FROM ${name}`).all()) mark.run(name, row.id);
-    }
-  } finally {
-    db.close();
-  }
-}
-
 app.whenReady().then(async () => {
   let win;
   await until(async () => {
@@ -137,9 +116,6 @@ app.whenReady().then(async () => {
   // The demo data is best effort: a page that fails to open is still captured.
   try {
     await run(DEMO);
-    // Every row that was just made is marked in demo_rows, so the screenshot
-    // database can be emptied again exactly - the marks are never shipped.
-    await markDemoRows();
   } catch (error) {
     console.log(`demo data: ${error.message}`);
   }

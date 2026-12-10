@@ -221,3 +221,11 @@
   .data-actions{padding:14px 16px 4px;flex-wrap:wrap}
   .backup-last{padding:4px 16px 16px}
 }
+/* Emptying the books: a tick, then what the book holds. The whole row is the
+   label, so the number is as easy to hit as the box. */
+.empty-book{display:flex;align-items:center;gap:12px;cursor:pointer}
+.empty-book input{width:16px;height:16px;accent-color:var(--primary);flex:0 0 auto;cursor:pointer}
+.empty-book span{display:grid;gap:4px;min-width:0}
+.empty-book input:disabled{cursor:not-allowed}
+.empty-book input:disabled+span{opacity:.6}
+.demo-card .form-footer{padding:16px 22px 6px;justify-content:flex-end}

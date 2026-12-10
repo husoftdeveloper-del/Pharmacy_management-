@@ -530,20 +530,22 @@ async function dispatch(event, request) {
     rememberBackup('manual',result.path);transaction(db,()=>audit(db,user,'backup','database',result.path));
     return {path:result.path};
   }
-  /* Removing demonstration records: a copy is taken first, in the same backup
-     folder the owner already chose, so there is always a way back. Only the rows
-     the demonstration wrote are deleted - see service.removeDemoData(). */
-  if(c==='demoData'){
-    service.require(user,'settings');
-    return service.demoData(user);
-  }
-  if(c==='removeDemoData'){
+  /* Emptying the books: the owner chooses what goes (medicines, sales, purchases,
+     money, staff) and it goes completely. A copy of the whole database is taken
+     first, in the backup folder he already chose, so the day before is never
+     lost. Settings, users and the chart of accounts stay - they are the program. */
+  if(c==='bookCounts'){
     service.require(user,'settings',true);
-    if(user.role!=='admin')throw new Error('Only an administrator can remove the demonstration records.');
+    return service.bookCounts(user);
+  }
+  if(c==='emptyBooks'){
+    service.require(user,'settings',true);
+    if(user.role!=='admin')throw new Error('Only an administrator can empty the books.');
     const config=backupConfig();
     let saved=null;
-    try{const copy=await autoBackup.run(db,config.folder,'manual',config.copies);saved=copy.path;rememberBackup('manual',copy.path);}catch(error){console.warn(`[demo] backup before removal failed: ${error.message}`);throw new Error('A backup could not be taken, so nothing was removed. Check the backup folder in Settings.');}
-    const result=service.removeDemoData(user);
+    try{const copy=await autoBackup.run(db,config.folder,'manual',config.copies);saved=copy.path;rememberBackup('manual',copy.path);}
+    catch(error){console.warn(`[empty] backup before emptying failed: ${error.message}`);throw new Error('A backup could not be taken, so nothing was removed. Check the backup folder in Settings.');}
+    const result=service.emptyBooks(user);
     return {...result,backup:saved};
   }
   if(c==='backupChooseFolder'){
