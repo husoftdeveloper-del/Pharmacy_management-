@@ -123,3 +123,15 @@ test('a credit bill sent with paid 0 is still credit, not a part payment', (t) =
   const part = s.receivePurchase(admin, { supplierId: supplier, invoiceNo: '', paymentMethod: 'cash', accountId: 1, paid: '5', items: [{ medicineId: medicine.id, locationId: 1, batchNo: 'B2', expiry: '2030-12-31', quantity: 1, cost: 10 }] });
   assert.equal(s.purchaseBook(admin).rows.find(entry => entry.id === part.id).due, 5);
 });
+
+test('the row labels reach the service under the names it validates', async () => {
+  // The row says "qty" because the column is narrow; the service reads
+  // "quantity". A wrong name is refused as "Invalid quantity" after the dialog
+  // has already closed, so the mapping is checked here.
+  const source = fs.readFileSync(path.join(root, 'src/components/new-purchase.js'), 'utf8');
+  assert.match(source, /quantity: values\.qty/, 'qty becomes quantity');
+  const { purchasePayload } = await import('../src/scripts/payloads.js');
+  const payload = purchasePayload({ supplier_id: '1', invoice_no: '', discount: '0', paid: '0', method: 'credit' }, [{ medicine_id: '1', location_id: '1', batch_no: 'B', expiry: '2030-12-31', quantity: '5', cost: '10', price: '15' }]);
+  assert.equal(payload.items[0].quantity, '5');
+  assert.equal(payload.items[0].price, '15');
+});

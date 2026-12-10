@@ -171,7 +171,12 @@ export async function newPurchase(onSaved) {
       const data = Object.fromEntries(new FormData(form));
       if (!data.supplier_id) throw new Error(t('chooseSupplier'));
       const rows = [...lines.querySelectorAll('.pf-line')];
-      const items = rows.map(line => Object.fromEntries([...line.querySelectorAll('[name]')].map(field => [field.name, field.value])));
+      // The row's short labels (qty, cost, price) become the contract's names
+      // (quantity, cost, price); purchasePayload sends them to the service.
+      const items = rows.map(line => {
+        const values = Object.fromEntries([...line.querySelectorAll('[name]')].map(field => [field.name, field.value]));
+        return {...values, quantity: values.qty};
+      });
       if (items.some(item => !item.medicine_id)) throw new Error(t('chooseMedicine'));
       if (items.some(item => !item.batch_no)) throw new Error(t('batchRequired'));
       if (items.some(item => !item.expiry)) throw new Error(t('expiryRequired'));
