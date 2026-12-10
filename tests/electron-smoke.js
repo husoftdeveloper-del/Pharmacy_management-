@@ -91,8 +91,10 @@ app.whenReady().then(async()=>{
   assert.equal(await run("return [...document.querySelectorAll('.settings-tab')].map(x=>x.textContent.trim()).join('|')"),'Profile|Pharmacy|Receipt|Notifications|Appearance|Users|Data|License','settings tab labels');
   assert.equal(await run("return document.querySelector('#page-content h1').textContent"),'Settings','settings heading');
   assert.ok(await run("return document.querySelector('.settings-heading p').textContent.includes('preferences')"),'settings hint sits under the heading');
-  assert.equal(await run("return document.querySelectorAll('.settings-card').length"),2,'profile tab shows two cards');
-  assert.equal(await run("return [...document.querySelectorAll('.settings-card h2')].map(x=>x.textContent).join('|')"),'Your Profile|Change Password','profile cards are titled');
+  assert.equal(await run("return document.querySelectorAll('.settings-card').length"),3,'profile tab: your profile, change password, and the way back in');
+  assert.equal(await run("return [...document.querySelectorAll('.settings-card h2')].map(x=>x.textContent).join('|')"),'Your Profile|Change Password|Getting back in','profile cards are titled');
+  // The recovery question is set here, so a forgotten password can be reset.
+  assert.equal(await run("return [...document.querySelectorAll('#recovery-form [name]')].map(x=>x.name).join(',')"),'recoveryQuestion,recoveryAnswer','recovery form fields');
   assert.equal(await run("return [...document.querySelectorAll('#profile-form [name]')].map(x=>x.name).join(',')"),'name,username','profile form fields');
   assert.equal(await run("return [...document.querySelectorAll('#password-form [name]')].map(x=>x.name).join(',')"),'currentPassword,newPassword,confirmPassword','password form fields');
   assert.ok(await run("return document.querySelector('.settings-role').textContent.includes('Admin')"),'profile shows the role');
