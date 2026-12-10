@@ -91,14 +91,3 @@ CREATE TABLE IF NOT EXISTS password_resets (
  reset_at TEXT NOT NULL DEFAULT '',
  used INTEGER NOT NULL DEFAULT 0 CHECK(used IN (0,1))
 );
--- Which rows the application wrote as a demonstration, so they can be removed
--- again in one step. The application no longer adds any: this table only exists
--- so the sample rows shipped by an older demo build can be found and deleted
--- exactly, without touching a single row the pharmacy itself entered.
-CREATE TABLE IF NOT EXISTS demo_rows (
- id INTEGER PRIMARY KEY,
- table_name TEXT NOT NULL,
- row_id INTEGER NOT NULL,
- created_at TEXT NOT NULL DEFAULT (datetime('now')),
- UNIQUE(table_name,row_id)
-);

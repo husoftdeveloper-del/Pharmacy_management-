@@ -316,16 +316,22 @@ export async function render(root,params={}){
     try{return new Intl.DateTimeFormat(state.preferences.language==='en'?'en-GB':state.preferences.language,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(value));}
     catch{return value;}
   };
-  /* How many demonstration rows are still in the books. Read once when the Data
-     tab opens; the count is only a report, the removal is done by name in the
-     database (demo_rows), never by a guess. */
-  let demoCount = null;
-  const demoSummary = () => demoCount === null ? t('removeDemoChecking') : demoCount ? `${demoCount} ${t('records')}` : t('removeDemoNone');
-  const loadDemoCount = () => run(async()=>{
-    const info = await api('demoData');
-    demoCount = Number(info.marked) || 0;
-    const line = root.querySelector('#demo-count');
-    if(line) line.textContent = demoSummary();
+  /* The books the owner can empty, with how many rows each one holds right now.
+     The counts are a report, not a guess: the removal reads the same groups in
+     the database, so what the card says is what is deleted. */
+  const BOOK_KEYS = ['medicines','sales','purchases','money','staff'];
+  let bookCounts = null;
+  const bookLabel = key => t(`book${key[0].toUpperCase()}${key.slice(1)}`);
+  const bookLine = key => {
+    const n = bookCounts ? Number(bookCounts[key] || 0) : null;
+    return n === null ? t('removeDemoChecking') : n ? `${n} ${t('records')}` : t('removeDemoNone');
+  };
+  const loadBookCounts = () => run(async()=>{
+    bookCounts = await api('bookCounts');
+    for(const key of BOOK_KEYS){
+      const line = root.querySelector(`#book-count-${key}`);
+      if(line) line.textContent = bookLine(key);
+    }
   });
 
   const paintData=()=>{
@@ -375,18 +381,18 @@ export async function render(root,params={}){
         </div>
       </div>
     </section>
-    <!-- Sample rows from an older demonstration build, in one place, so they can
-         be taken out of the shop's own books in a single step. Nothing the
-         pharmacy entered is ever in this list. -->
+    <!-- Emptying the books. A database that was used for practice can be handed
+         on as a clean start: every row of the books is removed, children before
+         parents, and the word counts are there so the owner sees what goes. -->
     <section class="card settings-card demo-card">
-      <header class="settings-card-head">${icon('trash',18)}<div><h2>${e(t('removeDemoTitle'))}</h2><p>${e(t('removeDemoHint'))}</p></div></header>
+      <header class="settings-card-head">${icon('trash',18)}<div><h2>${e(t('emptyTitle'))}</h2><p>${e(t('emptyHint'))}</p></div></header>
       <div class="data-rows">
-        <div class="data-row">
-          <div class="data-copy"><strong id="demo-count">${e(demoSummary())}</strong><small>${e(t('removeDemoWhat'))}</small></div>
-          ${admin?button(t('removeDemoNow'),'trash','secondary','id="remove-demo"'):`<span class="badge muted">${e(t('adminOnly'))}</span>`}
-        </div>
+        ${BOOK_KEYS.map(key=>`<div class="data-row">
+          <div class="data-copy"><strong>${e(bookLabel(key))}</strong><small id="book-count-${key}">${e(bookLine(key))}</small></div>
+        </div>`).join('')}
       </div>
-      <p class="backup-last"><em>${e(t('removeDemoBackup'))}</em></p>
+      <p class="backup-last"><em>${e(t('emptyBackup'))}</em></p>
+      <div class="form-footer">${admin?button(t('emptyNow'),'trash','secondary','id="empty-books"'):`<span class="badge muted">${e(t('adminOnly'))}</span>`}</div>
     </section>
     <!-- The copy that goes to the client: the whole database in one file, saved
          wherever the owner chooses, so it can be sent as it is. -->
@@ -632,17 +638,16 @@ export async function render(root,params={}){
       body.querySelector('#restore-now')?.addEventListener('click',()=>run(async()=>{
         if(await confirmAction(t('restore'),t('restoreConfirm'))){const result=await api('restore');if(!result.cancelled)toast(t('success'));}
       }));
-      /* Remove the demonstration rows. A copy of the database is taken first by
-         the shell, so the shop can always be put back; only the rows the
-         demonstration wrote are deleted. */
-      loadDemoCount();
-      body.querySelector('#remove-demo')?.addEventListener('click',()=>run(async()=>{
-        if(!await confirmAction(t('removeDemoTitle'),t('removeDemoConfirm')))return;
-        const result=await api('removeDemoData');
-        const count=Number(result.total)||0;
-        toast(count?`${count} ${t('records')}`:t('removeDemoNone'));
-        if(result.backup)toast(t('backupSavedTo')+': '+result.backup);
-        demoCount=0;
+      /* Empty the books. The shell writes a full copy first, so the day before is
+         always one Restore away. */
+      loadBookCounts();
+      body.querySelector('#empty-books')?.addEventListener('click',()=>run(async()=>{
+        if(bookCounts && !Object.values(bookCounts).some(n=>Number(n)>0)){ toast(t('emptyNothing'),'error'); return; }
+        if(!await confirmAction(t('emptyTitle'),t('emptyConfirm'))) return;
+        const result = await api('emptyBooks');
+        toast(`${Number(result.total)||0} ${t('records')}`);
+        if(result.backup) toast(t('backupSavedTo')+': '+result.backup);
+        bookCounts = null;
         await loadBackupInfo();
         await paint();
       }));
