@@ -65,6 +65,78 @@ const steps = [
   ['9', 'Watch the numbers', '<b>Ledger</b> shows the real profit, <b>Reports</b> exports what an accountant asks for, and the <b>Dashboard</b> warns before a medicine runs out.']
 ];
 
+/* The PDF speaks Pashto and shows the dashboard only.
+   The owner asked for two things at once: a printable guide in Pashto, and one
+   picture - the dashboard - instead of a photograph of every screen. The HTML
+   guide keeps its English text and its 22 screenshots; only the PDF uses these
+   strings, so nothing that already worked is taken away. */
+const PDF_TEXT = {
+  title: 'ستاسو د درملتون د پروګرام کارولو لارښود',
+  subtitle: 'لنډ او د عکسونو سره لارښود: هره پاڼه د څه لپاره ده، پروګرام څنګه نصب کړئ، او کله چې جواز پای ته ورسېږي څه وکړئ.',
+  startTitle: 'له دې ځایه پیل کړئ',
+  startLead: 'له یوه نوي کمپیوټر څخه تر لومړنۍ بل تر نهو ګامونو کې. یوازې لومړي ګام انټرنېټ ته اړتیا لري؛ نور هر څه بې انټرنېټه کار کوي.',
+  screensTitle: 'هره پاڼه، یو په یو',
+  screensLead: 'د چپ مینو په همدې ترتیب، تر څو لارښود د پرانیستي پروګرام سره تعقیب کړای شي.',
+  faqTitle: 'هغه پوښتنې چې پیرودونکي کوي',
+  faqLead: 'لنډ ځوابونه، په ساده ژبه.',
+  footer: 'د درملتون مدیریت',
+  screens: 'پاڼې',
+  oneThing: 'یوه خبره چې باید په یاد وي:',
+  oneThingBody: 'جواز هغه څه دي چې ثابتوي درملتون پروګرام اخیستی دی. د جواز فایل او شپږ توري کیلي په خوندي ځای کې وساتئ — او هره اونۍ د <b>ترتیبات ← بیک اپ</b> څخه بیک اپ واخلئ.',
+  caption: 'ډشبورډ د کار په یوه عادي ورځ',
+};
+
+/* The same 22 screens, described in Pashto for the PDF. Same keys, same order -
+   the tests compare the keys against the real menu, so a page added to the
+   program cannot quietly fall out of the Pashto guide. */
+const PS_PAGES = {
+  dashboard: ['ډشبورډ', 'د ننوتلو وروسته پرانیستل کیږي. یوه پوښتنه ځوابوي: نن درملتون څنګه دی؟', 'د نن پلور، دې میاشتې، د زېرمې ارزښت او پاتې پورونه، بیا هر خبرداری (لږه زېرمه، نږدې ختمېدونکي درمل، وروستي پلور) او د اوو ورځو د پلور چارټ. هر بکس هغه پاڼه پرانیزي چې ریکارډونه پکې دي.'],
+  pos: ['د پلور ځای', 'چټک او سم پلور؛ د ناروغ لپاره ډېر وخت.', 'درمل ولټوه یا بارکوډ سکین کړه، بیچ وټاکه، پیسې واخله او بل چاپ کړه.'],
+  sales: ['د پلور تاریخ', 'هر بل او ورکړه، د هر یوه بېرته ورکړل شوې پیسې سره.', 'د بل شمېره، پیرودونکی، ټول مبلغ او پاتې برخه.'],
+  returns: ['بېرته اخیستل', 'د پلور او پیرود بېرته راګرځول، د بل، مبلغ او لامل سره.', 'بېرته شوي درمل زېرمې ته راګرځي او حساب سم کیږي.'],
+  customers: ['پیرودونکي', 'اوږدمهاله اړیکې جوړې کړه او د پیرودونکو پاتې پیسې تازه وساته.', 'نوم، تلیفون، پور حد او پاتې بیلانس.'],
+  customerpayments: ['د پیرودونکو ورکړې', 'له پیرودونکو راغلې پیسې، د بل سره تړل شوې او رسید لري.', 'هره ورکړه په یوه بل پلي کیږي، نو پاتې پیسې سمې پاتې کیږي.'],
+  register: ['د پیسو صندوق', 'خپله نوبت پرانیزه، د پیسو حرکتونه وګوره او ډاډ ترلاسه کړه.', 'د پرانیستلو پیسې، راوتلې او راغلې پیسې، او د پای شمېرنه.'],
+  medicines: ['درمل', 'ستاسو د درملو لیست: نومونه، کوډونه، بیې او د بیا غوښتنې کچه.', 'هر درمل یوځل اضافه کړئ؛ پلور او زېرمه له همدې ځایه راځي.'],
+  inventory: ['زېرمه', 'هر بیچ چې ستاسو په الماریو کې دی: اندازه، د ختمېدو نېټه، ځای او ارزښت.', 'د نږدې ختمېدونکو بیچونو خبرداری او د زېرمې ټول ارزښت.'],
+  pricelist: ['د بیو لیست', 'یو چاپېدونکی لیست: په الماري کې اندازه، دواړه بیې او د هر درمل ګټه.', 'د بیو بدلولو یا د پیرودونکي لپاره د لیست چاپولو لپاره.'],
+  printlabels: ['د برچسپ چاپ', 'درمل وټاکه، د برچسپونو شمېر وټاکه او په لویه اندازه یې چاپ کړه.', 'بارکوډ برچسپونه د اوسنۍ زېرمې له مخې.'],
+  purchases: ['پیرودنې', 'زېرمه ترلاسه کړه، د عرضه کوونکو بلونه تعقیب کړه او بېرته راګرځول اداره کړه.', 'هر پیرود د بیچ، د ختمېدو نېټې او مقدار سره ثبت کیږي.'],
+  suppliers: ['عرضه کوونکي', 'ستاسو عرضه کوونکي، بلونه او پاتې پیسې.', 'نوم، تلیفون، پاتې بیلانس او د پیرودنو تاریخ.'],
+  supplierpayments: ['د عرضه کوونکو ورکړې', 'هغه پیسې چې عرضه کوونکو ته ورکړل شوې، د بل سره.', 'هره ورکړه په یوه بل پلي کیږي او رسید پاتې کیږي.'],
+  expenses: ['لګښتونه', 'هر لګښت: کرایه، برېښنا، معاشونه، ترانسپورت.', 'د دې میاشتې او له پیل راهیسې ټولټال.'],
+  ledger: ['دفتر او ګټه/تاوان', 'آیا درملتون واقعاً ګټه وکړه، نه یوازې پیسې واخیستې.', 'عاید، د درملو لګښت، لګښتونه او هغه ګټه چې ترې راځي.'],
+  reports: ['راپورونه', 'هغه شمېرې چې د میاشتې په پای کې ورته اړتیا وي.', 'د پلور، پیرود، ختمېدو، زېرمې او ګټې راپورونه، هر یو د صادرولو وړ.'],
+  employees: ['کارکوونکي', 'ټیم، معاش او هغه پېشکي چې لا باید بېرته راوګرځي.', 'کارکوونکی یوځل اضافه کړه؛ معاش له همدې ځایه اخیستل کیږي.'],
+  salaries: ['معاشونه', 'د میاشتې معاش، صادرول او بیاکتنه.', 'زیاتوالی، کموالی او د پېشکي بېرته اخیستل په یو ګام کې.'],
+  advances: ['د معاش پېشکۍ', 'هغه پیسې چې کارکوونکي ته د معاش له ورځې مخکې ورکول کیږي.', 'هره پېشکي ښکاره پاتې کیږي تر څو چې بشپړه بېرته راشي.'],
+  audit: ['د کار ثبت', 'د مهمو کارونو دایمي، یوازې لوستل کېدونکی تاریخ.', 'چا څه وکړل او کله — کله چې یوه شمېره غلطه ښکاره شي.'],
+  settings: ['ترتیبات', 'کارځای دې درملتون سره سم کړه.', 'اسعار، د لږې زېرمې او ختمېدو خبرداری، ژبه (انګلیسي، پښتو، دري)، ظاهر، بیک اپ او د کارکوونکو اجازې.'],
+};
+
+/* The nine steps and the questions, in Pashto, for the PDF. */
+const PS_STEPS = [
+  ['1', 'get-latest.bat دوه ځله کلیک کړه، نوې نسخه راځي', `د <b>get-latest.bat</b> فایل په ډیسکټاپ کې کېږده او دوه ځله یې کلیک وکړه. دا پروګرام تازه کوي او بیا نوی انسټالر <b>Pharmacy-Setup-build${build.replace('build.', '')}.exe</b> په همدې فولډر کې راکاږي. نور هیڅ نه ټکول کیږي او پخواني انسټالرونه نه ړنګیږي: هغه د <b>old</b> فولډر ته ځي.`],
+  ['2', 'د درملتون انسټالر چلاوه', `له همدې فولډر څخه <b>Pharmacy-Setup-build${build.replace('build.', '')}.exe</b> دوه ځله کلیک کړه. جادوګر دوه څه غواړي: <b>د درملتون نوم</b> او <b>شپږ توري سریال کیلي</b>.`],
+  ['3', 'ننوځه او اډمین جوړ کړه', 'په لومړي پیل کې د جادوګر نوم لا دمخه لیکل شوی وي. د اډمین حساب (کارن نوم او لږ تر لږه ۱۰ توري پاسورډ) جوړ کړه او درملتون پرانیستل کیږي.'],
+  ['4', 'د جواز جنراتور انسټال کړه (په خپل کمپیوټر)', `یوازې هغه وخت چې درملتون جواز ته اړتیا لري: <b>Generator-Setup-${generator}.exe</b> په خپل کمپیوټر کې چلاوه — نه په درملتون کمپیوټر کې. دا جواز جوړوي: محصول، د پیرودونکي نوم او موده (۱ میاشت، ۳ میاشتې، ۶ میاشتې، ۱ کال) وټاکه او <b>Generate</b> کېکاږه.`],
+  ['5', 'شپږ توري کیلي درملتون ته ولیکه', 'جنراتور د <code>AB12CD</code> په څېر کیلي ښیي. هغه کیلي او د جواز فایل چې جنراتور ساتي، هغه څه دي چې پیرودونکي ته اړتیا ده — په جادوګر کې یې ولیکه، یا کله چې جواز پای ته ورسېږي د ننوتلو په پاڼه کې <b>Renew Serial key</b> کې.'],
+  ['6', 'درمل او عرضه کوونکي اضافه کړه', '<b>درمل</b> ← هر درمل د پلور بیې، لګښت او د بیا غوښتنې کچې سره اضافه کړه. <b>عرضه کوونکي</b> ← هغه شرکتونه چې درملتون ترې درمل اخلي.'],
+  ['7', 'زېرمه ترلاسه کړه', '<b>پیرودنې</b> ← نوې پیرودنه ← عرضه کوونکی وټاکه، بیا هر درمل د بیچ شمېرې، د ختمېدو نېټې او مقدار سره. اوس زېرمه په پروګرام کې ده.'],
+  ['8', 'پلور پیل کړه', '<b>د پلور ځای</b> ← درمل ولټوه ← بیچ وټاکه ← پیسې واخله ← بل چاپ کړه.'],
+  ['9', 'شمېرو ته پام کوه', '<b>دفتر</b> ریښتینې ګټه ښیي، <b>راپورونه</b> هغه څه صادروي چې محاسب غواړي، او <b>ډشبورډ</b> مخکې له دې چې درمل خلاص شي خبرداری درکوي.'],
+];
+
+const PS_FAQ = [
+  ['زما معلومات چېرې ساتل کیږي؟', 'یوازې پر همدې کمپیوټر، په یوه محلي ډیټابیس کې. هیڅ شی انټرنېټ ته نه لیږل کیږي؛ کله چې اړیکه ونه وي درملتون هماغسې کار کوي.'],
+  ['بیک اپ یې څنګه واخلم؟', '<b>ترتیبات</b> ← <b>بیک اپ</b> د ډیټابیس یوه کاپي جوړوي چې په USB کې ساتلی شئ. هره اونۍ یې واخلئ.'],
+  ['ډیټابیس پیرودونکي ته څنګه وسپارم؟', '<b>ترتیبات</b> ← <b>Data</b> ← <b>Save the database</b> ټول ډیټابیس په یوه کتلی شوې فایل کې ساتي چې هماغسې لیږل کیدای شي. په همدې پاڼه کې <b>Reset all data</b> دی، چې هر درمل، پلور، پیرودنه، لګښت، د کارکوونکو ریکارډ او د کار تاریخ ړنګوي او شمېرې بیا له ۱ پیلوي — لومړی بشپړ بیک اپ اخلي او د <b>RESET</b> کلمه ولیکل غواړي، خو ستاسو ننوتل، تنظیمات او جواز پاتې کیږي.'],
+  ['جواز پای ته رسېدلی — اوس څه وکړم؟', 'له مالک څخه نوی جواز وغواړه. د ننوتلو په پاڼه کې <b>Renew Serial key</b> کېکاږه، نوی جواز ولیکه او مخکې ځه: درمل، پلور او پیرودونکي هماغسې پاتې کیږي.'],
+  ['پیرودونکی ۱ میاشت واخلي او بیا ۱ کال ته بدل شي؟', 'هو. په جواز جنراتور کې د هغه پیرودونکي په قطار کې د <b>Actions</b> لاندې <b>✎ Edit</b> کېکاږه، نوې موده وټاکه او تایید کړه. جنراتور پیرودونکي ته وایي چې د نوي کیلي سره <b>Renew Serial key</b> وکړي؛ هیڅ شی بیا نه لیکل کیږي.'],
+  ['په کومه ژبه پرانیستل کیږي؟', 'انګلیسي، پښتو یا دري — د پورتنۍ پټې له مخې، یا په <b>ترتیبات</b> کې ټاکل کیږي. ټول انټرفیس او چاپ شوي بلونه ورسره سم وي.'],
+  ['آیا درملتون له بل کمپیوټر څخه کارولی شم؟', 'نن نه. دا د Windows ډیسکټاپ پروګرام دی او معلومات یې په همدې یوه کمپیوټر کې دي. د دوو کمپیوټرونو لپاره شبکه یا سرور ته اړتیا ده، چې بېل پروژه ده.'],
+];
+
 const faq = [
   ['Where is my data stored?', 'On this computer only, in a local database. Nothing is sent to the internet; the pharmacy keeps working when the connection is down.'],
   ['How do I back it up?', '<b>Settings</b> → <b>Backup</b> writes a copy of the database that you can keep on a USB stick. Do it every week.'],
@@ -91,10 +163,17 @@ function picture(key, title) {
   };
 }
 
-function build_() {
+function build_(options = {}) {
+  const ps = options.language === 'ps';
+  const text = ps ? PDF_TEXT : null;
+  const withShots = options.shots !== false;
+  const t_ = (key, fallback) => (text ? text[key] : fallback);
   let real = 0;
-  const cards = pages.map(([key, title, what, how], index) => {
-    const shot = picture(key, title);
+  const shown = ps ? pages.map(([key]) => [key, ...PS_PAGES[key]]) : pages;
+  const cards = shown.map(([key, title, what, how], index) => {
+    // The PDF keeps one picture - the dashboard, in the opening block below - and
+    // describes every other page in words.
+    const shot = withShots ? picture(key, title) : { html: '', real: false };
     if (shot.real) real += 1;
     return `<section class="page-card" id="p-${key}">
       <header><span class="num">${index + 1}</span><h3>${esc(title)}</h3></header>
@@ -104,11 +183,17 @@ function build_() {
     </section>`;
   }).join('\n');
 
-  const stepsHtml = steps.map(([n, title, text]) => `<li><span class="step-n">${n}</span><div><h3>${esc(title)}</h3><p>${text}</p></div></li>`).join('\n');
-  const faqHtml = faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join('\n');
+  const stepsShown = ps ? PS_STEPS : steps;
+  const faqShown = ps ? PS_FAQ : faq;
+  const stepsHtml = stepsShown.map(([n, title, text]) => `<li><span class="step-n">${n}</span><div><h3>${esc(title)}</h3><p>${text}</p></div></li>`).join('\n');
+  const faqHtml = faqShown.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join('\n');
 
+  const lang = ps ? 'ps' : 'en';
+  const dir = ps ? 'rtl' : 'ltr';
+  // The one picture of the PDF: the dashboard, standing in the opening block.
+  const cover = withShots ? '' : `<figure class="cover">${picture('dashboard', 'The dashboard').html}<figcaption>${esc(t_('caption', ''))}</figcaption></figure>`;
   return `<!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="${lang}" dir="${dir}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -117,6 +202,14 @@ function build_() {
   :root{--primary:#07877b;--text:#172b3a;--muted:#6d7b8a;--border:#e8edf2;--bg:#f4f7fa;--surface:#fff;--soft:#e8f6f2}
   *{box-sizing:border-box}
   body{margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,sans-serif;color:var(--text);background:var(--bg)}
+  /* Pashto: the Windows fonts that really carry the letters, so the PDF is not
+     full of empty boxes. */
+  html[lang=ps] body{font-family:'Segoe UI','Noto Naskh Arabic','B Nazanin','Times New Roman',Tahoma,sans-serif;line-height:1.95}
+  html[lang=ps] h1,html[lang=ps] h2,html[lang=ps] h3{letter-spacing:0;line-height:1.6}
+  html[lang=ps] code{direction:ltr;unicode-bidi:embed}
+  figure.cover{margin:0 0 24px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 18px 12px;box-shadow:0 4px 18px #17344808}
+  figure.cover img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:11px;background:#fbfdfe}
+  figure.cover figcaption{margin-top:9px;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
   .wrap{max-width:1080px;margin:0 auto;padding:0 26px 70px}
   header.top{background:linear-gradient(135deg,#0b3d40,#07877b);color:#fff;padding:54px 0 46px;margin-bottom:34px}
   header.top .wrap{padding-bottom:0}
@@ -158,27 +251,27 @@ function build_() {
 <body>
 <header class="top"><div class="wrap">
   <div class="brandline"><span class="cross">+</span> PHARMACA · MANAGEMENT SYSTEM</div>
-  <h1>How to use your pharmacy program</h1>
-  <p>A short, picture-by-picture guide: what each page is for, how to set the program up on a new computer, and what to do when a licence ends.</p>
+  <h1>${esc(t_('title','How to use your pharmacy program'))}</h1>
+  <p>${esc(t_('subtitle','A short, picture-by-picture guide: what each page is for, how to set the program up on a new computer, and what to do when a licence ends.'))}</p>
   <div class="meta"><span>Version ${esc(version)} · ${esc(build)}</span><span>Generator ${esc(generator)}</span><span>Windows 10 / 11</span><span>${pages.length} screens</span></div>
 </div></header>
 <div class="wrap">
 
-  <h2>Start here</h2>
-  <p class="lead">Nine steps from a new computer to the first invoice. Only step 1 needs the internet; everything after it works offline.</p>
+  <h2>${esc(t_('startTitle','Start here'))}</h2>
+  <p class="lead">${esc(t_('startLead','Nine steps from a new computer to the first invoice. Only step 1 needs the internet; everything after it works offline.'))}</p>
   <ol class="steps">${stepsHtml}</ol>
-  <div class="box"><b>One thing to remember:</b> the licence is what proves the pharmacy bought the program. Keep the licence file and the six-character key in a safe place — and take a backup from <b>Settings → Backup</b> every week.</div>
+  <div class="box"><b>${esc(t_('oneThing','One thing to remember:'))}</b> ${t_('oneThingBody','the licence is what proves the pharmacy bought the program. Keep the licence file and the six-character key in a safe place — and take a backup from <b>Settings → Backup</b> every week.')}</div>
 
-  <h2>Every screen, one by one</h2>
-  <p class="lead">The same order as the left menu, so the guide can be followed with the program open.</p>
-  <div class="toc">${pages.map(([key, title], i) => `<a href="#p-${key}"><span class="num">${i + 1}</span>${esc(title)}</a>`).join('')}</div>
+  ${cover}<h2>${esc(t_('screensTitle','Every screen, one by one'))}</h2>
+  <p class="lead">${esc(t_('screensLead','The same order as the left menu, so the guide can be followed with the program open.'))}</p>
+  <div class="toc">${shown.map(([key, title], i) => `<a href="#p-${key}"><span class="num">${i + 1}</span>${esc(title)}</a>`).join('')}</div>
   ${cards}
 
-  <h2>Questions customers ask</h2>
-  <p class="lead">Short answers, in plain words.</p>
+  <h2>${esc(t_('faqTitle','Questions customers ask'))}</h2>
+  <p class="lead">${esc(t_('faqLead','Short answers, in plain words.'))}</p>
   ${faqHtml}
 
-  <footer class="end"><span>Pharmaca — Pharmacy Management ${esc(version)} (${esc(build)})</span><span>Guide built ${new Date().toISOString().slice(0, 10)} · ${real} of ${pages.length} screens with a real screenshot</span></footer>
+  <footer class="end"><span>${esc(t_('footer','Pharmaca — Pharmacy Management'))} ${esc(version)} (${esc(build)})</span><span>Guide built ${new Date().toISOString().slice(0, 10)} · ${real} of ${pages.length} screens with a real screenshot</span></footer>
 </div>
 </body>
 </html>`;

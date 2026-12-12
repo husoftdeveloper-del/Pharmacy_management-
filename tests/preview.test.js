@@ -24,13 +24,15 @@ test('the preview is built from the real sign-in screen, not a copy', () => {
   const app = fs.readFileSync(path.join(root, 'src/scripts/app.js'), 'utf8');
   const { html } = build();
   assert.ok(html.includes('class="auth-screen"'), 'the sign-in screen is there');
-  assert.ok(html.includes('class="welcome-reveal"'), 'with the reveal strip');
+  // The owner asked for the "look inside" strip to be removed from the sign-in
+  // screen, so it must not be built either.
+  assert.ok(!html.includes('welcome-reveal'), 'the reveal strip is gone from the sign-in screen');
   // The same ids the application wires up, so what is seen is what ships.
   for (const id of ['auth-form', 'modal-root']) assert.ok(html.includes(`id="${id}"`) || html.includes(id), id);
   // Nothing of the template syntax may survive: an unresolved ${...} would show
   // as text on the page.
   assert.equal((html.match(/\$\{/g) || []).length, 0, 'no template placeholder is left in the page');
-  assert.ok(app.includes('aboutReveal()'), 'the strip still comes from app.js');
+  assert.ok(!app.includes('aboutReveal'), 'and nothing in app.js still builds it');
   // The Renew button is drawn by the screen's own code, exactly as it is in the
   // application, so the preview has to draw it too.
   const { script } = build();

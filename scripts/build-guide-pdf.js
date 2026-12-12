@@ -10,14 +10,23 @@
  */
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { build } = require('../manual/build.js');
 
-const guide = path.join(__dirname, '..', 'manual', 'pharmacy-management-guide.html');
+// The customer's printed guide is in Pashto and shows one picture - the dashboard.
+// The HTML file stays the English 22-screen guide, so nothing that already worked
+// is taken away; the two are built from the same file, in the same fonts and
+// colours, and only the PDF is written in Pashto.
+const guide = path.join(os.tmpdir(), 'pharmacy-guide-ps.html');
 const pdf = path.join(__dirname, '..', 'manual', 'pharmacy-management-guide.pdf');
+if (!process.env.GUIDE_LANGUAGE || process.env.GUIDE_LANGUAGE === 'ps') {
+  fs.writeFileSync(guide, build({ language: 'ps', shots: false }).replace(/\r\n/g, '\n'), 'utf8');
+}
 
 app.whenReady().then(async () => {
   if (!fs.existsSync(guide)) {
-    console.error('build the guide first: node manual/build.js');
+    console.error('the guide could not be built: check manual/build.js');
     app.exit(1);
     return;
   }

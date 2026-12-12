@@ -33,20 +33,8 @@ function signInMarkup(appSource) {
 
 // Turn the template into ready HTML: the pieces a browser cannot supply (icons,
 // the brand, the evaluation of ${setup ? ... : ...}) are resolved here.
-// The "look inside" strip is produced by aboutReveal(); it is read out of app.js
-// the same way, so the preview shows the picture, the words and the order that
-// actually ship.
-function aboutMarkup(appSource) {
-  const start = appSource.indexOf('return `<section class="welcome-reveal"');
-  if (start < 0) throw new Error('the about strip markup was not found in src/scripts/app.js');
-  const literalStart = appSource.indexOf('`', start) + 1;
-  const literalEnd = appSource.indexOf('`;', literalStart);
-  return appSource.slice(literalStart, literalEnd);
-}
-
-function toHTML(template, about) {
+function toHTML(template) {
   let html = template;
-  html = html.replace(/\$\{aboutReveal\(\)\}/g, about);
   // The first-run-only fields (pharmacy name, administrator name) are a nested
   // template literal; the preview is the sign-in screen, so they go first.
   html = html.replace(/\$\{setup\?`[\s\S]*?`:''\}/g, '');
@@ -83,7 +71,7 @@ const LANGUAGES = '<div class="auth-language"><button data-lang="en" class="acti
 
 function build() {
   const appSource = read('src/scripts/app.js');
-  const markup = toHTML(signInMarkup(appSource), aboutMarkup(appSource));
+  const markup = toHTML(signInMarkup(appSource));
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(path.join(out, 'pages'), { recursive: true });
   fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
@@ -188,16 +176,6 @@ function paintNotice(){
     entry.querySelector('small').textContent=t('renewSerialHint');
     entry.querySelector('#renew-quiet span:last-child').textContent=t('renewSerialKey');
   }
-  // The reveal strip: mark it on screen, the same class the application adds.
-  const strip=root.querySelector('.welcome-reveal');
-  if(strip&&!strip.classList.contains('is-revealed')){
-    if(reduce||typeof IntersectionObserver!=='function')strip.classList.add('is-revealed');
-    else{
-      const observer=new IntersectionObserver(entries=>{for(const e of entries){if(!e.isIntersecting)continue;strip.classList.add('is-revealed');observer.disconnect();}},{threshold:.18});
-      observer.observe(strip);
-    }
-  }
-  window.replayReveal=()=>{if(!strip)return;strip.classList.remove('is-revealed');void strip.offsetWidth;strip.classList.add('is-revealed');};
 }
 // The renewal form: the same two inputs, in the same modal, so the fields are
 // checked here. It says what the application would do; it writes nothing.
