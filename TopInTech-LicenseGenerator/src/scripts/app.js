@@ -548,6 +548,11 @@ async function loadSettings() {
   $('#settings-version').textContent = `${info.version || '—'} · Electron ${info.electron || '—'} · Node ${info.node || '—'}`;
   $('#settings-platform').textContent = info.platform || '—';
   $('#password-hint').textContent = `${info.passwordMin || 6}–${info.passwordMax || 128} characters, and not the same as the username.`;
+  if ($('#recovery-state')) {
+    $('#recovery-state').textContent = info.hasRecovery
+      ? `A recovery code exists${info.recoveryCreatedAt ? ` (made ${String(info.recoveryCreatedAt).slice(0, 10)})` : ''}. A new one replaces it.`
+      : 'No recovery code yet. Make one now: it is the only way back in if the password is forgotten.';
+  }
   return info;
 }
 
@@ -569,6 +574,9 @@ async function openSettings() {
 
 function closeSettings() {
   $('#settings-window').hidden = true;
+  $('#settings-recovery').hidden = true;
+  $('#recovery-password').value = '';
+  settingsError('#recovery-error', '');
   settingsError('#password-error', '');
   settingsError('#username-error', '');
 }
@@ -618,6 +626,29 @@ async function saveUsername(event) {
   }
 }
 
+/* A fresh recovery code, shown once in the Settings window. The current password
+   is checked by the main process, so an open window on a desk is not enough. */
+async function saveRecovery(event) {
+  event.preventDefault();
+  const button = $('#save-recovery');
+  const current = $('#recovery-password').value;
+  settingsError('#recovery-error', '');
+  if (!current) { settingsError('#recovery-error', 'Enter your current password.'); $('#recovery-password').focus(); return; }
+  button.disabled = true;
+  try {
+    const result = await call('newRecoveryCode', { current });
+    $('#recovery-password').value = '';
+    $('#settings-recovery-code').textContent = result.recoveryCode || '';
+    $('#settings-recovery').hidden = false;
+    toast('A new recovery code is shown — write it down now');
+    await loadSettings();
+  } catch (error) {
+    settingsError('#recovery-error', error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function signOutFromSettings() {
   try {
     await call('signOut', {});
@@ -644,6 +675,7 @@ function wireSettings() {
     if (event.target === $('#settings-window')) closeSettings();
   });
   $('#password-form').addEventListener('submit', savePassword);
+  $('#recovery-form').addEventListener('submit', saveRecovery);
   $('#username-form').addEventListener('submit', saveUsername);
   $('#settings-signout').addEventListener('click', signOutFromSettings);
   $('#settings-open-folder').addEventListener('click', async () => {
@@ -691,6 +723,14 @@ function showLogin(options = {}) {
     : `Owner sign-in${auth.username ? ` · ${auth.username}` : ''}`;
   $('#login-confirm-field').hidden = !firstRun;
   $('#login-hint').hidden = !firstRun;
+  // The recovery form and the one-time code start closed; the "Forgot the
+  // password?" link only exists once an account does.
+  $('#login-form').hidden = false;
+  $('#login-submit').hidden = false;
+  $('#login-recover').hidden = true;
+  $('#login-code').hidden = true;
+  $('#recover-error').textContent = '';
+  $('#login-forgot').hidden = firstRun || !auth.hasRecovery;
   $('#login-submit-label').textContent = firstRun ? 'Create owner account' : 'Sign in';
   $('#login-error').textContent = '';
   $('#login-password').value = '';
@@ -769,7 +809,10 @@ async function submitLogin(event) {
       ? await call('register', { username, password, confirm })
       : await call('signIn', { username, password });
     auth = { ...auth, ...result, configured: true, signedIn: true };
-    await enterTool();
+    // A brand-new account comes back with its recovery code: show it once, and
+    // open the tool when the owner has written it down.
+    if (result.recoveryCode) showRecoveryCode(result.recoveryCode);
+    else await enterTool();
   } catch (error) {
     $('#login-error').textContent = error.message;
     $('#login-password').value = '';
@@ -784,8 +827,79 @@ async function submitLogin(event) {
   }
 }
 
+/* ---- The way back in ----------------------------------------------------
+   A forgotten password must not cost the owner the tool that issues every
+   serial. The recovery code made with the account, plus a new password, opens
+   it again; a wrong code counts as a failed attempt, the same as a wrong
+   password. The licenses are never touched.                                  */
+function showRecover(show) {
+  $('#login-recover').hidden = !show;
+  $('#login-forgot').hidden = show || !auth.hasRecovery || !auth.configured;
+  $('#login-submit').hidden = show;
+  $('#recover-error').textContent = '';
+  for (const id of ['#recover-code', '#recover-password', '#recover-confirm']) $(id).value = '';
+  if (show) $('#recover-code').focus();
+  else $('#login-password').focus();
+}
+
+async function submitRecover() {
+  const code = $('#recover-code').value.trim();
+  const password = $('#recover-password').value;
+  const confirm = $('#recover-confirm').value;
+  $('#recover-error').textContent = '';
+  if (!code) { $('#recover-error').textContent = 'Type the recovery code.'; $('#recover-code').focus(); return; }
+  if (!password) { $('#recover-error').textContent = 'Choose a new password.'; $('#recover-password').focus(); return; }
+  if (password !== confirm) { $('#recover-error').textContent = 'The two new passwords do not match.'; $('#recover-confirm').focus(); return; }
+  const button = $('#recover-submit');
+  button.disabled = true;
+  try {
+    const result = await call('resetPassword', { code, password, confirm });
+    auth = { ...auth, ...result, configured: true, signedIn: true, hasRecovery: true };
+    $('#recover-password').value = '';
+    $('#recover-confirm').value = '';
+    $('#recover-code').value = '';
+    await enterTool();
+    toast('The new password is saved. Use it next time.');
+  } catch (error) {
+    $('#recover-error').textContent = error.message;
+    $('#recover-password').value = '';
+    $('#recover-confirm').value = '';
+    // A wrong code is cleared out, so it has to be typed again on purpose.
+    if (/code/i.test(error.message)) $('#recover-code').value = '';
+    if (/Too many attempts/i.test(error.message)) {
+      const seconds = Number((error.message.match(/(\d+) seconds/) || [])[1] || 60);
+      auth.retryInSeconds = seconds;
+      lockSubmit(error.message);
+      $('#recover-submit').disabled = true;
+      setTimeout(() => { $('#recover-submit').disabled = false; }, Math.max(1000, seconds * 1000));
+    }
+  } finally {
+    button.disabled = false;
+  }
+}
+
+/* The code is shown once, over the sign-in screen, with the button that closes
+   it. The owner cannot walk past it by accident: the tool behind it stays
+   hidden until it is acknowledged. */
+function showRecoveryCode(code) {
+  $('#login-screen').hidden = false;
+  $('#app-main').hidden = true;
+  $('#login-form').hidden = true;
+  $('#login-code-value').textContent = code;
+  $('#login-code').hidden = false;
+  $('#login-code-done').focus();
+}
+
 function wireLogin() {
   $('#login-form').addEventListener('submit', submitLogin);
+  $('#login-forgot').addEventListener('click', () => showRecover(true));
+  $('#recover-cancel').addEventListener('click', () => showRecover(false));
+  $('#recover-submit').addEventListener('click', submitRecover);
+  $('#login-code-done').addEventListener('click', () => {
+    $('#login-code').hidden = true;
+    $('#login-form').hidden = false;
+    enterTool();
+  });
 }
 
 async function boot() {

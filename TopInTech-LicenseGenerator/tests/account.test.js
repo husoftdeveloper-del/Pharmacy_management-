@@ -224,6 +224,64 @@ test('the settings information never includes the password or its hash', async (
     const text = JSON.stringify(info);
     assert.doesNotMatch(text, /scrypt/);
     assert.doesNotMatch(text, /HKDEVELOPER2/);
-    assert.deepEqual(Object.keys(info).sort(), ['createdAt', 'maxAttempts', 'passwordMax', 'passwordMin', 'username']);
+    // The recovery code is never returned either, only whether one exists and
+    // when it was made, so the Settings window can offer a fresh one.
+    assert.deepEqual(Object.keys(info).sort(), ['createdAt', 'hasRecovery', 'maxAttempts', 'passwordMax', 'passwordMin', 'recoveryCreatedAt', 'username']);
+  } finally { app.close(); }
+});
+
+/* ---- the way back in ----------------------------------------------------
+   The owner forgot the password of the tool that issues every serial. The
+   recovery code made with the account, plus a new password, must open it again
+   without touching a single license. */
+test('a forgotten password is reset with the recovery code, and the licenses stay', async () => {
+  const app = fresh();
+  try {
+    const created = await account.registerWithRecovery(store, app.db, OWNER);
+    assert.match(created.recoveryCode, /^[A-Z2-9]{5}-[A-Z2-9]{4}$/, 'nine clear characters, in two groups');
+    assert.equal(account.state(store, app.db).hasRecovery, true);
+    // Only the hash is kept: the code itself is not in the database.
+    assert.doesNotMatch(JSON.stringify(store.getSetting(app.db, account.SETTING_RECOVERY, '')), /^[A-Z2-9]{5}-/);
+
+    // The owner cannot sign in any more...
+    await assert.rejects(account.signIn(store, app.db, { username: OWNER.username, password: 'Forgotten1' }), /Wrong username or password/i);
+
+    // ...but the code plus a new password does, and it signs them in.
+    const reset = await account.resetPassword(store, app.db, { code: created.recoveryCode, password: 'NewSecret9', confirm: 'NewSecret9' });
+    assert.equal(reset.username, OWNER.username);
+    assert.equal((await account.signIn(store, app.db, { username: OWNER.username, password: 'NewSecret9' })).username, OWNER.username);
+
+    // The wrong code is refused and counted, and a bad new password is refused.
+    await assert.rejects(account.resetPassword(store, app.db, { code: 'AAAAA-AAAAA', password: 'Another99', confirm: 'Another99' }), /not right/i);
+    await assert.rejects(account.resetPassword(store, app.db, { code: created.recoveryCode, password: 'short', confirm: 'short' }), /at least/i);
+    await assert.rejects(account.resetPassword(store, app.db, { code: created.recoveryCode, password: 'Another99', confirm: 'Different99' }), /do not match/i);
+    // The code is written with or without the dash, and in any case.
+    const plain = created.recoveryCode.replace('-', '').toLowerCase();
+    assert.equal((await account.resetPassword(store, app.db, { code: plain, password: 'Third2026', confirm: 'Third2026' })).reset, true);
+  } finally { app.close(); }
+});
+
+test('five wrong recovery codes lock the form for a minute', async () => {
+  const app = fresh();
+  try {
+    await account.registerWithRecovery(store, app.db, OWNER);
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      await assert.rejects(account.resetPassword(store, app.db, { code: 'BBBBB-22222', password: 'Another99', confirm: 'Another99' }), /not right/i);
+    }
+    await assert.rejects(account.resetPassword(store, app.db, { code: 'BBBBB-22222', password: 'Another99', confirm: 'Another99' }), /Too many attempts/i);
+    assert.equal(account.state(store, app.db).locked, true);
+  } finally { app.close(); }
+});
+
+test('a new recovery code can be made, and the old one stops working', async () => {
+  const app = fresh();
+  try {
+    const first = await account.registerWithRecovery(store, app.db, OWNER);
+    await assert.rejects(account.newRecovery(store, app.db, { current: 'wrong' }), /not correct/i);
+    await assert.rejects(account.newRecovery(store, app.db, {}), /current password/i);
+    const second = await account.newRecovery(store, app.db, { current: OWNER.password });
+    assert.notEqual(second.recoveryCode, first.recoveryCode);
+    await assert.rejects(account.resetPassword(store, app.db, { code: first.recoveryCode, password: 'Another99', confirm: 'Another99' }), /not right/i);
+    assert.equal((await account.resetPassword(store, app.db, { code: second.recoveryCode, password: 'Another99', confirm: 'Another99' })).reset, true);
   } finally { app.close(); }
 });

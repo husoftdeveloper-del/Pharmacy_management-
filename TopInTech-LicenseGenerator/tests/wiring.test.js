@@ -62,7 +62,9 @@ test('the tool is locked until the owner signs in', () => {
   assert.match(html, /id="app-main" hidden/, 'the tool starts hidden behind the form');
 
   assert.match(main, /let session = \{ signedIn: false/, 'the app starts signed out');
-  assert.match(main, /const PUBLIC_CHANNELS = new Set\(\['authState', 'signIn', 'register'\]\)/);
+  // A locked-out owner has no session, so the recovery reset is public too; it
+  // proves the account with the recovery code instead of the password.
+  assert.match(main, /const PUBLIC_CHANNELS = new Set\(\['authState', 'signIn', 'register', 'resetPassword'\]\)/);
   assert.match(main, /if \(!session\.signedIn\) throw new Error\('Sign in to continue\.'\)/, 'every other operation is refused');
   assert.match(main, /new Proxy\(inner/, 'the guard wraps every handler');
 

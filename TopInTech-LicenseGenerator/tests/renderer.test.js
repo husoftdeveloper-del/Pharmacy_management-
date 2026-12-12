@@ -120,12 +120,12 @@ function createApp() {
       const respond = value => Promise.resolve(value);
       switch (channel) {
         case 'authState':
-          return respond({ configured: this.configured !== false, username: 'mynewpharmacy', signedIn: this.signedIn !== false, locked: false, retryInSeconds: 0 });
+          return respond({ configured: this.configured !== false, username: 'mynewpharmacy', signedIn: this.signedIn !== false, locked: false, retryInSeconds: 0, hasRecovery: true });
         case 'signIn':
           if (this.rejectSignIn) return Promise.reject(new Error(this.rejectSignIn));
           return respond({ configured: true, signedIn: true, signedInAs: payload.username, locked: false });
         case 'register':
-          return respond({ configured: true, signedIn: true, signedInAs: payload.username, locked: false });
+          return respond({ configured: true, signedIn: true, signedInAs: payload.username, locked: false, recoveryCode: 'ABCDE-23456' });
         case 'status':
           return respond({
             keyId: 'KID1234567',
@@ -185,6 +185,12 @@ function createApp() {
           return respond({ username: payload.username, changed: true, signedIn: true, signedInAs: payload.username, configured: true, locked: false });
         case 'signOut':
           return respond({ signedIn: false });
+        case 'resetPassword':
+          if (this.rejectReset) return Promise.reject(new Error(this.rejectReset));
+          return respond({ configured: true, signedIn: true, signedInAs: 'mynewpharmacy', locked: false, reset: true, hasRecovery: true });
+        case 'newRecoveryCode':
+          if (this.rejectRecovery === true) return Promise.reject(new Error('The current password is not correct.'));
+          return respond({ recoveryCode: 'ABCDE-23456' });
         default:
           return respond({});
       }
@@ -272,7 +278,57 @@ test('the first run asks to create the owner account instead of signing in', asy
   app.elements.get('login-confirm').value = 'HKDEVELOPER2';
   app.elements.get('login-form').dispatch('submit');
   await app.settle();
-  assert.equal(app.elements.get('app-main').hidden, false, 'the account is created and the tool opens');
+  // A new account comes with a recovery code: it is shown once, over the closed
+  // tool, and the tool opens when the owner says it is written down.
+  assert.equal(app.elements.get('login-code').hidden, false, 'the recovery code is shown once');
+  assert.equal(app.elements.get('login-code-value').textContent, 'ABCDE-23456');
+  assert.equal(app.elements.get('app-main').hidden, true, 'the tool waits until the code is written down');
+  app.elements.get('login-code-done').dispatch('click');
+  await app.settle();
+  assert.equal(app.elements.get('app-main').hidden, false, 'then the account is created and the tool opens');
+});
+
+test('a forgotten password is reset from the sign-in screen with the recovery code', async () => {
+  const app = createApp();
+  app.bridge.signedIn = false;
+  app.document.dispatch('DOMContentLoaded');
+  await app.settle();
+  assert.equal(app.elements.get('login-forgot').hidden, false, 'the way back in is offered');
+  app.elements.get('login-forgot').dispatch('click');
+  assert.equal(app.elements.get('login-recover').hidden, false, 'the small form opens');
+  assert.equal(app.elements.get('login-submit').hidden, true, 'and the sign-in button steps aside');
+
+  // A wrong code says so and keeps the tool locked.
+  app.bridge.rejectReset = 'That recovery code is not right. 4 attempts left.';
+  app.elements.get('recover-code').value = 'AAAAA-AAAAA';
+  app.elements.get('recover-password').value = 'NewSecret9';
+  app.elements.get('recover-confirm').value = 'NewSecret9';
+  app.elements.get('recover-submit').dispatch('click');
+  await app.settle();
+  assert.match(app.elements.get('recover-error').textContent, /4 attempts left/);
+  assert.equal(app.elements.get('app-main').hidden, true);
+
+  assert.equal(app.elements.get('recover-code').value, '', 'the wrong code is cleared out');
+  assert.equal(app.elements.get('recover-password').value, '', 'and so is the password');
+
+  // Two different new passwords are caught before anything is sent.
+  app.bridge.rejectReset = '';
+  app.elements.get('recover-code').value = 'ABCDE-23456';
+  app.elements.get('recover-password').value = 'NewSecret9';
+  app.elements.get('recover-confirm').value = 'Different9';
+  app.elements.get('recover-submit').dispatch('click');
+  await app.settle();
+  assert.match(app.elements.get('recover-error').textContent, /do not match/);
+
+  // The right code opens the tool.
+  app.elements.get('recover-code').value = 'ABCDE-23456';
+  app.elements.get('recover-confirm').value = 'NewSecret9';
+  app.elements.get('recover-submit').dispatch('click');
+  await app.settle();
+  assert.equal(app.elements.get('app-main').hidden, false, 'the tool opens');
+  const sent = app.calls.filter(call => call.channel === 'resetPassword').pop();
+  assert.equal(sent.payload.code, 'ABCDE-23456');
+  assert.equal(sent.payload.password, 'NewSecret9');
 });
 
 test('the renderer boots, fills the key badge, paths and statistics', async () => {

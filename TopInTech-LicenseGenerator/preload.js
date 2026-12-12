@@ -8,7 +8,7 @@ const ALLOWED = new Set([
   'setStatus', 'saveNote', 'removeLicense', 'export',
   'renewLicense', 'licenseForEdit',
   'openDataFolder', 'copyPublicKey', 'backupKeys', 'createShortcut', 'showShortcut',
-  'authState', 'signIn', 'register', 'signOut',
+  'authState', 'signIn', 'register', 'resetPassword', 'newRecoveryCode', 'signOut',
   'settingsInfo', 'changePassword', 'changeUsername'
 ]);
 

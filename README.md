@@ -106,7 +106,7 @@ press **Download raw file**, put it in a folder of your own (for example
 
 ```
 Pharmacy-Setup-build100.exe          <- install this on the pharmacy PCs
-Generator-Setup-2.3.10.exe         <- install this on the owner's PC
+Generator-Setup-2.3.11.exe         <- install this on the owner's PC
 old\                               <- any older copies, never deleted
 ```
 
@@ -149,7 +149,7 @@ the two setup files.
 ### Changing a customer's duration from the Generator
 
 When a customer bought **1 Month** and later pays for **1 Year**, the owner does
-not print an unrelated key. In **Top In Tech License Generator** (2.3.10 and
+not print an unrelated key. In **Top In Tech License Generator** (2.3.11 and
 later) the records table has an **✎ Edit** button in the **Actions** column:
 
 1. click **✎** on the customer's row, choose **1 Year**, press **Change duration**;

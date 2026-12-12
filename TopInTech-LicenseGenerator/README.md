@@ -143,6 +143,7 @@ it is local to this computer:
 | --- | --- |
 | Owner account | See which account is open and when it was created; **change the password** — current password, new password, confirmation; the new password needs 6–128 characters, must differ from the old one and from the username |
 | Username | Rename the account. Your password is required, because the username is half of the credentials the sign-in screen asks for |
+| Recovery code | Show a **new recovery code** once, after typing the current password. The code is shown a single time and the previous one stops working |
 | Data and keys | See exactly where the licenses and the signing key live, how many licenses of each status exist, open the data folder, back up the keys, re-create the desktop icon |
 | About | Version, Electron and Node of this build, and **Sign out** |
 
@@ -152,9 +153,18 @@ only as a fresh scrypt hash; changing it also clears any lockout left by wrong
 attempts, and every change is written to the license_events audit trail (without
 the password). **Sign out** locks the window again immediately.
 
-Losing the owner password means editing the generator's SQLite database by hand
-(delete `owner_password_hash` and restart to create the account again) — the
-tool never stores a second copy of it anywhere.
+**Forgot the password?** Creating the account also creates a **recovery code** —
+nine letters and digits in two groups (`ABCDE-23456`) — shown once, on the first
+run, and never again. On the sign-in screen, **Forgot the password?** takes that
+code plus a new password and signs the owner back in; the licenses, the key and
+the audit trail are not touched. Only a scrypt hash of the code is stored, five
+wrong codes lock the form for a minute, and **Settings → Recovery code** makes a
+fresh one (the old code then stops working).
+
+Without the code there is no way back short of a full reset: stop the generator,
+open `licenses.sqlite` in its data folder, delete the `owner_username` and
+`owner_password_hash` rows, and start it again to create the account afresh. The
+licenses themselves stay.
 
 ## Serial keys
 
