@@ -57,12 +57,17 @@ test('the clock ticks on its own and stops when the window is closed', () => {
 test('the line looks like the picture: slimmer, coloured, edge to edge', () => {
   // Slimmer than the first strip (10px words, 5px padding), and coloured: a soft
   // teal wash that follows the theme.
-  assert.match(css, /\.status-bar\{[^}]*padding:5px 16px;font-size:10px;line-height:1\.2/, 'a slimmer strip');
+  assert.match(css, /\.status-bar\{[^}]*font-size:10px;line-height:1\.2/, 'a slimmer strip');
   assert.match(css, /background:linear-gradient\(90deg,var\(--primary-soft\),var\(--surface2\) 38%,var\(--surface2\)\)/, 'a soft colour wash');
   assert.match(css, /\.status-made a\{color:var\(--primary\)/, 'the numbers are coloured');
-  // It begins at the very left edge of the window, under the sidebar, and ends
-  // at the right edge: one line for the whole window, not only for the page.
-  assert.match(css, /\.status-bar\{position:fixed;inset-inline:0;bottom:0/, 'it runs edge to edge along the bottom');
+  // It begins where the page begins — clear of the 248px sidebar — and runs to
+  // the right edge of the window, so it never sits under the menu.
+  assert.match(css, /\.status-bar\{position:fixed;inset-inline-start:248px;inset-inline-end:0;bottom:0/, 'it starts beside the sidebar');
+  assert.match(css, /\.status-bar\{position:fixed;inset-inline-start:248px[^}]*padding:5px 34px/, 'and lines up with the page padding');
+  // Each breakpoint moves the start with the sidebar and the page padding.
+  assert.match(css, /@media\(max-width:1200px\)\{\.status-bar\{inset-inline-start:220px;padding:5px 24px/, 'the 220px sidebar');
+  assert.match(css, /@media\(max-width:950px\)\{\.status-bar\{inset-inline-start:0\}\}/, 'the menu is hidden, so the strip takes the whole width');
+  assert.match(css, /@media\(min-width:1600px\)\{\.status-bar\{padding-inline:48px\}\}/, 'the wide layout');
   assert.match(css, /\.app-shell\{display:grid;grid-template-columns:248px minmax\(0,1fr\);min-height:100vh;padding-bottom:26px\}/, 'the window leaves its height free');
   assert.match(css, /\.status-made\{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap\}/);
   assert.match(css, /\.status-items\{display:flex;align-items:center;gap:12px;margin-inline-start:auto/, 'the right end is pushed to the right');
