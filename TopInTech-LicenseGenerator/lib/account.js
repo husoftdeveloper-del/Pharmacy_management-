@@ -17,6 +17,10 @@ const SETTING_HASH = 'owner_password_hash';
 const SETTING_CREATED = 'owner_created_at';
 const SETTING_FAILURES = 'owner_failures';
 const SETTING_LOCKED_UNTIL = 'owner_locked_until';
+// The recovery code shown once when the account is created. It is kept as a
+// hash, like the password, so a copied database does not hand out a way in.
+const SETTING_RECOVERY = 'owner_recovery_hash';
+const SETTING_RECOVERY_CREATED = 'owner_recovery_created';
 
 const MAX_FAILURES = 5;
 const LOCK_MS = 60 * 1000;
@@ -67,6 +71,32 @@ async function matches(password, stored) {
   return key.length === expected.length && crypto.timingSafeEqual(key, expected);
 }
 
+/* ---- the recovery code -------------------------------------------------
+   The owner who forgets the password must still be able to open the tool that
+   issues every serial. Choosing the account creates a nine-character code
+   (XXXXX-XXXX), shown once on the first-run screen; the same code, typed on the
+   sign-in screen with a new password, is the way back in. It is stored as a
+   scrypt hash, so the database alone never reveals it.                     */
+const RECOVERY_LENGTH = 9;
+const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0, 1 to read clearly
+
+function newRecoveryCode() {
+  const bytes = crypto.randomBytes(RECOVERY_LENGTH);
+  let text = '';
+  for (let index = 0; index < RECOVERY_LENGTH; index += 1) text += RECOVERY_ALPHABET[bytes[index] % RECOVERY_ALPHABET.length];
+  return `${text.slice(0, 5)}-${text.slice(5)}`;
+}
+
+function normalizeRecovery(code) {
+  return String(code == null ? '' : code).toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function checkRecoveryCode(code) {
+  const value = normalizeRecovery(code);
+  if (value.length !== RECOVERY_LENGTH) throw new Error(`The recovery code has ${RECOVERY_LENGTH} letters and digits, like ABCDE-23456.`);
+  return value;
+}
+
 /* ---- validation ------------------------------------------------------- */
 function checkUsername(username) {
   const value = String(username == null ? '' : username).trim();
@@ -95,7 +125,9 @@ function state(store, db) {
     username: username || '',
     locked: lockedUntil > now,
     retryInSeconds: lockedUntil > now ? Math.ceil((lockedUntil - now) / 1000) : 0,
-    maxAttempts: MAX_FAILURES
+    maxAttempts: MAX_FAILURES,
+    // Whether a way back in exists; the code itself never leaves the database.
+    hasRecovery: Boolean(store.getSetting(db, SETTING_RECOVERY, ''))
   };
 }
 
@@ -123,6 +155,82 @@ async function register(store, db, payload) {
   }
   store.event(db, null, 'owner_created', username);
   return { username, created: true };
+}
+
+/* Create the account, and show the recovery code that goes with it. The code is
+   returned exactly once, here: only its hash stays on the computer. */
+async function registerWithRecovery(store, db, payload) {
+  const created = await register(store, db, payload);
+  const code = newRecoveryCode();
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    store.setSetting(db, SETTING_RECOVERY, await hash(normalizeRecovery(code)));
+    store.setSetting(db, SETTING_RECOVERY_CREATED, new Date().toISOString());
+    db.exec('COMMIT');
+  } catch (error) {
+    try { db.exec('ROLLBACK'); } catch {}
+    throw error;
+  }
+  return { ...created, recoveryCode: code };
+}
+
+/* The way back in when the password is forgotten: the recovery code plus a new
+   password. The account and the license database are untouched; only the hash
+   and the lockout counter change. A wrong code counts as a failed attempt. */
+async function resetPassword(store, db, payload) {
+  const storedUser = store.getSetting(db, SETTING_USER, '');
+  if (!storedUser) throw new Error('No owner account exists yet. Create one to continue.');
+  const storedRecovery = store.getSetting(db, SETTING_RECOVERY, '');
+  if (!storedRecovery) throw new Error('This computer has no recovery code. Ask for the support build, which resets the account.');
+
+  const lockUntil = Number(store.getSetting(db, SETTING_LOCKED_UNTIL, '0')) || 0;
+  if (lockUntil > Date.now()) {
+    const seconds = Math.ceil((lockUntil - Date.now()) / 1000);
+    throw new Error(`Too many attempts. Try again in ${seconds} seconds.`);
+  }
+
+  const code = normalizeRecovery(payload?.code);
+  const password = checkPassword(payload?.password, storedUser);
+  const confirmation = String(payload?.confirm == null ? password : payload.confirm);
+  if (password !== confirmation) throw new Error('The two passwords do not match.');
+
+  if (!(await matches(code, storedRecovery))) {
+    const failures = (Number(store.getSetting(db, SETTING_FAILURES, '0')) || 0) + 1;
+    store.setSetting(db, SETTING_FAILURES, String(failures));
+    if (failures >= MAX_FAILURES) {
+      store.setSetting(db, SETTING_LOCKED_UNTIL, String(Date.now() + LOCK_MS));
+      store.setSetting(db, SETTING_FAILURES, '0');
+      store.event(db, null, 'owner_locked', 'five wrong recovery codes');
+      throw new Error(`Too many attempts. Try again in ${Math.ceil(LOCK_MS / 1000)} seconds.`);
+    }
+    const left = MAX_FAILURES - failures;
+    store.event(db, null, 'owner_recovery_failed', `attempt ${failures}`);
+    throw new Error(`That recovery code is not right. ${left} attempt${left === 1 ? '' : 's'} left.`);
+  }
+
+  store.setSetting(db, SETTING_HASH, await hash(password));
+  store.setSetting(db, SETTING_FAILURES, '0');
+  store.setSetting(db, SETTING_LOCKED_UNTIL, '0');
+  store.event(db, null, 'password_reset', 'with the recovery code');
+  return { username: storedUser, reset: true };
+}
+
+/* Settings: make a fresh recovery code and show it once. The current password is
+   required, because the code alone is a way into the tool. */
+async function newRecovery(store, db, payload) {
+  const storedUser = store.getSetting(db, SETTING_USER, '');
+  if (!storedUser) throw new Error('No owner account exists yet.');
+  const current = String(payload?.current == null ? '' : payload.current);
+  if (!current) throw new Error('Enter your current password.');
+  if (!(await matches(current, store.getSetting(db, SETTING_HASH, '')))) {
+    store.event(db, null, 'recovery_change_failed', 'wrong current password');
+    throw new Error('The current password is not correct.');
+  }
+  const code = newRecoveryCode();
+  store.setSetting(db, SETTING_RECOVERY, await hash(normalizeRecovery(code)));
+  store.setSetting(db, SETTING_RECOVERY_CREATED, new Date().toISOString());
+  store.event(db, null, 'recovery_reissued', storedUser);
+  return { recoveryCode: code };
 }
 
 /* Every later start: username + password. */
@@ -168,6 +276,8 @@ function info(store, db) {
   return {
     username: store.getSetting(db, SETTING_USER, ''),
     createdAt: store.getSetting(db, SETTING_CREATED, ''),
+    hasRecovery: Boolean(store.getSetting(db, SETTING_RECOVERY, '')),
+    recoveryCreatedAt: store.getSetting(db, SETTING_RECOVERY_CREATED, ''),
     maxAttempts: MAX_FAILURES,
     passwordMin: PASSWORD_MIN,
     passwordMax: PASSWORD_MAX
@@ -228,6 +338,7 @@ async function changeUsername(store, db, payload) {
 
 module.exports = {
   register, signIn, state, info, changePassword, changeUsername, matches, hash,
-  SETTING_USER, SETTING_HASH, SETTING_CREATED,
-  MAX_FAILURES, PASSWORD_MIN
+  registerWithRecovery, resetPassword, newRecovery, newRecoveryCode, normalizeRecovery,
+  SETTING_USER, SETTING_HASH, SETTING_CREATED, SETTING_RECOVERY, SETTING_RECOVERY_CREATED,
+  MAX_FAILURES, PASSWORD_MIN, RECOVERY_LENGTH
 };

@@ -42,6 +42,39 @@
         <span id="login-submit-label">Sign in</span>
       </button>
 
+      <!-- The way back in when the password is forgotten: the recovery code that
+           was shown once when the account was made, plus a new password. -->
+      <button class="login-forgot" id="login-forgot" type="button" hidden>Forgot the password?</button>
+
+      <div class="login-recover" id="login-recover" hidden>
+        <p class="login-recover-lead">Type the recovery code you wrote down when this computer's account was made, and choose a new password. The licenses are not touched.</p>
+        <label class="field">
+          <span>Recovery code <b>*</b></span>
+          <input id="recover-code" maxlength="12" autocomplete="off" spellcheck="false" placeholder="ABCDE-23456">
+        </label>
+        <label class="field">
+          <span>New password <b>*</b></span>
+          <input id="recover-password" type="password" maxlength="128" autocomplete="new-password" placeholder="At least 6 characters">
+        </label>
+        <label class="field">
+          <span>Repeat the new password <b>*</b></span>
+          <input id="recover-confirm" type="password" maxlength="128" autocomplete="new-password" placeholder="Repeat it">
+        </label>
+        <p class="login-error" id="recover-error" role="alert"></p>
+        <div class="login-recover-actions">
+          <button class="btn btn-secondary" id="recover-cancel" type="button">Back to sign in</button>
+          <button class="btn btn-primary" id="recover-submit" type="button">Set the new password</button>
+        </div>
+      </div>
+
+      <!-- Shown once, right after the account is made. -->
+      <div class="login-code" id="login-code" hidden>
+        <p class="login-code-title">Write this recovery code down now</p>
+        <code id="login-code-value">ABCDE-23456</code>
+        <p class="login-code-note">It is the only way back into this tool if the password is forgotten, and it is never shown again. Keep it with the license records, away from this computer.</p>
+        <button class="btn btn-primary" id="login-code-done" type="button">I wrote it down</button>
+      </div>
+
       <p class="login-foot">Offline serial keys · owner tool · never shipped to customers</p>
     </form>
   </section>
@@ -359,6 +392,31 @@
             <p class="form-error" id="username-error" role="alert"></p>
             <div class="settings-actions">
               <button type="submit" class="btn btn-secondary" id="save-username">Change username</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- The way back in: a forgotten password is recovered with the code kept
+             off this computer, so it can be renewed here at any time. -->
+        <section class="settings-card">
+          <div class="settings-card-head">
+            <div>
+              <h3>Recovery code</h3>
+              <p id="recovery-state">The code that opens this tool if the password is forgotten. Your password is required to make a new one.</p>
+            </div>
+          </div>
+          <form class="form" id="recovery-form" novalidate>
+            <label class="field">
+              <span>Your password <b>*</b></span>
+              <input id="recovery-password" type="password" maxlength="128" autocomplete="current-password" placeholder="To make a new recovery code" required>
+            </label>
+            <p class="form-error" id="recovery-error" role="alert"></p>
+            <div class="settings-actions">
+              <button type="submit" class="btn btn-secondary" id="save-recovery">Show a new recovery code</button>
+            </div>
+            <div class="settings-recovery" id="settings-recovery" hidden>
+              <p>Write this down now — it is shown only once, and the previous code stops working.</p>
+              <code id="settings-recovery-code">ABCDE-23456</code>
             </div>
           </form>
         </section>
