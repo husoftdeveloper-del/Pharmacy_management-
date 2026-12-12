@@ -103,6 +103,7 @@ export async function render(root,params={}){
       <header class="settings-card-head">${icon('box',18)}<div><h2>${e(t('pharmacyDetails'))}</h2><p>${e(t('pharmacyDetailsHint'))}</p></div></header>
       <form class="record-form" id="pharmacy-form">
         <div class="form-grid">
+          ${field('app_name',p.app_name,{label:'appName',hint:t('appNameHint')})}
           ${field('pharmacy_name',p.pharmacy_name,{required:true,label:'pharmacyName'})}
           ${field('phone',p.phone,{label:'phone'})}
           ${field('currency',p.currency,{required:true,label:'currency',hint:t('currencyHint')})}
@@ -573,7 +574,11 @@ export async function render(root,params={}){
       };
       return;
     }
-    if(tab==='pharmacy')bindSettingsForm('#pharmacy-form');
+    if(tab==='pharmacy')bindSettingsForm('#pharmacy-form',()=>{
+      // A renamed programme is shown at once in the sidebar and on the sign-in
+      // screen: the window redraws itself with the name just saved.
+      if(state.preferences.app_name!==undefined)window.dispatchEvent(new CustomEvent('app-name-changed',{detail:{name:String(state.preferences.app_name||'')}}));
+    });
     if(tab==='receipt'){
       const body=root.querySelector('#settings-body');
       const config=receiptConfig();

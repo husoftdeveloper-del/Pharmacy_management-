@@ -24,6 +24,15 @@ const shownAt=value=>{
 };
 const dayOf=value=>shownAt(value).slice(0,10);
 const timeOf=value=>shownAt(value).slice(11,16);
+// The bill is a 12-hour clock, the way the shop's own paper bill is read:
+// 13:10 prints as 01:10 PM. Midnight is 12:00 AM and noon is 12:00 PM.
+const twelveHour=value=>{
+  const [hours,minutes]=String(value||'').split(':');
+  const hour=Number(hours);
+  if(!Number.isFinite(hour)||!minutes)return value;
+  const shown=hour%12===0?12:hour%12;
+  return `${String(shown).padStart(2,'0')}:${minutes} ${hour<12?'AM':'PM'}`;
+};
 const RECEIPT_CSS=`
   @page{margin:0}
   body{margin:0;padding:0;background:#fff;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
@@ -39,6 +48,9 @@ const RECEIPT_CSS=`
   .rhead-logo{flex:0 1 auto;max-width:42%;display:flex;align-items:center;justify-content:flex-start}
   .rhead-logo img{display:block;max-height:16mm;max-width:100%;object-fit:contain}
   .rhead-name{flex:1 1 auto;min-width:0;text-align:end}
+  /* A long pharmacy name is never cut off on the narrow paper: it wraps to a
+     second line instead of running off the edge. */
+  .rhead strong{overflow-wrap:anywhere;word-break:break-word;hyphens:auto}
   .rhead-info{text-align:center}
   .p-A4 .rhead-logo{max-width:34%}
   .p-A4 .rhead-logo img{max-height:26mm}
@@ -139,7 +151,7 @@ function receiptHTML(data,preferences,options={}){
       <div><span>#:</span><b>${e(filled(data.invoice_no,''))}</b></div>
       <div><span>Name:</span><b>${e(buyer)}</b></div>
       <div><span>Date:</span><b>${e(date)}</b></div>
-      <div><span>Time:</span><b>${e(time)}</b></div>
+      <div><span>Time:</span><b>${e(twelveHour(time))}</b></div>
       <div><span>Dr:</span><b>${e(doctor)}</b></div>
       <div><span>Item:</span><b>${items.length}</b></div>
     </div>
