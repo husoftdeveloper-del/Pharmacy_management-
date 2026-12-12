@@ -163,11 +163,13 @@ function ensureDesktopShortcut() {
 }
 
 /* ---- Owner sign-in ------------------------------------------------------ */
-// The window starts locked. Only these three operations work before the owner
-// signs in; everything else is refused here, in the main process, so a script
-// in the page cannot reach the private key or the license database.
+// The window starts locked. Only the four operations below work before the
+// owner signs in; everything else is refused here, in the main process, so a
+// script in the page cannot reach the private key or the license database.
 let session = { signedIn: false, username: '' };
-const PUBLIC_CHANNELS = new Set(['authState', 'signIn', 'register']);
+// resetPassword is public on purpose: a locked-out owner has no session, and the
+// recovery code is what proves the account is theirs.
+const PUBLIC_CHANNELS = new Set(['authState', 'signIn', 'register', 'resetPassword']);
 let failedAuthDelay = 0;
 
 function requireSignIn() {
@@ -341,10 +343,22 @@ const inner = {
   authState: () => ({ ...account.state(store, db), signedIn: session.signedIn, signedInAs: session.username, locked: account.state(store, db).locked }),
 
   register: async payload => {
-    const created = await account.register(store, db, payload || {});
+    // The account is made with a recovery code, which is returned this once so the
+    // first-run screen can write it down. Only its hash stays on the computer.
+    const created = await account.registerWithRecovery(store, db, payload || {});
     session = { signedIn: true, username: created.username };
-    return { ...account.state(store, db), signedIn: true, signedInAs: created.username };
+    return { ...account.state(store, db), signedIn: true, signedInAs: created.username, recoveryCode: created.recoveryCode };
   },
+
+  resetPassword: async payload => {
+    const result = await account.resetPassword(store, db, payload || {});
+    // The owner has just proved the account is theirs, so the new password signs
+    // them straight in; nothing else is touched.
+    session = { signedIn: true, username: result.username };
+    return { ...account.state(store, db), signedIn: true, signedInAs: result.username, reset: true };
+  },
+
+  newRecoveryCode: async payload => account.newRecovery(store, db, payload || {}),
 
   signIn: async payload => {
     try {
@@ -551,7 +565,8 @@ async function runSmokeTest() {
       folder: document.querySelector('#settings-folder').textContent.trim(),
       hasPasswordForm: Boolean(document.querySelector('#password-form')),
       hasUsernameForm: Boolean(document.querySelector('#username-form')),
-      hasSignOut: Boolean(document.querySelector('#settings-signout'))
+      hasSignOut: Boolean(document.querySelector('#settings-signout')),
+      hasRecoveryForm: Boolean(document.querySelector('#recovery-form'))
     })`);
     await mainWindow.webContents.executeJavaScript(`(() => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -564,6 +579,13 @@ async function runSmokeTest() {
     const changedVia = await channels.changePassword({ current: SMOKE_PASSWORD, password: 'smoke-Changed1', confirm: 'smoke-Changed1' });
     const changed = await account.signIn(store, db, { username: SMOKE_USER, password: 'smoke-Changed1' });
 
+    // The way back in, against the real database: a fresh code from Settings, a
+    // forgotten password, and a reset that signs the owner straight back in.
+    const reissued = await channels.newRecoveryCode({ current: 'smoke-Changed1' });
+    const forgotten = await account.signIn(store, db, { username: SMOKE_USER, password: 'not-the-password' }).then(() => false, () => true);
+    const resetVia = await channels.resetPassword({ code: reissued.recoveryCode, password: 'smoke-Reset2026', confirm: 'smoke-Reset2026' });
+    const afterReset = await account.signIn(store, db, { username: SMOKE_USER, password: 'smoke-Reset2026' });
+
     const generated = await channels.generate({ product: 'Pharmacy Management', plan: '1y' });
     const verified = await channels.verify({ serial: generated.license.formatted });
     const shortcut = ensureDesktopShortcut();
@@ -572,6 +594,13 @@ async function runSmokeTest() {
     say(`SMOKE_RESULT ${JSON.stringify({
       page,
       settings: { ...settings, opened: opened === true, passwordChanged: changed.username === SMOKE_USER, changedBy: changedVia?.username || '' },
+      // The way back in: a wrong password is refused, the recovery code resets it.
+      recovery: {
+        code: reissued.recoveryCode,
+        forgotPassword: forgotten,
+        reset: resetVia?.reset === true,
+        signedInAgain: afterReset.username === SMOKE_USER
+      },
       generated: { serial: generated.license.formatted, plan: generated.license.planLabel, id: generated.license.id },
       verified: { valid: verified.valid, product: verified.product },
       shortcut: { created: shortcut.created, paths: shortcut.paths, checked: shortcut.checked, reason: shortcut.reason || '' },
