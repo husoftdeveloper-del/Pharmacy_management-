@@ -10,8 +10,20 @@ const e=escapeXml;
 const {amountInWords}=require('./words');
 const money=value=>Number(value||0).toFixed(2);
 const stamp=value=>String(value||'').slice(0,16).replace('T',' ');
-const dayOf=value=>stamp(value).slice(0,10);
-const timeOf=value=>stamp(value).slice(11,16);
+// The database keeps every sale in UTC (datetime('now')), but the sales history
+// shows it in the clock of this computer. The bill must say the same thing as
+// the history for the same sale, so the stored moment is read back as UTC and
+// written with the local hour — one sale, one time, two screens.
+const shownAt=value=>{
+  const parts=stamp(value);
+  if(!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(parts))return parts;
+  const at=new Date(`${parts.slice(0,10)}T${parts.slice(11,16)}:00Z`);
+  if(Number.isNaN(at.getTime()))return parts;
+  const pad=n=>String(n).padStart(2,'0');
+  return `${at.getFullYear()}-${pad(at.getMonth()+1)}-${pad(at.getDate())} ${pad(at.getHours())}:${pad(at.getMinutes())}`;
+};
+const dayOf=value=>shownAt(value).slice(0,10);
+const timeOf=value=>shownAt(value).slice(11,16);
 const RECEIPT_CSS=`
   @page{margin:0}
   body{margin:0;padding:0;background:#fff;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
