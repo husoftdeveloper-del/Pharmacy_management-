@@ -71,29 +71,68 @@ export async function render(root){
   };
   const walkIn=()=>!$('#pos-customer').value;
 
+  // Half a piece: tablets split for a child, half a bottle, half a strip. The
+  // stepper moves in 0.5 and the quantity can also be typed, so a customer who
+  // takes one and a half gets one and a half — the stock, the bill and the
+  // receipt all carry the same number.
+  const STEP=0.5;
+  const roundQty=value=>Math.round(Number(value)*1000)/1000;
+  const qtyText=value=>String(roundQty(value));
+
   // The cart table: one line per medicine with the quantity stepper, unit price
   // and the line total, exactly as the design's Item / Qty / Price / Total row.
   const drawCart=()=>{
     const lines=$('#cart-items');
-    $('#cart-count').textContent=cart.reduce((sum,line)=>sum+line.quantity,0);
+    $('#cart-count').textContent=qtyText(cart.reduce((sum,line)=>sum+line.quantity,0));
     lines.innerHTML=cart.length?cart.map((line,index)=>`<div class="cart-item">
         <div class="cart-item-name"><strong>${e(line.name)}</strong><small>${e(line.sku||'')}${line.sku?' · ':''}${line.stock} ${e(t('available'))}</small></div>
-        <div class="quantity-control"><button type="button" data-minus="${index}" aria-label="${e(t('decrease'))}">−</button><span>${line.quantity}</span><button type="button" data-plus="${index}" aria-label="${e(t('increase'))}" ${line.quantity>=line.stock?'disabled':''}>+</button></div>
+        <div class="quantity-control"><button type="button" data-minus="${index}" aria-label="${e(t('decrease'))}">−</button><input class="quantity-input" data-qty="${index}" type="number" min="${STEP}" max="${line.stock}" step="${STEP}" value="${qtyText(line.quantity)}" inputmode="decimal" aria-label="${e(t('quantity'))}"><button type="button" data-plus="${index}" aria-label="${e(t('increase'))}" ${line.quantity>=line.stock?'disabled':''}>+</button></div>
         <div class="cart-price">${e(amount(line.price))}</div>
         <div class="cart-line-total">${e(amount(line.price*line.quantity))}</div>
         <button type="button" class="icon-btn cart-remove" data-remove="${index}" aria-label="${e(t('remove'))}" title="${e(t('remove'))}">${icon('close',14)}</button>
       </div>`).join(''):`<div class="pos-empty">${e(t('posCartEmpty'))}</div>`;
     lines.querySelectorAll('[data-remove]').forEach(node=>node.onclick=()=>{cart.splice(Number(node.dataset.remove),1);paidTouched=false;drawCart();});
     lines.querySelectorAll('[data-minus]').forEach(node=>node.onclick=()=>{
-      const line=cart[Number(node.dataset.minus)];
-      line.quantity-=1;
-      if(line.quantity<=0)cart.splice(Number(node.dataset.minus),1);
+      const index=Number(node.dataset.minus),line=cart[index];
+      line.quantity=roundQty(line.quantity-STEP);
+      if(line.quantity<STEP)cart.splice(index,1);
       paidTouched=false;drawCart();
     });
     lines.querySelectorAll('[data-plus]').forEach(node=>node.onclick=()=>{
       const line=cart[Number(node.dataset.plus)];
-      if(line.quantity<line.stock)line.quantity+=1;
+      if(roundQty(line.quantity+STEP)<=line.stock)line.quantity=roundQty(line.quantity+STEP);
+      else toast(`${t('error')}: ${t('stock')}`,'error');
       paidTouched=false;drawCart();
+    });
+    // A typed quantity is taken as it is, but never above the stock on the
+    // shelf and never below half a piece; a wrong entry is put back to what the
+    // cart already holds instead of silently becoming something else.
+    lines.querySelectorAll('[data-qty]').forEach(node=>{
+      const apply=()=>{
+        const index=Number(node.dataset.qty),line=cart[index];
+        if(!line)return;
+        const wanted=roundQty(node.value);
+        if(!Number.isFinite(wanted)||wanted<STEP||wanted>line.stock){
+          toast(`${t('error')}: ${t('quantityError')}`,'error');
+          node.value=qtyText(line.quantity);
+          return;
+        }
+        line.quantity=wanted;
+        paidTouched=false;drawCart();
+      };
+      node.onchange=apply;
+      node.onkeydown=event=>{
+        if(event.key==='Enter'){event.preventDefault();apply();}
+        // The arrow keys of the field move by half a piece as well.
+        if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+          event.preventDefault();
+          const line=cart[Number(node.dataset.qty)];
+          if(!line)return;
+          const moved=event.key==='ArrowUp'?roundQty(line.quantity+STEP):roundQty(line.quantity-STEP);
+          node.value=qtyText(Math.min(line.stock,Math.max(STEP,moved)));
+          apply();
+        }
+      };
     });
     const totalsNow=totals();
     $('#pos-subtotal').textContent=cashLabel(totalsNow.subtotal);
@@ -227,7 +266,7 @@ export async function render(root){
     busy=true;drawCart();
     try{
       const result=await api('sale',{
-        items:cart.map(line=>({medicineId:line.medicineId,quantity:line.quantity})),
+        items:cart.map(line=>({medicineId:line.medicineId,quantity:roundQty(line.quantity)})),
         customerId,
         patientId:$('#pos-patient').value||null,
         prescriptionId:$('#pos-prescription').value||null,

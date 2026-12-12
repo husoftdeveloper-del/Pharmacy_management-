@@ -329,6 +329,15 @@ app.whenReady().then(async()=>{
   await run("document.querySelector('#pos-results [data-product]').click();return true;");
   assert.equal(await run("return document.querySelectorAll('.cart-item').length"),1,'one cart line');
   assert.equal(await run("return document.querySelector('#cart-count').textContent"),'1','cart badge counts the line');
+  // Half a piece: the + in the row moves by 0.5, and the typed field takes a
+  // quantity such as 1.5. The owner asked for exactly this ("nema palta").
+  await run("document.querySelector('.cart-item [data-plus]').click();return true;");
+  assert.equal(await run("return document.querySelector('.cart-item .quantity-input').value"),'1.5','the + adds half a piece');
+  assert.equal(await run("return document.querySelector('#cart-count').textContent"),'1.5','the badge counts 1.5');
+  await run("const q=document.querySelector('.cart-item .quantity-input');q.value='2';q.dispatchEvent(new Event('change'));return true;");
+  assert.equal(await run("return document.querySelector('#cart-count').textContent"),'2','a typed quantity is taken');
+  await run("const q=document.querySelector('.cart-item .quantity-input');q.value='1.5';q.dispatchEvent(new Event('change'));return true;");
+  assert.equal(await run("return document.querySelector('#cart-count').textContent"),'1.5','and half a piece can be typed too');
   assert.ok(await run("return /^AFN/.test(document.querySelector('#pos-subtotal').innerText.trim())"),'subtotal shows the currency');
   assert.equal(await run("return document.querySelector('#checkout').disabled"),false,'complete sale unlocks with a line');
   // A walk-in with a short payment is refused by the main process, then the full amount goes through.
