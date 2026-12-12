@@ -19,6 +19,8 @@ const RECEIPT_CSS=`
   .p-58mm{width:58mm}.p-80mm{width:80mm}.p-A4{width:210mm;padding:12mm;font-size:11px}
   .receipt+.receipt{break-before:page;page-break-before:always}
   .rhead{text-align:center;margin-bottom:2.5mm}
+  .rhead img{display:block;max-height:16mm;max-width:60%;margin:0 auto 1.5mm}
+  .p-A4 .rhead img{max-height:26mm;max-width:45%}
   .rhead strong{display:block;font-size:15px;letter-spacing:.2px;line-height:1.25}
   .rhead small{display:block;font-size:9px;color:#333}
   .rphone{margin-top:.6mm}
@@ -59,6 +61,15 @@ const RECEIPT_CSS=`
   .t-boxed .rwords{border-top:0;font-style:normal}
   .t-boxed .rgrand{border-top:1px solid #111;margin-top:.8mm;padding-top:.8mm}
 `;
+// The logo the pharmacy chose in Settings. Only a picture that was accepted by
+// service.settings() can be stored, but it is checked again here so a damaged
+// or hand-edited settings row can never put anything else into the bill.
+function logoImage(value){
+  const text=String(value||'');
+  const match=/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.exec(text);
+  return match?`<img src="${text}" alt="">`:'';
+}
+
 function receiptHTML(data,preferences){
   const template=['classic','compact','boxed'].includes(preferences.receipt_template)?preferences.receipt_template:'classic';
   const paper=['80mm','58mm','A4'].includes(preferences.receipt_paper)?preferences.receipt_paper:'80mm';
@@ -78,6 +89,7 @@ function receiptHTML(data,preferences){
   const block=`
   <section class="receipt t-${template} p-${paper}">
     <header class="rhead">
+      ${logoImage(preferences.receipt_logo)}
       <strong>${e(filled(preferences.pharmacy_name||data.pharmacyName,'Pharmacy Management'))}</strong>
       ${preferences.address?`<small>${e(preferences.address)}</small>`:''}
       ${preferences.phone?`<small class="rphone">Phone: ${e(preferences.phone)}</small>`:''}

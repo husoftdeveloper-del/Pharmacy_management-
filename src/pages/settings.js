@@ -131,6 +131,34 @@ export async function render(root,params={}){
       copies:Math.min(5,Math.max(1,Number(p.receipt_copies)||1))
     };
   };
+  // The chosen logo, shown as a small picture in the form. Nothing is read from
+  // the disk directly: the picture is stored inside the database as a data: URI
+  // by service.settings(), which is also what the printed bill reads.
+  const logoThumb=value=>value
+    ?`<img src="${e(value)}" alt="${e(t('receiptLogo'))}">`
+    :`<span class="muted">${e(t('receiptLogoNone'))}</span>`;
+  // A picked file is checked and shrunk here, before it is sent: the database
+  // keeps at most 200 KB, so a photo from a phone is not stored as it arrived.
+  const readLogo=file=>new Promise((resolve,reject)=>{
+    if(!/^image\/(png|jpeg|webp)$/.test(file.type))return reject(new Error(t('receiptLogoType')));
+    const url=URL.createObjectURL(file),image=new Image();
+    image.onload=()=>{
+      const scale=Math.min(1,600/Math.max(image.width,image.height));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(image.width*scale));
+      canvas.height=Math.max(1,Math.round(image.height*scale));
+      const context=canvas.getContext('2d');
+      context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+      context.drawImage(image,0,0,canvas.width,canvas.height);
+      URL.revokeObjectURL(url);
+      let data=canvas.toDataURL('image/png');
+      if(data.length>260000)data=canvas.toDataURL('image/jpeg',0.85);
+      if(data.length>260000)return reject(new Error(t('receiptLogoSize')));
+      resolve(data);
+    };
+    image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error(t('receiptLogoType')));};
+    image.src=url;
+  });
   // The preview mirrors database/pdf.js field for field: header, the #/Name/
   // Date/Time/Dr block, the item table, the totals and the words line.
   const receiptPreview=(config)=>{
@@ -145,6 +173,7 @@ export async function render(root,params={}){
     const discount=1,total=subtotal-discount;
     return `<div class="receipt-sheet t-${config.template} p-${config.paper}">
         <header class="rhead">
+          ${p.receipt_logo?`<img class="rlogo" src="${e(p.receipt_logo)}" alt="">`:''}
           <strong>${e(p.pharmacy_name||'Pharmacy Management')}</strong>
           ${p.address?`<small>${e(p.address)}</small>`:''}
           ${p.phone?`<small class="rphone">Phone: ${e(p.phone)}</small>`:''}
@@ -197,6 +226,18 @@ export async function render(root,params={}){
             <label class="field"><span>${e(t('copiesToPrint'))}</span>
               <input name="receipt_copies" id="receipt-copies" type="number" min="1" max="5" step="1" value="${config.copies}">
             </label>
+            <div class="field full receipt-logo-field">
+              <span>${e(t('receiptLogo'))}</span>
+              <div class="receipt-logo-row">
+                <div class="receipt-logo-box" id="receipt-logo-box">${logoThumb(state.preferences.receipt_logo)}</div>
+                <div class="receipt-logo-actions">
+                  <input type="file" id="receipt-logo-file" accept="image/png,image/jpeg,image/webp" hidden>
+                  <button type="button" class="btn btn-secondary btn-sm" id="receipt-logo-choose">${icon('file',14)}<span>${e(t('receiptLogoChoose'))}</span></button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="receipt-logo-remove"${state.preferences.receipt_logo?'':' hidden'}>${e(t('receiptLogoRemove'))}</button>
+                </div>
+              </div>
+              <small>${e(t('receiptLogoHint'))}</small>
+            </div>
             <label class="field full"><span>${e(t('receiptFooter'))}</span>
               <textarea name="receipt_footer" id="receipt-footer" rows="2" maxlength="400">${e(state.preferences.receipt_footer||'')}</textarea>
               <small>${e(t('receiptFooterHint'))}</small>
@@ -543,6 +584,26 @@ export async function render(root,params={}){
       };
       body.querySelectorAll('[data-template]').forEach(node=>node.onclick=()=>save({receipt_template:node.dataset.template}));
       body.querySelector('#receipt-paper').onchange=event=>save({receipt_paper:event.target.value});
+      const logoBox=body.querySelector('#receipt-logo-box');
+      const logoRemove=body.querySelector('#receipt-logo-remove');
+      const logoFile=body.querySelector('#receipt-logo-file');
+      const paintLogo=()=>{
+        logoBox.innerHTML=logoThumb(state.preferences.receipt_logo);
+        logoRemove.hidden=!state.preferences.receipt_logo;
+      };
+      body.querySelector('#receipt-logo-choose').onclick=()=>logoFile.click();
+      logoFile.onchange=()=>run(async()=>{
+        const file=logoFile.files&&logoFile.files[0];
+        logoFile.value='';
+        if(!file)return;
+        const data=await readLogo(file);
+        await save({receipt_logo:data});
+        paintLogo();
+      });
+      logoRemove.onclick=()=>run(async()=>{
+        await save({receipt_logo:''});
+        paintLogo();
+      });
       const footer=body.querySelector('#receipt-footer');
       footer.onchange=()=>save({receipt_footer:footer.value});
       const copies=body.querySelector('#receipt-copies');
