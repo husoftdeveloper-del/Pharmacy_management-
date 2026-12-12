@@ -546,6 +546,11 @@ async function loadSettings() {
   $('#settings-counts').textContent = `${counts.total || 0} total · ${counts.unused || 0} unused · ${counts.assigned || 0} assigned · ${counts.used || 0} used`;
   $('#settings-key').textContent = info.keyId || '—';
   $('#settings-version').textContent = `${info.version || '—'} · Electron ${info.electron || '—'} · Node ${info.node || '—'}`;
+  if ($('#settings-remembered')) {
+    $('#settings-remembered').textContent = info.remembered
+      ? 'Remembered — the password is not asked next time'
+      : 'Not remembered — the password is asked every time';
+  }
   $('#settings-platform').textContent = info.platform || '—';
   $('#password-hint').textContent = `${info.passwordMin || 6}–${info.passwordMax || 128} characters, and not the same as the username.`;
   if ($('#recovery-state')) {
@@ -650,6 +655,8 @@ async function saveRecovery(event) {
 }
 
 async function signOutFromSettings() {
+  // Signing out is the owner saying "ask me again": the main process forgets the
+  // remembered computer in the same call.
   try {
     await call('signOut', {});
   } catch (error) {
@@ -731,6 +738,10 @@ function showLogin(options = {}) {
   $('#login-code').hidden = true;
   $('#recover-error').textContent = '';
   $('#login-forgot').hidden = firstRun || !auth.hasRecovery;
+  // A brand-new account has nothing to remember yet, so the box waits for the
+  // second start.
+  if ($('#login-remember-field')) $('#login-remember-field').hidden = firstRun;
+  if ($('#login-remember')) $('#login-remember').checked = true;
   $('#login-submit-label').textContent = firstRun ? 'Create owner account' : 'Sign in';
   $('#login-error').textContent = '';
   $('#login-password').value = '';
@@ -812,7 +823,10 @@ async function submitLogin(event) {
     // A brand-new account comes back with its recovery code: show it once, and
     // open the tool when the owner has written it down.
     if (result.recoveryCode) showRecoveryCode(result.recoveryCode);
-    else await enterTool();
+    else {
+      await rememberThisComputer();
+      await enterTool();
+    }
   } catch (error) {
     $('#login-error').textContent = error.message;
     $('#login-password').value = '';
@@ -825,6 +839,19 @@ async function submitLogin(event) {
     }
     $('#login-password').focus();
   }
+}
+
+/* ---- Remember this computer ---------------------------------------------
+   The owner opens this tool every morning and should not type a password each
+   time. Ticking the box asks the main process to remember this computer: the
+   pass it makes is kept encrypted by the operating system in the data folder,
+   and only its hash is in the database. Nothing is kept in the page. Sign out
+   forgets it, and so does unticking the box.                               */
+async function rememberThisComputer() {
+  const ticked = Boolean($('#login-remember') && $('#login-remember').checked);
+  try {
+    await call('rememberComputer', { remember: ticked });
+  } catch { /* a locked-down profile simply asks again next time */ }
 }
 
 /* ---- The way back in ----------------------------------------------------
@@ -858,6 +885,7 @@ async function submitRecover() {
     $('#recover-password').value = '';
     $('#recover-confirm').value = '';
     $('#recover-code').value = '';
+    await rememberThisComputer();
     await enterTool();
     toast('The new password is saved. Use it next time.');
   } catch (error) {
@@ -895,9 +923,10 @@ function wireLogin() {
   $('#login-forgot').addEventListener('click', () => showRecover(true));
   $('#recover-cancel').addEventListener('click', () => showRecover(false));
   $('#recover-submit').addEventListener('click', submitRecover);
-  $('#login-code-done').addEventListener('click', () => {
+  $('#login-code-done').addEventListener('click', async () => {
     $('#login-code').hidden = true;
     $('#login-form').hidden = false;
+    await rememberThisComputer();
     enterTool();
   });
 }
@@ -916,9 +945,19 @@ async function boot() {
   if (stateInfo.signedIn) {
     auth = { ...auth, ...stateInfo };
     await enterTool();
-  } else {
-    showLogin(stateInfo);
+    return;
   }
+  // A computer the owner ticked "Remember" on opens straight into the tool, with
+  // no form and no password. If the pass has been retired, the form appears.
+  if (stateInfo.configured && (stateInfo.hasRemembered || stateInfo.remembered)) {
+    try {
+      const opened = await call('openWithPass', {});
+      auth = { ...auth, ...opened };
+      await enterTool();
+      return;
+    } catch { /* fall through to the form */ }
+  }
+  showLogin(stateInfo);
 }
 
 document.addEventListener('DOMContentLoaded', boot);

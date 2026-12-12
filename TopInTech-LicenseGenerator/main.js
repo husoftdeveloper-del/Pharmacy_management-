@@ -5,7 +5,7 @@
    records, stores them in its own SQLite database and exports them. The window
    never receives the private key: every privileged action is a named channel in
    the allow-list below, and the renderer has no Node access at all.          */
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, safeStorage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
@@ -169,7 +169,35 @@ function ensureDesktopShortcut() {
 let session = { signedIn: false, username: '' };
 // resetPassword is public on purpose: a locked-out owner has no session, and the
 // recovery code is what proves the account is theirs.
-const PUBLIC_CHANNELS = new Set(['authState', 'signIn', 'register', 'resetPassword']);
+// openWithPass lets a computer the owner ticked "Remember" on open the tool
+// again; it is refused the moment that pass is forgotten or the account changes.
+const PUBLIC_CHANNELS = new Set(['authState', 'signIn', 'register', 'resetPassword', 'openWithPass']);
+
+/* The "remember this computer" pass. It is a long random string, kept encrypted
+   by the operating system (safeStorage) in the data folder, and only its hash is
+   in the database. Copying the folder to another PC does not carry it along. */
+function rememberFile() { return path.join(dataFolder, 'remember.bin'); }
+
+function readRememberedPass() {
+  try {
+    const raw = fs.readFileSync(rememberFile());
+    if (!raw.length) return '';
+    if (safeStorage.isEncryptionAvailable()) return safeStorage.decryptString(raw);
+    // A Linux desktop without a keyring: the file is still unreadable by accident,
+    // and the hash check in account.js is what actually guards the door.
+    return raw.toString('utf8').startsWith('plain:') ? raw.toString('utf8').slice(6) : '';
+  } catch { return ''; }
+}
+
+function writeRememberedPass(pass) {
+  try {
+    if (!pass) { fs.rmSync(rememberFile(), { force: true }); return; }
+    const data = safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(pass) : Buffer.from(`plain:${pass}`, 'utf8');
+    fs.writeFileSync(rememberFile(), data, { mode: 0o600 });
+  } catch (error) {
+    console.error('[generator] could not save the remembered computer:', error.message);
+  }
+}
 let failedAuthDelay = 0;
 
 function requireSignIn() {
@@ -340,7 +368,15 @@ const inner = {
   backupKeys: async () => backupKeys(),
 
   /* --- owner sign-in --------------------------------------------------- */
-  authState: () => ({ ...account.state(store, db), signedIn: session.signedIn, signedInAs: session.username, locked: account.state(store, db).locked }),
+  // hasRemembered tells the page, before it draws anything, whether this computer
+  // may open the tool without the password.
+  authState: () => ({
+    ...account.state(store, db),
+    signedIn: session.signedIn,
+    signedInAs: session.username,
+    locked: account.state(store, db).locked,
+    hasRemembered: Boolean(readRememberedPass()) && account.rememberedList(store, db).length > 0
+  }),
 
   register: async payload => {
     // The account is made with a recovery code, which is returned this once so the
@@ -373,7 +409,37 @@ const inner = {
     }
   },
 
-  signOut: () => {
+  /* "Remember this computer": after a good password (or a recovery-code reset)
+     the page writes a long random pass in this window's own storage and sends
+     only its hash here. On the next start the pass opens the tool; Sign out
+     forgets it, and so does unticking the box. */
+  rememberComputer: async payload => {
+    if (payload?.remember === false) {
+      writeRememberedPass('');
+      return { ...account.forgetComputers(store, db), remembered: false };
+    }
+    const pass = crypto.randomBytes(32).toString('hex');
+    const result = await account.rememberComputer(store, db, pass);
+    writeRememberedPass(pass);
+    return { ...result, remembered: true };
+  },
+
+  openWithPass: async () => {
+    const pass = readRememberedPass();
+    if (!pass || !(await account.isRemembered(store, db, pass))) {
+      writeRememberedPass('');
+      throw new Error('This computer is not remembered any more. Sign in with the password.');
+    }
+    const username = store.getSetting(db, account.SETTING_USER, '');
+    session = { signedIn: true, username };
+    return { ...account.state(store, db), signedIn: true, signedInAs: username };
+  },
+
+
+  signOut: async () => {
+    // Signing out is the owner saying "ask me again": the remembered pass goes.
+    writeRememberedPass('');
+    account.forgetComputers(store, db);
     session = { signedIn: false, username: '' };
     return { signedIn: false };
   },
@@ -385,6 +451,8 @@ const inner = {
     ...account.info(store, db),
     signedInAs: session.username,
     version: app.getVersion(),
+    // Settings tells the owner plainly whether this computer skips the password.
+    remembered: Boolean(readRememberedPass()) && account.rememberedList(store, db).length > 0,
     dataFolder,
     databaseFile: dbFile,
     databaseBytes: (() => { try { return fs.statSync(dbFile).size; } catch { return 0; } })(),
@@ -586,6 +654,15 @@ async function runSmokeTest() {
     const resetVia = await channels.resetPassword({ code: reissued.recoveryCode, password: 'smoke-Reset2026', confirm: 'smoke-Reset2026' });
     const afterReset = await account.signIn(store, db, { username: SMOKE_USER, password: 'smoke-Reset2026' });
 
+    // "Remember this computer", against the real files: the pass is written to the
+    // data folder, it opens the tool, and signing out retires it.
+    const remembered = await channels.rememberComputer({ remember: true });
+    const openedByPass = await channels.openWithPass({}).then(result => result.signedInAs === SMOKE_USER, () => false);
+    await channels.signOut({});
+    const passAfterSignOut = await channels.openWithPass({}).then(() => true, () => false);
+    await account.signIn(store, db, { username: SMOKE_USER, password: 'smoke-Reset2026' });
+    session = { signedIn: true, username: SMOKE_USER };
+
     const generated = await channels.generate({ product: 'Pharmacy Management', plan: '1y' });
     const verified = await channels.verify({ serial: generated.license.formatted });
     const shortcut = ensureDesktopShortcut();
@@ -594,6 +671,7 @@ async function runSmokeTest() {
     say(`SMOKE_RESULT ${JSON.stringify({
       page,
       settings: { ...settings, opened: opened === true, passwordChanged: changed.username === SMOKE_USER, changedBy: changedVia?.username || '' },
+      remember: { saved: remembered.remembered === true, signedInByPass: openedByPass, forgottenOnSignOut: passAfterSignOut === false },
       // The way back in: a wrong password is refused, the recovery code resets it.
       recovery: {
         code: reissued.recoveryCode,

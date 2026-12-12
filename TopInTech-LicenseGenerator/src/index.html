@@ -36,6 +36,14 @@
       </label>
 
       <p class="login-hint" id="login-hint">At least 6 characters. The password is stored only as a hash on this computer.</p>
+
+      <!-- Ticked by default: the owner opens this tool every morning and should
+           not type a password each time. Sign out forgets the computer. -->
+      <label class="login-remember" id="login-remember-field">
+        <input type="checkbox" id="login-remember" checked>
+        <span>Remember this computer — do not ask me for the password next time</span>
+      </label>
+
       <p class="login-error" id="login-error" role="alert"></p>
 
       <button class="btn btn-primary login-submit" id="login-submit" type="submit">
@@ -449,11 +457,12 @@
             </div>
           </div>
           <dl class="settings-list">
+            <div><dt>This computer</dt><dd id="settings-remembered">—</dd></div>
             <div><dt>Version</dt><dd id="settings-version">—</dd></div>
             <div><dt>Platform</dt><dd id="settings-platform">—</dd></div>
           </dl>
           <div class="settings-actions">
-            <button type="button" class="btn btn-ghost" id="settings-signout">Sign out</button>
+            <button type="button" class="btn btn-ghost" id="settings-signout" title="Asks for the password again next time">Sign out and ask me next time</button>
           </div>
         </section>
       </div>

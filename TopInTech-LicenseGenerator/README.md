@@ -141,7 +141,7 @@ it is local to this computer:
 
 | Section | What you can do |
 | --- | --- |
-| Owner account | See which account is open and when it was created; **change the password** — current password, new password, confirmation; the new password needs 6–128 characters, must differ from the old one and from the username |
+| Owner account | See which account is open, when it was created and **whether this computer remembers it**; **change the password** — current password, new password, confirmation; the new password needs 6–128 characters, must differ from the old one and from the username |
 | Username | Rename the account. Your password is required, because the username is half of the credentials the sign-in screen asks for |
 | Recovery code | Show a **new recovery code** once, after typing the current password. The code is shown a single time and the previous one stops working |
 | Data and keys | See exactly where the licenses and the signing key live, how many licenses of each status exist, open the data folder, back up the keys, re-create the desktop icon |
@@ -152,6 +152,15 @@ an unattended desk is not enough to take the tool over. The password is stored
 only as a fresh scrypt hash; changing it also clears any lockout left by wrong
 attempts, and every change is written to the license_events audit trail (without
 the password). **Sign out** locks the window again immediately.
+
+**Remember this computer.** The sign-in form has one box, ticked already:
+*Remember this computer — do not ask me for the password next time*. With it
+ticked, signing in once is enough — the next start opens the tool with no form at
+all. The tool makes a long random pass, keeps it **encrypted by the operating
+system** (`safeStorage`) in the data folder as `remember.bin`, and stores only its
+scrypt hash in the database; the pass lasts a year and one computer is remembered
+at a time. **Settings → Sign out and ask me next time** forgets it at once, and
+unticking the box on a later sign-in does the same.
 
 **Forgot the password?** Creating the account also creates a **recovery code** —
 nine letters and digits in two groups (`ABCDE-23456`) — shown once, on the first

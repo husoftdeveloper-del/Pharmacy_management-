@@ -285,3 +285,48 @@ test('a new recovery code can be made, and the old one stops working', async () 
     assert.equal((await account.resetPassword(store, app.db, { code: second.recoveryCode, password: 'Another99', confirm: 'Another99' })).reset, true);
   } finally { app.close(); }
 });
+
+/* ---- remember this computer ---------------------------------------------
+   The owner opens the generator every morning; ticking the box must stop the
+   password prompt. Only a hash of the pass is kept, the records expire, and
+   forgetting one is immediate. */
+test('a remembered computer is accepted, and forgetting it stops that at once', async () => {
+  const app = fresh();
+  try {
+    await account.register(store, app.db, OWNER);
+    const pass = 'a'.repeat(64);
+    assert.equal(await account.isRemembered(store, app.db, pass), false, 'nothing is remembered yet');
+    const made = await account.rememberComputer(store, app.db, pass);
+    assert.equal(made.devices, 1);
+    assert.match(made.expiresAt, /^\d{4}-\d{2}-\d{2}T/);
+    assert.equal(await account.isRemembered(store, app.db, pass), true);
+    assert.equal(await account.isRemembered(store, app.db, 'b'.repeat(64)), false, 'another pass is refused');
+    assert.equal(await account.isRemembered(store, app.db, 'short'), false, 'a short pass is refused');
+    // The pass itself is never stored, only its hash.
+    assert.doesNotMatch(store.getSetting(app.db, account.SETTING_REMEMBERED, ''), /a{32}/);
+
+    // One tick, one record: a second tick replaces the first.
+    const second = 'c'.repeat(64);
+    await account.rememberComputer(store, app.db, second);
+    assert.equal(account.rememberedList(store, app.db).length, 1);
+    assert.equal(await account.isRemembered(store, app.db, pass), false);
+    assert.equal(await account.isRemembered(store, app.db, second), true);
+
+    account.forgetComputers(store, app.db);
+    assert.equal(await account.isRemembered(store, app.db, second), false);
+  } finally { app.close(); }
+});
+
+test('a remembered computer that has expired asks for the password again', async () => {
+  const app = fresh();
+  try {
+    await account.register(store, app.db, OWNER);
+    const pass = 'd'.repeat(64);
+    await account.rememberComputer(store, app.db, pass);
+    // Age the record past its year, as a long-unused computer would be.
+    const rows = account.rememberedList(store, app.db).map(row => ({ ...row, expiresAt: '2020-01-01T00:00:00.000Z' }));
+    store.setSetting(app.db, account.SETTING_REMEMBERED, JSON.stringify(rows));
+    assert.equal(await account.isRemembered(store, app.db, pass), false);
+    assert.equal(account.rememberedList(store, app.db).length, 0, 'the stale record is dropped');
+  } finally { app.close(); }
+});
