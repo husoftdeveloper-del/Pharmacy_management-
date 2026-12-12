@@ -345,6 +345,16 @@ export async function render(root,params={}){
           </button>`).join('')}
         </div>
       </section>
+      <section class="card settings-card">
+        <header class="settings-card-head">${icon('lock',18)}<div><h2>${e(t('sessionLock'))}</h2><p>${e(t('sessionLockHint'))}</p></div></header>
+        <div class="session-lock-row">
+          <label class="field"><span>${e(t('sessionLockMinutes'))}</span>
+            <input id="session-minutes" type="number" min="1" max="480" step="1" value="${Number(state.preferences.session_minutes)||15}">
+            <small>${e(t('sessionLockNote'))}</small>
+          </label>
+          <button type="button" class="btn btn-primary" id="session-save">${icon('check',16)}<span>${e(t('save'))}</span></button>
+        </div>
+      </section>
     </div>`;
   };
 
@@ -650,6 +660,14 @@ export async function render(root,params={}){
         paintSelection();
         await paint();
         toast(t('recordSaved'));
+      }));
+      // How long a sign-in may sit idle. It is saved into the settings table the
+      // main process reads, so the next untouched window locks sooner or later.
+      body.querySelector('#session-save')?.addEventListener('click',()=>run(async()=>{
+        const field=body.querySelector('#session-minutes');
+        const minutes=Math.min(480,Math.max(1,Math.round(Number(field.value)||15)));
+        await saveSettings({session_minutes:minutes});
+        field.value=String(minutes);
       }));
       return;
     }

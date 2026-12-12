@@ -112,7 +112,9 @@ export async function navigate(page,params={}){
    the shell, and only the clock is re-read, so the rest of the window is never
    touched. */
 const STATUS_DEVELOPERS='Hafiz Ullah, Muslim Yar';
-const STATUS_PHONE='+93772693122';
+// Two ways to reach the makers: the person who wrote it, and the institute that
+// sells and supports it. A click starts a call on a machine with a calling app.
+const STATUS_CONTACTS=[['Developer-Contact','+93772693122'],['Institute-Contact','+93782626294']];
 let statusTimer=null;
 const statusPad=number=>String(number).padStart(2,'0');
 // The two figures on the right end: the day the window is open, and the clock
@@ -131,7 +133,7 @@ function startStatusClock(){
 }
 function statusBarHTML(){
   return `<footer class="status-bar" id="status-bar" aria-label="Application status">
-    <span class="status-made">${icon('code',13)}<span>${e(t('developerLine'))}</span><b>${e(STATUS_DEVELOPERS)}</b><i></i>${icon('phone',13)}<a href="tel:${e(STATUS_PHONE)}">${e(STATUS_PHONE)}</a></span>
+    <span class="status-made">${icon('code',13)}<span>${e(t('developerLine'))}</span><b>${e(STATUS_DEVELOPERS)}</b>${STATUS_CONTACTS.map(([label,phone])=>`<i></i>${icon('phone',13)}<span>${e(label)}</span><a href="tel:${e(phone)}">${e(phone)}</a>`).join('')}</span>
     <span class="status-items">
       <span class="status-item">${icon('shield',13)}<span>${e(state.user?.name||'')}</span></span>
       <span class="status-item">${icon('globe',13)}<span>${e(getLanguage()==='en'?'EN':getLanguage()==='ps'?'پښتو':'دری')}</span></span>
@@ -141,7 +143,18 @@ function statusBarHTML(){
     </span>
   </footer>`;
 }
-window.addEventListener('session-expired',()=>authScreen(false));
+/* The window sat untouched longer than the owner's limit: the sign-in screen
+   comes back, and says why, so it is never mistaken for a crash or a lost
+   password. Nothing on this computer is lost — only the open window. */
+window.addEventListener('session-expired',async()=>{
+  await authScreen(false);
+  const form=app.querySelector('#auth-form');
+  if(!form)return;
+  const note=document.createElement('small');
+  note.className='session-expired-note';
+  note.textContent=t('sessionExpired');
+  form.before(note);
+});
 document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key==='k'){ev.preventDefault();app.querySelector('#global-search')?.focus();}if(ev.key==='F2'&&state.user)navigate('pos');});
 /* The setup's key has run out: the sign-in screen says so and carries the Renew
    Serial key button. Nothing else changes, so the sentence is never mistaken for

@@ -252,3 +252,8 @@
 .reset-warn{margin:12px 0 4px;padding:10px 12px;border-radius:8px;font-size:12px;font-weight:600;color:#b42318;background:color-mix(in srgb,#b42318 10%,transparent);border:1px solid color-mix(in srgb,#b42318 25%,transparent)}
 #reset-word{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase}
 .modal .form-footer{padding-top:6px}
+/* The automatic sign-out card: the minutes on the left, the save button beside
+   them, so one number is one tap away. */
+.session-lock-row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.session-lock-row .field{flex:1 1 220px;max-width:280px}
+.session-lock-row input{width:120px}

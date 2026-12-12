@@ -38,7 +38,17 @@ function rendererType(filename){return rendererTypes[path.extname(filename).toLo
 let db, service, mainWindow;
 const sessions = new Map();
 const attempts = new Map();
-const lockSeconds = 15 * 60;
+// How long a signed-in window may sit untouched before it asks for the password
+// again. The owner chooses this in Settings (1–480 minutes); 15 minutes is the
+// shop default and what a database with no such setting still gets.
+const DEFAULT_LOCK_MINUTES = 15;
+function lockSeconds() {
+  let minutes = DEFAULT_LOCK_MINUTES;
+  try { const row = service.get("SELECT value FROM settings WHERE key='session_minutes'");minutes = Number(row && row.value) || DEFAULT_LOCK_MINUTES; } catch { minutes = DEFAULT_LOCK_MINUTES; }
+  if (!Number.isFinite(minutes) || minutes < 1) minutes = DEFAULT_LOCK_MINUTES;
+  if (minutes > 480) minutes = 480;
+  return minutes * 60;
+}
 const isDev = !app.isPackaged && process.argv.includes('--dev');
 const devWatchers = [];
 let devReloadTimer = null;
@@ -239,12 +249,12 @@ function currentUser(event, token) {
   if (Date.now() > session.expires) { sessions.delete(event.sender.id); const e=new Error('Session expired after inactivity.');e.code='SESSION_EXPIRED';throw e; }
   const user = service.get('SELECT * FROM users WHERE id=? AND active=1',session.userId);
   if (!user) { sessions.delete(event.sender.id); const e=new Error('Account is no longer active.');e.code='SESSION_EXPIRED';throw e; }
-  session.expires=Date.now()+lockSeconds*1000;
+  session.expires=Date.now()+lockSeconds()*1000;
   return user;
 }
 function createSession(event,user) {
   const token=crypto.randomBytes(32).toString('hex');
-  sessions.set(event.sender.id,{token,userId:user.id,expires:Date.now()+lockSeconds*1000});
+  sessions.set(event.sender.id,{token,userId:user.id,expires:Date.now()+lockSeconds()*1000});
   return token;
 }
 /* ---- Licence written by the Windows setup --------------------------------

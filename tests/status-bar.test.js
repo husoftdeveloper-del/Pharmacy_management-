@@ -17,9 +17,9 @@ const app = read('src/scripts/app.js');
 const flat = app.replace(/\s+/g, ' ');
 const css = read('src/styles/base.css');
 
-test('one line at the bottom of the window carries the developers and their phone', () => {
+test('one line at the bottom of the window carries the developers and both phones', () => {
   assert.match(flat, /const STATUS_DEVELOPERS='Hafiz Ullah, Muslim Yar'/);
-  assert.match(flat, /const STATUS_PHONE='\+93772693122'/);
+  assert.match(flat, /const STATUS_CONTACTS=\[\['Developer-Contact','\+93772693122'\],\['Institute-Contact','\+93782626294'\]\]/);
   // The line is part of the shell, so it is under the page on every screen.
   assert.match(flat, /<main class="content" id="page-content"><\/main>\$\{statusBarHTML\(\)\}/);
   const bar = flat.slice(flat.indexOf('function statusBarHTML()'));
@@ -27,9 +27,10 @@ test('one line at the bottom of the window carries the developers and their phon
   assert.match(bar, /class="status-made"/, 'the left end');
   assert.match(bar, /class="status-items"/, 'the right end');
   assert.match(bar, /<b>\$\{e\(STATUS_DEVELOPERS\)\}<\/b>/, 'the names are printed');
-  // A phone number is tappable on a machine with a calling app, and readable
-  // everywhere else.
-  assert.match(bar, /<a href="tel:\$\{e\(STATUS_PHONE\)\}">\$\{e\(STATUS_PHONE\)\}<\/a>/);
+  // Both numbers are labelled and tappable on a machine with a calling app,
+  // and readable everywhere else.
+  assert.match(bar, /STATUS_CONTACTS\.map\(\(\[label,phone\]\)=>/, 'each number is drawn from the list');
+  assert.match(bar, /<span>\$\{e\(label\)\}<\/span><a href="tel:\$\{e\(phone\)\}">\$\{e\(phone\)\}<\/a>/, 'label, then the number');
 });
 
 test('the right end shows the session, the language, offline, the day and the clock', () => {
@@ -53,13 +54,18 @@ test('the clock ticks on its own and stops when the window is closed', () => {
   assert.match(flat, /function stopStatusClock\(\)\{clearInterval\(statusTimer\);statusTimer=null;\}/);
 });
 
-test('the line looks like the picture: slim, edge to edge, left to right', () => {
-  assert.match(css, /\.status-bar\{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:8px 34px;border-top:1px solid var\(--border\);background:var\(--surface\);color:var\(--muted\);font-size:11px/, 'a slim strip with the page below it');
-  assert.match(css, /\.status-bar\{[^}]*position:sticky;bottom:0/, 'it stays at the bottom of the window');
-  // 34px is the padding of the page content, so the two edges line up.
-  assert.match(css, /\.content\{padding:30px 34px 36px/, 'the strip starts where the page starts');
-  assert.match(css, /\.status-made\{display:flex;align-items:center;gap:7px;min-width:0\}/);
-  assert.match(css, /\.status-items\{display:flex;align-items:center;gap:14px;margin-inline-start:auto/, 'the right end is pushed to the right');
+test('the line looks like the picture: slimmer, coloured, edge to edge', () => {
+  // Slimmer than the first strip (10px words, 5px padding), and coloured: a soft
+  // teal wash that follows the theme.
+  assert.match(css, /\.status-bar\{[^}]*padding:5px 16px;font-size:10px;line-height:1\.2/, 'a slimmer strip');
+  assert.match(css, /background:linear-gradient\(90deg,var\(--primary-soft\),var\(--surface2\) 38%,var\(--surface2\)\)/, 'a soft colour wash');
+  assert.match(css, /\.status-made a\{color:var\(--primary\)/, 'the numbers are coloured');
+  // It begins at the very left edge of the window, under the sidebar, and ends
+  // at the right edge: one line for the whole window, not only for the page.
+  assert.match(css, /\.status-bar\{position:fixed;inset-inline:0;bottom:0/, 'it runs edge to edge along the bottom');
+  assert.match(css, /\.app-shell\{display:grid;grid-template-columns:248px minmax\(0,1fr\);min-height:100vh;padding-bottom:26px\}/, 'the window leaves its height free');
+  assert.match(css, /\.status-made\{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap\}/);
+  assert.match(css, /\.status-items\{display:flex;align-items:center;gap:12px;margin-inline-start:auto/, 'the right end is pushed to the right');
   assert.match(css, /\.status-made b\{color:var\(--text\);font-weight:600\}/, 'the names stand out from the label');
   assert.match(css, /#status-clock span\{font-variant-numeric:tabular-nums/, 'the clock does not jump as the digits change');
   // The old dashboard-only line is gone: one line, not two.
