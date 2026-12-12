@@ -190,7 +190,7 @@ class PharmacyService {
       return { removed, total, sequences };
     });
   }
-  bootstrap() { return { initialized: !!this.get('SELECT id FROM users LIMIT 1'), pharmacyName: this.setting('pharmacy_name'), appName: this.setting('app_name') }; }
+  bootstrap() { return { initialized: !!this.get('SELECT id FROM users LIMIT 1'), pharmacyName: this.setting('pharmacy_name'), appName: this.setting('app_name'), appLogo: this.setting('app_logo') }; }
   setup(input) {
     if (this.get('SELECT id FROM users LIMIT 1')) fail('Setup has already been completed.');
     const username = text(input.username, 'username', true, 40).toLowerCase();
@@ -1519,12 +1519,15 @@ class PharmacyService {
     return transaction(this.db,()=>{let userIdFinal;if(old){this.run('UPDATE users SET username=?,name=?,role=?,active=?,permissions=? WHERE id=?',username,text(input.name,'name',true,100),role,active,JSON.stringify(permissions),old.id);if(recoverySet)this.run('UPDATE users SET recovery_question=?,recovery_hash=? WHERE id=?',recoveryQuestion,recoverySet,old.id);if(password)this.run('UPDATE users SET password_hash=? WHERE id=?',hashPassword(password),old.id);userIdFinal=old.id;}else{const r=this.run('INSERT INTO users(username,name,password_hash,role,active,permissions,recovery_question,recovery_hash) VALUES(?,?,?,?,?,?,?,?)',username,text(input.name,'name',true,100),hashPassword(password),role,active,JSON.stringify(permissions),recoveryQuestion,recoverySet||'');userIdFinal=Number(r.lastInsertRowid);}audit(this.db,user,old?'update_user':'create_user','users',userIdFinal,{role,active,permissions});return {id:userIdFinal};});
   }
   settings(user,input) {
-    this.require(user,'settings',true);const allowed=['pharmacy_name','currency','address','phone','tax_percent','low_stock_days','receipt_footer','receipt_template','receipt_paper','receipt_copies','receipt_logo','language','theme','notify_low_stock','notify_out_of_stock','notify_expiry','notify_daily_summary','notify_sound','notify_desktop','notify_register','auto_backup','backup_on_close','backup_folder','backup_copies','session_minutes','app_name'];
-    return transaction(this.db,()=>{for(const key of allowed)if(input[key]!==undefined){let value=key==='receipt_logo'?String(input[key]||'').trim():text(input[key],key,key==='pharmacy_name',500);if(key==='tax_percent')value=String(number(value,'tax',0,100));if(key==='low_stock_days')value=String(integer(value,'expiry warning days',1,3650));if(key==='currency'&&!/^[A-Z]{3}$/.test(value))fail('Use a three-letter currency code.');if(key==='language'&&!['en','ps','fa-AF'].includes(value))fail('Unsupported language.');if(key==='receipt_template'&&!['classic','compact','boxed'].includes(value))fail('Unsupported receipt template.');if(key==='receipt_paper'&&!['80mm','58mm','A4'].includes(value))fail('Unsupported paper size.');if(key==='receipt_copies'){const copies=integer(value,'receipt copies',1);if(copies>5)fail('Receipt copies must be between 1 and 5.');value=String(copies);}if(key==='theme'&&!['light','dark','system'].includes(value))fail('Unsupported theme.');
+    this.require(user,'settings',true);const allowed=['pharmacy_name','currency','address','phone','tax_percent','low_stock_days','receipt_footer','receipt_template','receipt_paper','receipt_copies','receipt_logo','language','theme','notify_low_stock','notify_out_of_stock','notify_expiry','notify_daily_summary','notify_sound','notify_desktop','notify_register','auto_backup','backup_on_close','backup_folder','backup_copies','session_minutes','app_name','app_logo'];
+    return transaction(this.db,()=>{for(const key of allowed)if(input[key]!==undefined){let value=key==='receipt_logo'||key==='app_logo'?String(input[key]||'').trim():text(input[key],key,key==='pharmacy_name',500);if(key==='tax_percent')value=String(number(value,'tax',0,100));if(key==='low_stock_days')value=String(integer(value,'expiry warning days',1,3650));if(key==='currency'&&!/^[A-Z]{3}$/.test(value))fail('Use a three-letter currency code.');if(key==='language'&&!['en','ps','fa-AF'].includes(value))fail('Unsupported language.');if(key==='receipt_template'&&!['classic','compact','boxed'].includes(value))fail('Unsupported receipt template.');if(key==='receipt_paper'&&!['80mm','58mm','A4'].includes(value))fail('Unsupported paper size.');if(key==='receipt_copies'){const copies=integer(value,'receipt copies',1);if(copies>5)fail('Receipt copies must be between 1 and 5.');value=String(copies);}if(key==='theme'&&!['light','dark','system'].includes(value))fail('Unsupported theme.');
         // The pharmacy logo is a small picture kept in the settings row, so it
         // travels with the database backup and needs no folder of its own. It is
         // printed at the top of every bill; an empty value removes it.
-        if(key==='receipt_logo'){
+        // The programme's own mark in the sidebar is checked by the same rule as
+        // the receipt logo: a real picture, in a shape the window can draw, small
+        // enough to live inside the database.
+        if(key==='receipt_logo'||key==='app_logo'){
           if(value===''){this.run('DELETE FROM settings WHERE key=?',key);continue;}
           const match=/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(value);
           if(!match)fail('The logo must be a PNG, JPEG or WebP picture.');

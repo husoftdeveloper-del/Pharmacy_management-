@@ -18,13 +18,19 @@ let currentPageCleanup=null,navigateTimer=null;
 // a name is chosen the original one is shown, so nothing looks half-built.
 const DEFAULT_APP_NAME='Pharmaca';
 function appName(){const chosen=String(state.preferences?.app_name||'').trim();return chosen||DEFAULT_APP_NAME;}
+// The owner may put a picture in the corner instead of the original cross mark.
+// Only what service.settings() accepted can come back out of the database, but it
+// is checked once more here so a hand-edited row can never draw anything else.
+function appLogo(){const value=String(state.preferences?.app_logo||'');return /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)?value:'';}
+function brandMark(){
+  return appLogo()?`<img src="${e(appLogo())}" alt="">`:icon('plus',28);
+}
 function brand(){
   const name=appName();
-  const mark=icon('plus',28);
   // The original two-line lock-up (Pharmaca / MANAGEMENT SYSTEM) is kept when the
   // owner has not renamed it; a chosen name is one line and wraps if it is long.
   const custom=name!==DEFAULT_APP_NAME;
-  return `<div class="brand"><div class="brand-mark">${mark}</div><div class="brand-name">${e(name)}${custom?'':`<small>MANAGEMENT SYSTEM</small>`}</div></div>`;
+  return `<div class="brand"><div class="brand-mark${appLogo()?' has-logo':''}">${brandMark()}</div><div class="brand-name">${e(name)}${custom?'':`<small>MANAGEMENT SYSTEM</small>`}</div></div>`;
 }
 function languageButtons(){return `<div class="auth-language">${[['en','English'],['ps','پښتو'],['fa-AF','دری']].map(([value,label])=>`<button data-lang="${value}" class="${getLanguage()===value?'active':''}">${label}</button>`).join('')}</div>`;}
 async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
@@ -158,6 +164,15 @@ function statusBarHTML(){
 /* The window sat untouched longer than the owner's limit: the sign-in screen
    comes back, and says why, so it is never mistaken for a crash or a lost
    password. Nothing on this computer is lost — only the open window. */
+// A picture chosen in Settings shows in the corner of the window at once.
+window.addEventListener('app-logo-changed',event=>{
+  const logo=String(event.detail?.logo||'');
+  state.preferences.app_logo=logo;
+  const mark=app.querySelector('.brand-mark');
+  if(!mark)return;
+  mark.classList.toggle('has-logo',Boolean(logo));
+  mark.innerHTML=logo?`<img src="${e(logo)}" alt="">`:icon('plus',28);
+});
 // A name saved in Settings shows up in the sidebar immediately, without signing
 // out and in again.
 window.addEventListener('app-name-changed',event=>{
@@ -352,6 +367,6 @@ async function continueToDashboard(){
 async function licenceEnded(message){
  await authScreen(false,'',message||'');
 }
-async function boot(){try{const info=await api('bootstrap');if(info.appName)state.preferences.appName=info.appName;if(!info.initialized){await authScreen(true,info.installerPharmacy||'');return;}try{const session=await api('session');await startSession(session);}catch(error){if(error.code==='LICENSE_EXPIRED'){await licenceEnded(error.message);return;}await authScreen(false);}}catch(error){app.innerHTML=`<main class="auth-panel"><div class="auth-form-wrap"><h2>Pharmacy Management</h2><p>${e(error.message)}</p><p>Install dependencies with npm install, then launch with npm start.</p></div></main>`;}}
+async function boot(){try{const info=await api('bootstrap');if(info.appName)state.preferences.appName=info.appName;if(info.appLogo!==undefined)state.preferences.appLogo=info.appLogo;if(!info.initialized){await authScreen(true,info.installerPharmacy||'');return;}try{const session=await api('session');await startSession(session);}catch(error){if(error.code==='LICENSE_EXPIRED'){await licenceEnded(error.message);return;}await authScreen(false);}}catch(error){app.innerHTML=`<main class="auth-panel"><div class="auth-form-wrap"><h2>Pharmacy Management</h2><p>${e(error.message)}</p><p>Install dependencies with npm install, then launch with npm start.</p></div></main>`;}}
 boot();
 window.addEventListener('navigate',event=>{const detail=event.detail;if(detail&&typeof detail==='object'&&detail.page)navigate(detail.page,detail.params||{});else navigate(detail);});

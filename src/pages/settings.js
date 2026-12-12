@@ -104,6 +104,18 @@ export async function render(root,params={}){
       <form class="record-form" id="pharmacy-form">
         <div class="form-grid">
           ${field('app_name',p.app_name,{label:'appName',hint:t('appNameHint')})}
+          <div class="field app-logo-field">
+            <span>${e(t('appLogo'))}</span>
+            <div class="app-logo-row">
+              <div class="app-logo-box" id="app-logo-box">${appLogoThumb(p.app_logo)}</div>
+              <div class="app-logo-actions">
+                <input type="file" id="app-logo-file" accept="image/png,image/jpeg,image/webp" hidden>
+                <button type="button" class="btn btn-secondary btn-sm" id="app-logo-choose">${icon('file',14)}<span>${e(t('appLogoChoose'))}</span></button>
+                <button type="button" class="btn btn-ghost btn-sm" id="app-logo-remove"${p.app_logo?'':' hidden'}>${e(t('appLogoRemove'))}</button>
+              </div>
+            </div>
+            <small>${e(t('appLogoHint'))}</small>
+          </div>
           ${field('pharmacy_name',p.pharmacy_name,{required:true,label:'pharmacyName'})}
           ${field('phone',p.phone,{label:'phone'})}
           ${field('currency',p.currency,{required:true,label:'currency',hint:t('currencyHint')})}
@@ -138,6 +150,12 @@ export async function render(root,params={}){
   const logoThumb=value=>value
     ?`<img src="${e(value)}" alt="${e(t('receiptLogo'))}">`
     :`<span class="muted">${e(t('receiptLogoNone'))}</span>`;
+  // The programme's mark, kept beside its name. It is the same kind of picture,
+  // so it is read and shrunk by the same code, and the mark in the corner of the
+  // window is redrawn from it at once.
+  const appLogoThumb=value=>value
+    ?`<img src="${e(value)}" alt="${e(t('appLogo'))}">`
+    :`<span class="muted">${icon('plus',22)}</span>`;
   // A picked file is checked and shrunk here, before it is sent: the database
   // keeps at most 200 KB, so a photo from a phone is not stored as it arrived.
   const readLogo=file=>new Promise((resolve,reject)=>{
@@ -574,11 +592,36 @@ export async function render(root,params={}){
       };
       return;
     }
-    if(tab==='pharmacy')bindSettingsForm('#pharmacy-form',()=>{
-      // A renamed programme is shown at once in the sidebar and on the sign-in
-      // screen: the window redraws itself with the name just saved.
-      if(state.preferences.app_name!==undefined)window.dispatchEvent(new CustomEvent('app-name-changed',{detail:{name:String(state.preferences.app_name||'')}}));
-    });
+    if(tab==='pharmacy'){
+      bindSettingsForm('#pharmacy-form',()=>{
+        // A renamed programme is shown at once in the sidebar and on the sign-in
+        // screen: the window redraws itself with the name just saved.
+        if(state.preferences.app_name!==undefined)window.dispatchEvent(new CustomEvent('app-name-changed',{detail:{name:String(state.preferences.app_name||'')}}));
+        if(state.preferences.app_logo!==undefined)window.dispatchEvent(new CustomEvent('app-logo-changed',{detail:{logo:String(state.preferences.app_logo||'')}}));
+      });
+      // The mark in the corner of the window: pick a picture, or remove it.
+      const logoBox=root.querySelector('#app-logo-box'),logoRemove=root.querySelector('#app-logo-remove'),logoFile=root.querySelector('#app-logo-file');
+      const paintLogo=()=>{
+        logoBox.innerHTML=appLogoThumb(state.preferences.app_logo);
+        logoRemove.hidden=!state.preferences.app_logo;
+        window.dispatchEvent(new CustomEvent('app-logo-changed',{detail:{logo:String(state.preferences.app_logo||'')}}));
+      };
+      root.querySelector('#app-logo-choose').onclick=()=>logoFile.click();
+      logoFile.onchange=async()=>{
+        const file=logoFile.files&&logoFile.files[0];
+        logoFile.value='';
+        if(!file)return;
+        await run(async()=>{
+          const data=await readLogo(file);
+          await saveSettings({app_logo:data});
+          paintLogo();
+        });
+      };
+      logoRemove.onclick=()=>run(async()=>{
+        await saveSettings({app_logo:''});
+        paintLogo();
+      });
+    }
     if(tab==='receipt'){
       const body=root.querySelector('#settings-body');
       const config=receiptConfig();
