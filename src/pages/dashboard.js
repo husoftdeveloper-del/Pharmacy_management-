@@ -81,8 +81,7 @@ export async function render(root){
     ${stat({label:'stockValue',value:d.inventoryValue!==undefined?d.inventoryValue:0,symbol:'coins',color:'blue',go:'inventory',explain:'inventory',hint:[d.retailValue!==undefined?`${t('retailValue')} ${money(d.retailValue)}`:''].filter(Boolean).join(' · ')})}
   </div>`:'')+
   (cards.length?`<div class="insight-grid">${cards.join('')}</div>`:'')+
-  (canFinance?`<section class="card trend-card"><header class="card-header"><div><h2>${e(t('salesTrend'))}</h2><p>${e(t('lastSeven'))}</p></div><span class="chart-legend"><i></i>${e(t('salesReport'))}</span></header><div class="chart-wrap">${chart(d.trend)}</div></section>`:'')+
-  `<footer class="app-footer"><span>${icon('shield',12)}${e(t('localData'))}</span><span>Pharmaca · ${e(t('version'))}</span></footer>`;
+  (canFinance?`<section class="card trend-card"><header class="card-header"><div><h2>${e(t('salesTrend'))}</h2><p>${e(t('lastSeven'))}</p></div><span class="chart-legend"><i></i>${e(t('salesReport'))}</span></header><div class="chart-wrap">${chart(d.trend)}</div></section>`:'');
 
   /* Every box opens its page; the records themselves are listed there. */
   const open=el=>{

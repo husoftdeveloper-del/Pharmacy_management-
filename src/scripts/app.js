@@ -1,4 +1,4 @@
-import {api,state,money,escapeHTML as e,today} from './api.js';
+import {api,state,money,escapeHTML as e,today,dateTime} from './api.js';
 import {t,setLanguage,translatePage,getLanguage} from './i18n.js';
 import {icon,toast,run,refreshOptions} from '../components/ui.js';
 import {navigation,pageDescriptions} from './navigation.js';
@@ -16,7 +16,7 @@ let currentPageCleanup=null,navigateTimer=null;
 function brand(){return `<div class="brand"><div class="brand-mark">${icon('plus',28)}</div><div class="brand-name">Pharmaca<small>MANAGEMENT SYSTEM</small></div></div>`;}
 function languageButtons(){return `<div class="auth-language">${[['en','English'],['ps','پښتو'],['fa-AF','دری']].map(([value,label])=>`<button data-lang="${value}" class="${getLanguage()===value?'active':''}">${label}</button>`).join('')}</div>`;}
 async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
-  state.user=null;state.permissions=[];
+  state.user=null;state.permissions=[];stopStatusClock();
   app.innerHTML=`<main class="auth-screen"><section class="auth-art">${brand()}<div class="auth-art-copy"><div class="eyebrow" data-i18n="${setup?'firstRun':'secure'}"></div><h1 data-i18n="${setup?'setupTitle':'welcomeTitle'}"></h1><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><div class="auth-illustration"><div class="auth-cross">${icon('plus',65)}</div></div></div><div class="auth-art-bottom"><span>${icon('shield',16)}<span data-i18n="offline"></span></span><span>${icon('lock',16)}<span data-i18n="localData"></span></span></div></section><section class="auth-panel"><div class="auth-form-wrap"><div class="eyebrow" data-i18n="${setup?'firstRun':'welcomeBack'}"></div><h2 data-i18n="${setup?'setup':'welcomeTitle'}"></h2><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><form id="auth-form"><div class="form-grid">${setup?`<label class="field"><span data-i18n="pharmacyName"></span><input name="pharmacyName" required maxlength="120"></label><label class="field"><span data-i18n="name"></span><input name="name" required maxlength="100" autocomplete="name"></label><label class="field"><span data-i18n="recoveryQuestionLabel"></span><input name="recoveryQuestion" maxlength="120" placeholder="${e(t('recoveryQuestionPlaceholder'))}"></label><label class="field"><span data-i18n="recoveryAnswerLabel"></span><input name="recoveryAnswer" maxlength="60" placeholder="${e(t('recoveryAnswerPlaceholder'))}"></label>`:''}<label class="field"><span data-i18n="username"></span><input name="username" required minlength="3" maxlength="40" autocomplete="username" pattern="[A-Za-z0-9._\\-]+"></label><label class="field"><span data-i18n="password"></span><input name="password" type="password" required minlength="${setup?10:1}" maxlength="128" autocomplete="${setup?'new-password':'current-password'}">${setup?'<small>At least 10 characters. There is no default password.</small>':''}</label></div><div class="form-error" role="alert"></div><div class="form-footer"><button class="btn btn-primary" type="submit"><span data-i18n="${setup?'setup':'login'}"></span>${icon('arrow',18)}</button></div></form>${setup?'':`<button class="auth-forgot" type="button" id="auth-forgot">${icon('lock',14)}<span>${e(t('forgotPassword'))}</span></button>`}${languageButtons()}<div class="auth-privacy">${icon('shield')}<span data-i18n="privacy"></span><small class="app-build">${APP_BUILD}</small></div></div></section></main>`;
   translatePage(app);
   // The Windows setup already asked for the pharmacy name: offer it here so the
@@ -60,7 +60,8 @@ async function startSession(result){
   dailySummary().catch(()=>{});
 }
 function renderShell(){
- app.innerHTML=`<div class="app-shell"><aside class="sidebar">${brand()}<nav class="sidebar-scroll" aria-label="Main navigation">${navigation.map(group=>{const items=group.items.filter(([key])=>state.permissions.includes(key));return items.length?`<div class="nav-group" data-i18n="${group.group}"></div>${items.map(([key,symbol])=>`<button class="nav-item" data-page="${key}">${icon(symbol)}<span data-i18n="${key}"></span>${key==='pos'?'<i class="nav-dot"></i>':''}</button>`).join('')}`:'';}).join('')}</nav><div class="sidebar-bottom"><i class="status-dot"></i><div><strong data-i18n="offline"></strong><small data-i18n="localData"></small><small class="app-build" title="${APP_LABEL}">${APP_BUILD}</small></div></div></aside><div class="workspace"><header class="topbar"><button class="icon-btn mobile-menu" id="mobile-menu" aria-label="Menu">${icon('menu')}</button><div class="breadcrumb"><span data-i18n="overview"></span>${icon('chevron',12)}<strong id="breadcrumb-page"></strong></div><label class="topbar-search">${icon('search',16)}<input id="global-search" data-i18n-placeholder="search" aria-label="Search"><kbd>Ctrl K</kbd></label><div class="topbar-tools"><select id="language-select" aria-label="Language" class="language-select"><option value="en">EN</option><option value="ps">پښتو</option><option value="fa-AF">دری</option></select><button class="icon-btn" id="theme-toggle" aria-label="Toggle theme">${icon(state.preferences.theme==='dark'?'sun':'moon',19)}</button><div class="profile"><div class="avatar">${e(state.user.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</div><div><strong>${e(state.user.name)}</strong><small>${e(t(state.user.role))}</small></div><button class="icon-btn" id="logout" aria-label="${e(t('logout'))}">${icon('logout',17)}</button></div></div></header><main class="content" id="page-content"></main></div></div>`;
+ app.innerHTML=`<div class="app-shell"><aside class="sidebar">${brand()}<nav class="sidebar-scroll" aria-label="Main navigation">${navigation.map(group=>{const items=group.items.filter(([key])=>state.permissions.includes(key));return items.length?`<div class="nav-group" data-i18n="${group.group}"></div>${items.map(([key,symbol])=>`<button class="nav-item" data-page="${key}">${icon(symbol)}<span data-i18n="${key}"></span>${key==='pos'?'<i class="nav-dot"></i>':''}</button>`).join('')}`:'';}).join('')}</nav><div class="sidebar-bottom"><i class="status-dot"></i><div><strong data-i18n="offline"></strong><small data-i18n="localData"></small><small class="app-build" title="${APP_LABEL}">${APP_BUILD}</small></div></div></aside><div class="workspace"><header class="topbar"><button class="icon-btn mobile-menu" id="mobile-menu" aria-label="Menu">${icon('menu')}</button><div class="breadcrumb"><span data-i18n="overview"></span>${icon('chevron',12)}<strong id="breadcrumb-page"></strong></div><label class="topbar-search">${icon('search',16)}<input id="global-search" data-i18n-placeholder="search" aria-label="Search"><kbd>Ctrl K</kbd></label><div class="topbar-tools"><select id="language-select" aria-label="Language" class="language-select"><option value="en">EN</option><option value="ps">پښتو</option><option value="fa-AF">دری</option></select><button class="icon-btn" id="theme-toggle" aria-label="Toggle theme">${icon(state.preferences.theme==='dark'?'sun':'moon',19)}</button><div class="profile"><div class="avatar">${e(state.user.name.split(' ').map(x=>x[0]).slice(0,2).join(''))}</div><div><strong>${e(state.user.name)}</strong><small>${e(t(state.user.role))}</small></div><button class="icon-btn" id="logout" aria-label="${e(t('logout'))}">${icon('logout',17)}</button></div></div></header><main class="content" id="page-content"></main>${statusBarHTML()}</div></div>`;
+ startStatusClock();
  const style=document.createElement('style');style.textContent='.language-select{border:0;background:transparent;color:var(--muted);font-size:11px;max-width:65px;padding:5px;cursor:pointer}';document.head.append(style);
  translatePage(app);app.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
  app.querySelector('#language-select').value=getLanguage();
@@ -104,6 +105,41 @@ export async function navigate(page,params={}){
   const root=content.querySelector('[data-page-root]')||content.firstElementChild;
   currentPageCleanup=await module.render(root,params)||null;
  }catch(error){content.innerHTML=`<div class="card"><div class="empty-state"><h3>${e(t('error'))}</h3><p>${e(error.message)}</p></div></div>`;if(error.code==='SESSION_EXPIRED')authScreen(false);else if(error.code==='LICENSE_EXPIRED')licenceEnded(error.message);}
+}
+/* The window's status line. The left end names who built the programme and how
+   to reach them; the right end repeats the session, the language, that nothing
+   needs the internet, the date and the computer clock. It is drawn once with
+   the shell, and only the clock is re-read, so the rest of the window is never
+   touched. */
+const STATUS_DEVELOPERS='Hafiz Ullah, Muslim Yar';
+const STATUS_PHONE='+93772693122';
+let statusTimer=null;
+const statusPad=number=>String(number).padStart(2,'0');
+// The two figures on the right end: the day the window is open, and the clock
+// of this computer, ticking every second, so a sale taken at 13:10:22 can be
+// checked against the bill without opening another screen.
+const statusDay=()=>new Intl.DateTimeFormat(getLanguage(),{month:'short',day:'numeric',year:'numeric'}).format(new Date());
+const statusClock=()=>{const now=new Date();return `${statusPad(now.getHours())}:${statusPad(now.getMinutes())}:${statusPad(now.getSeconds())}`;};
+function stopStatusClock(){clearInterval(statusTimer);statusTimer=null;}
+function startStatusClock(){
+  stopStatusClock();
+  statusTimer=setInterval(()=>{
+    const day=document.querySelector('#status-date span'),clock=document.querySelector('#status-clock span');
+    if(!day||!clock){stopStatusClock();return;}
+    day.textContent=statusDay();clock.textContent=statusClock();
+  },1000);
+}
+function statusBarHTML(){
+  return `<footer class="status-bar" id="status-bar" aria-label="Application status">
+    <span class="status-made">${icon('code',13)}<span>${e(t('developerLine'))}</span><b>${e(STATUS_DEVELOPERS)}</b><i></i>${icon('phone',13)}<a href="tel:${e(STATUS_PHONE)}">${e(STATUS_PHONE)}</a></span>
+    <span class="status-items">
+      <span class="status-item">${icon('shield',13)}<span>${e(state.user?.name||'')}</span></span>
+      <span class="status-item">${icon('globe',13)}<span>${e(getLanguage()==='en'?'EN':getLanguage()==='ps'?'پښتو':'دری')}</span></span>
+      <span class="status-item">${icon('check',13)}<span>${e(t('offline'))}</span></span>
+      <span class="status-item" id="status-date">${icon('calendar',13)}<span>${e(statusDay())}</span></span>
+      <span class="status-item" id="status-clock">${icon('clock',13)}<span>${e(statusClock())}</span></span>
+    </span>
+  </footer>`;
 }
 window.addEventListener('session-expired',()=>authScreen(false));
 document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key==='k'){ev.preventDefault();app.querySelector('#global-search')?.focus();}if(ev.key==='F2'&&state.user)navigate('pos');});
