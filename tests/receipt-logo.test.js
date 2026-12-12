@@ -68,9 +68,18 @@ test('the logo sits at the left end of the head and the name at the right', (t) 
   assert.ok(top.indexOf('class="rhead-logo"') < top.indexOf('class="rhead-name"'), 'the logo comes first');
   assert.match(top, /<span class="rhead-logo"><img /, 'the picture is inside the left box');
   assert.match(top, /<span class="rhead-name"><strong>Kabul Care Pharmacy<\/strong><\/span>/, 'the name is inside the right box');
-  // The address and phone are centred underneath, not beside them.
+  // The address, the phone (in bold, on its own line) and the printing time are
+  // centred underneath, each on its own line.
   const info = bill.slice(bill.indexOf('<div class="rhead-info">'), bill.indexOf('</header>'));
   assert.ok(info.indexOf('Kabul') < info.indexOf('0700000000'), 'address, then phone');
+  assert.match(info, /<small class="rphone"><b>Phone: 0700000000<\/b><\/small>/, 'the phone is bold on its own line');
+  assert.match(info, /<small class="rtime">\d{4}-\d{2}-\d{2} \d{2}:\d{2}<\/small>/, 'the time the bill was printed');
+  assert.ok(info.indexOf('rtime') > info.indexOf('rphone'), 'the time comes after the phone');
+  // Each of the three is a line of its own in the stylesheet that prints the bill.
+  const sheet = fs.readFileSync(path.join(root, 'database/pdf.js'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(sheet, /\.rhead small\{display:block/);
+  assert.match(sheet, /\.rphone b\{font-weight:700/);
+  assert.match(sheet, /\.rtime\{margin-top:/);
   // The stylesheet is what makes it left/right/centre. It travels with the
   // receipt document (RECEIPT_CSS), not with the block above.
   const css = fs.readFileSync(path.join(root, 'database/pdf.js'), 'utf8').replace(/\s+/g, ' ');
@@ -79,6 +88,15 @@ test('the logo sits at the left end of the head and the name at the right', (t) 
   assert.match(css, /\.rhead-info\{text-align:center\}/);
   // A wide logo must not push the name off the 58 mm paper.
   assert.match(css, /\.rhead-logo\{flex:0 1 auto;max-width:42%/);
+  // The moment comes from this computer, and two copies of one bill agree.
+  const two = receiptHTML({ items: [], total: 0 }, { ...service.preferences(admin), receipt_copies: '2' });
+  const times = [...two.matchAll(/class="rtime">([^<]+)</g)].map(item => item[1]);
+  assert.equal(times.length, 2, 'both copies carry a time');
+  assert.equal(new Set(times).size, 1, 'the same moment on both');
+  const now = new Date();
+  assert.equal(times[0].slice(0, 4), String(now.getFullYear()), 'the year is the computer year');
+  const fixed = receiptHTML({ items: [], total: 0 }, service.preferences(admin), { printedAt: '2026-12-12 09:41' });
+  assert.match(fixed, /class="rtime">2026-12-12 09:41</, 'and the moment can be pinned when printing');
   // The settings preview shows the same arrangement.
   const preview = fs.readFileSync(path.join(root, 'src/pages/settings.js'), 'utf8');
   assert.match(preview, /<div class="rhead-top">/, 'the preview has the same row');
