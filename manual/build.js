@@ -253,7 +253,7 @@ function build_(options = {}) {
   <div class="brandline"><span class="cross">+</span> PHARMACA · MANAGEMENT SYSTEM</div>
   <h1>${esc(t_('title','How to use your pharmacy program'))}</h1>
   <p>${esc(t_('subtitle','A short, picture-by-picture guide: what each page is for, how to set the program up on a new computer, and what to do when a licence ends.'))}</p>
-  <div class="meta"><span>Version ${esc(version)} · ${esc(build)}</span><span>Generator ${esc(generator)}</span><span>Windows 10 / 11</span><span>${pages.length} screens</span></div>
+  <div class="meta"><span>${ps ? 'نسخه' : 'Version'} ${esc(version)} · ${esc(build)}</span><span>${ps ? 'جنراتور' : 'Generator'} ${esc(generator)}</span><span>Windows 10 / 11</span><span>${pages.length} ${esc(t_('screens','screens'))}</span></div>
 </div></header>
 <div class="wrap">
 
@@ -271,7 +271,7 @@ function build_(options = {}) {
   <p class="lead">${esc(t_('faqLead','Short answers, in plain words.'))}</p>
   ${faqHtml}
 
-  <footer class="end"><span>${esc(t_('footer','Pharmaca — Pharmacy Management'))} ${esc(version)} (${esc(build)})</span><span>Guide built ${new Date().toISOString().slice(0, 10)} · ${real} of ${pages.length} screens with a real screenshot</span></footer>
+  <footer class="end"><span>${esc(t_('footer','Pharmaca — Pharmacy Management'))} ${esc(version)} (${esc(build)})</span><span>${ps ? `لارښود جوړ شو ${new Date().toISOString().slice(0, 10)} · ${real} عکسونه له ${pages.length} پاڼو` : `Guide built ${new Date().toISOString().slice(0, 10)} · ${real} of ${pages.length} screens with a real screenshot`}</span></footer>
 </div>
 </body>
 </html>`;
