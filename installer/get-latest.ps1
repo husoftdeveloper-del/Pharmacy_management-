@@ -1,9 +1,9 @@
 # Downloads the newest Pharmacy Setup and License Generator into the folder this
 # script sits in, and names them the way this folder already does:
 #
-#   Pharmacy-Setup-build128.exe
+#   Pharmacy-Setup-build129.exe
 #   Generator-Setup-2.3.10.exe
-#   Pharmacy-Setup-Portable-build128.exe   (only with -WithPortable)
+#   Pharmacy-Setup-Portable-build129.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
@@ -41,6 +41,45 @@ function Write-Report {
   Write-Host $Text
   Add-Content -Path $logFile -Value $Text -Encoding utf8
 }
+# One file, in chunks, so the report shows how much has arrived and the line can
+# be seen to be working. It is still a single download: this is not a torrent, it
+# just prints progress and keeps the same bytes.
+function Get-RemoteFile {
+  param([string]$Url, [string]$OutFile, [string]$Name)
+  $response = [Net.HttpWebRequest]::Create($Url)
+  $response.UserAgent = 'get-latest'
+  $response.Timeout = 60000
+  $response.ReadWriteTimeout = 300000
+  $response.AllowAutoRedirect = $true
+  $answer = $response.GetResponse()
+  $total = $answer.ContentLength
+  $input = $answer.GetResponseStream()
+  $output = [IO.File]::Create($OutFile)
+  try {
+    $buffer = New-Object byte[] 262144
+    $done = 0
+    $last = (Get-Date)
+    while (($read = $input.Read($buffer, 0, $buffer.Length)) -gt 0) {
+      $output.Write($buffer, 0, $read)
+      $done += $read
+      # Twice a second at most: a report line is not worth slowing the download.
+      if (((Get-Date) - $last).TotalSeconds -ge 2) {
+        $last = (Get-Date)
+        if ($total -gt 0) {
+          Write-Report ("  {0,5:N0} of {1,5:N0} KB  ({2}%)" -f ($done/1KB), ($total/1KB), [int](100*$done/$total))
+        } else {
+          Write-Report ("  {0,5:N0} KB" -f ($done/1KB))
+        }
+      }
+    }
+  } finally {
+    $output.Close()
+    $input.Close()
+    $answer.Close()
+  }
+  Write-Report ("  {0,5:N0} KB  (complete)" -f ((Get-Item $OutFile).Length/1KB))
+}
+
 "get-latest report" | Out-File -FilePath $logFile -Encoding utf8
 "PowerShell $($PSVersionTable.PSVersion) on $([Environment]::OSVersion.VersionString)" | Add-Content -Path $logFile -Encoding utf8
 "folder: $folder" | Add-Content -Path $logFile -Encoding utf8
@@ -132,7 +171,7 @@ Update-WorkingCopy
 # Ask the working copy first; fall back to the numbers of the release these
 # files came from.
 $pharmacyVersion = '1.0.1'
-$buildLabel = 'build.128'
+$buildLabel = 'build.129'
 $generatorVersion = '2.3.10'
 
 $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
@@ -145,7 +184,7 @@ $generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json
 if (Test-Path $generatorPackage) {
   $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
 }
-# build.128 -> 128, so the file is named like the ones already in this folder.
+# build.129 -> 129, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')
 
 $files = @(
@@ -236,9 +275,22 @@ foreach ($file in $files) {
   # so a failed download leaves the file that was already there untouched.
   $part = Join-Path $folder ($file.Name + '.part')
   try {
-    # A release asset answers with a redirect to storage; Invoke-WebRequest
-    # follows it and writes the real file.
-    Invoke-WebRequest -Uri $file.Url -OutFile $part -UseBasicParsing
+    # A release asset answers with a redirect to storage, which is what makes the
+    # 103 MB setup slow: the file has to travel once, and Invoke-WebRequest reads
+    # it in one long stream. Reading it in chunks lets the report say how many
+    # megabytes have arrived, so a slow line looks slow instead of hung.
+    # Three attempts: a 103 MB file over a narrow line drops now and then, and
+    # starting again by itself is better than a red line after twenty minutes.
+    $attempt = 0
+    while ($true) {
+      $attempt += 1
+      try { Get-RemoteFile -Url $file.Url -OutFile $part -Name $file.Name; break }
+      catch {
+        if ($attempt -ge 3) { throw }
+        Write-Report "  interrupted: trying again ($attempt of 3) ..."
+        Start-Sleep -Seconds 3
+      }
+    }
   } catch {
     Remove-Item $part -Force -ErrorAction SilentlyContinue
     if ($file.Optional) {

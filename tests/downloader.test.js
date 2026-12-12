@@ -168,10 +168,26 @@ test('a file that is already in the folder is downloaded again', () => {
   // nothing. Whatever is in the folder is fetched again, through a .part file.
   assert.doesNotMatch(embedded, /is already here/, 'a copy is never skipped');
   assert.match(embedded, /\$part = Join-Path \$folder \(\$file\.Name \+ '\.part'\)/);
-  assert.match(embedded, /Invoke-WebRequest -Uri \$file\.Url -OutFile \$part/);
+  // The bytes are read in chunks straight to the .part file, so a 103 MB download
+  // can say how far it has got; the .part file is what gets moved into place.
+  assert.match(embedded, /Get-RemoteFile -Url \$file\.Url -OutFile \$part/);
+  assert.match(embedded, /function Get-RemoteFile \{/, 'the chunked reader travels inside the .bat');
+  assert.match(embedded, /\[IO\.File\]::Create\(\$OutFile\)/, 'and writes the same bytes to the .part file');
   assert.match(embedded, /Move-Item \$part \$target/, 'the checked download replaces the old file');
   // No .part file is left behind when something goes wrong.
   assert.equal((embedded.match(/Remove-Item \$part -Force -ErrorAction SilentlyContinue/g) || []).length, 2);
+});
+
+test('a slow line shows its progress instead of looking hung', () => {
+  // The owner's report: "downloading ... da kho yara deer time akhle da wale".
+  // The bytes are reported every couple of seconds, and a dropped connection is
+  // picked up again by itself before the run is called a failure.
+  assert.match(embedded, /of \{1,5:N0\} KB/, 'the report shows how much has arrived');
+  assert.match(embedded, /\(complete\)/, 'and when the file is complete');
+  assert.match(embedded, /TotalSeconds -ge 2/, 'at most one line every two seconds');
+  assert.match(embedded, /trying again \(\$attempt of 3\)/, 'an interrupted download is retried');
+  assert.match(embedded, /ReadWriteTimeout = 300000/, 'and a stalled stream gives up after five minutes');
+  assert.match(embedded, /\[Net\.HttpWebRequest\]::Create\(\$Url\)/, 'it follows the release redirect to storage');
 });
 
 test('it asks GitHub which build is the newest, so a Desktop copy never goes stale', () => {
