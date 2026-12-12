@@ -527,7 +527,7 @@ test('receipt renderer: the printed bill, templates, paper and copies',()=>{
  assert.ok(bill.includes('Arzan Qemat'));
  // Meta block: #, Name, Date, Time, Dr, Item.
  for(const label of ['#:','Name:','Date:','Time:','Dr:','Item:'])assert.ok(bill.includes(label),label+' label');
- assert.ok(bill.includes('INV-1001'));assert.ok(bill.includes('2026-10-28'));assert.ok(bill.includes('13:11'));
+ assert.ok(bill.includes('INV-1001'));assert.ok(bill.includes('2026-10-28'));assert.ok(bill.includes('01:11 PM'),'the time on a 12-hour clock');
  assert.ok(bill.includes('Dr. Karimi'));assert.ok(bill.includes('Bilal'));
  // Four-column item table with the quantities and line totals.
  for(const head of ['Description','Qty','Price','Total'])assert.ok(bill.includes('>'+head+'<'),head+' column');

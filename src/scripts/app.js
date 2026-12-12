@@ -13,7 +13,19 @@ function applyTheme(value){document.documentElement.dataset.theme=resolveTheme(v
 if(systemDark&&systemDark.addEventListener)systemDark.addEventListener('change',()=>{if(state.preferences?.theme==='system')applyTheme('system');});
 const app=document.querySelector('#app');
 let currentPageCleanup=null,navigateTimer=null;
-function brand(){return `<div class="brand"><div class="brand-mark">${icon('plus',28)}</div><div class="brand-name">Pharmaca<small>MANAGEMENT SYSTEM</small></div></div>`;}
+// The programme's own name. It is the name printed in the sidebar and on the
+// sign-in screen; the owner changes it in Settings and both places follow. Until
+// a name is chosen the original one is shown, so nothing looks half-built.
+const DEFAULT_APP_NAME='Pharmaca';
+function appName(){const chosen=String(state.preferences?.app_name||'').trim();return chosen||DEFAULT_APP_NAME;}
+function brand(){
+  const name=appName();
+  const mark=icon('plus',28);
+  // The original two-line lock-up (Pharmaca / MANAGEMENT SYSTEM) is kept when the
+  // owner has not renamed it; a chosen name is one line and wraps if it is long.
+  const custom=name!==DEFAULT_APP_NAME;
+  return `<div class="brand"><div class="brand-mark">${mark}</div><div class="brand-name">${e(name)}${custom?'':`<small>MANAGEMENT SYSTEM</small>`}</div></div>`;
+}
 function languageButtons(){return `<div class="auth-language">${[['en','English'],['ps','پښتو'],['fa-AF','دری']].map(([value,label])=>`<button data-lang="${value}" class="${getLanguage()===value?'active':''}">${label}</button>`).join('')}</div>`;}
 async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
   state.user=null;state.permissions=[];stopStatusClock();
@@ -146,6 +158,14 @@ function statusBarHTML(){
 /* The window sat untouched longer than the owner's limit: the sign-in screen
    comes back, and says why, so it is never mistaken for a crash or a lost
    password. Nothing on this computer is lost — only the open window. */
+// A name saved in Settings shows up in the sidebar immediately, without signing
+// out and in again.
+window.addEventListener('app-name-changed',event=>{
+  const name=String(event.detail?.name||'').trim();
+  state.preferences.app_name=name;
+  const node=app.querySelector('.brand-name');
+  if(node)node.innerHTML=`${e(name||DEFAULT_APP_NAME)}${name&&name!==DEFAULT_APP_NAME?'':'<small>MANAGEMENT SYSTEM</small>'}`;
+});
 window.addEventListener('session-expired',async()=>{
   await authScreen(false);
   const form=app.querySelector('#auth-form');
@@ -332,6 +352,6 @@ async function continueToDashboard(){
 async function licenceEnded(message){
  await authScreen(false,'',message||'');
 }
-async function boot(){try{const info=await api('bootstrap');if(!info.initialized){await authScreen(true,info.installerPharmacy||'');return;}try{const session=await api('session');await startSession(session);}catch(error){if(error.code==='LICENSE_EXPIRED'){await licenceEnded(error.message);return;}await authScreen(false);}}catch(error){app.innerHTML=`<main class="auth-panel"><div class="auth-form-wrap"><h2>Pharmacy Management</h2><p>${e(error.message)}</p><p>Install dependencies with npm install, then launch with npm start.</p></div></main>`;}}
+async function boot(){try{const info=await api('bootstrap');if(info.appName)state.preferences.appName=info.appName;if(!info.initialized){await authScreen(true,info.installerPharmacy||'');return;}try{const session=await api('session');await startSession(session);}catch(error){if(error.code==='LICENSE_EXPIRED'){await licenceEnded(error.message);return;}await authScreen(false);}}catch(error){app.innerHTML=`<main class="auth-panel"><div class="auth-form-wrap"><h2>Pharmacy Management</h2><p>${e(error.message)}</p><p>Install dependencies with npm install, then launch with npm start.</p></div></main>`;}}
 boot();
 window.addEventListener('navigate',event=>{const detail=event.detail;if(detail&&typeof detail==='object'&&detail.page)navigate(detail.page,detail.params||{});else navigate(detail);});

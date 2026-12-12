@@ -32,7 +32,9 @@ function billIn(timezone, date) {
 test('the printed bill and the sales history show one time for one sale', () => {
   const kabul = billIn('Asia/Kabul', '2026-12-12 08:21:00');
   // 08:21 UTC is the 12:51 sale the owner pointed at, in Kabul.
-  assert.equal(kabul.time, '12:51', 'the bill shows the local hour');
+  // The bill is a 12-hour clock (the owner asked for that), so 12:51 PM is the
+  // same moment the history shows as 12:51 PM.
+  assert.equal(kabul.time, '12:51 PM', 'the bill shows the local hour');
   assert.equal(kabul.date, '2026-12-12', 'and the local day');
   assert.ok(kabul.history.includes('12:51'), `the history shows the same moment (${kabul.history})`);
   assert.ok(kabul.history.includes('Dec 12, 2026'), 'and the same day');
@@ -42,12 +44,12 @@ test('a sale that happens after midnight in Kabul keeps the local day on the bil
   // 20:10 UTC is already the next morning in Kabul (00:40).
   const late = billIn('Asia/Kabul', '2026-12-12 20:10:00');
   assert.equal(late.date, '2026-12-13', 'the bill carries the day the customer signed it');
-  assert.equal(late.time, '00:40');
+  assert.equal(late.time, '12:40 AM', 'the bill says 12:40 AM, the history 12:40 AM');
   assert.ok(late.history.includes('12:40 AM'), 'the history agrees');
   // On a UTC computer the same stored sale prints exactly as stored.
   const utc = billIn('UTC', '2026-12-12 20:10:00');
   assert.equal(utc.date, '2026-12-12');
-  assert.equal(utc.time, '20:10');
+  assert.equal(utc.time, '08:10 PM');
 });
 
 test('a day without a time is printed as it is', () => {
