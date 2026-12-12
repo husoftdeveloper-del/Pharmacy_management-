@@ -264,3 +264,18 @@
 .app-logo-box{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border:1px dashed var(--border);border-radius:12px;background:var(--surface2);overflow:hidden;flex-shrink:0;color:var(--primary);padding:3px}
 .app-logo-box img{max-width:100%;max-height:100%;object-fit:contain}
 .app-logo-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* Developer contact: one box under the licence card, the label on the left and
+   the number or the email on the right, with a copy button beside it. The
+   number and the email stay left-to-right even in Pashto and Dari, because a
+   phone number read right-to-left is unreadable. */
+.settings-developer .developer-rows{display:grid;gap:10px}
+.developer-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2)}
+.developer-row>span{display:flex;align-items:center;gap:7px;color:var(--muted);min-width:150px}
+.developer-row>span svg{color:var(--primary);flex-shrink:0}
+.developer-row>span b{font-size:12px;font-weight:600;letter-spacing:.2px}
+.developer-row strong{font-size:13px;font-weight:650;color:var(--text)}
+.developer-row a{font-size:13px;font-weight:600;color:var(--text);text-decoration:none;border-bottom:1px dashed var(--border);padding-bottom:1px}
+.developer-row a:hover{color:var(--primary);border-bottom-color:var(--primary)}
+.developer-copy{margin-inline-start:auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer;flex-shrink:0}
+.developer-copy:hover{color:var(--primary);border-color:var(--primary)}
+@media (max-width:640px){.developer-row>span{min-width:0}}

@@ -525,6 +525,10 @@ export async function render(root,params={}){
   let clock=null;
   const clearClock=()=>{ if(clock){clearInterval(clock);clock=null;} };
 
+  // Who made the programme, and how to reach him. One place, so the number and
+  // the email can never drift apart from the status line.
+  const DEVELOPER={name:'Hafiz Ullah',number:'+93772693122',email:'hafizislamian17@gmail.com'};
+
   const paintLicense=()=>`<section class="card settings-card settings-license">
       <header class="settings-card-head">${icon('lock',18)}<div><h2>${e(t('license'))}</h2><p>${e(t('licenseHint'))}</p></div></header>
       <div class="license-grid">
@@ -546,6 +550,27 @@ export async function render(root,params={}){
       </div>
       <p class="settings-note">${e(t('licenseNote'))}</p>
       <p class="app-build-info">${e(APP_LABEL)}</p>
+    </section>
+    <!-- One box with the developer's contact, so the owner can call or write
+         for support or a new Serial key without hunting for the number. -->
+    <section class="card settings-card settings-developer">
+      <header class="settings-card-head">${icon('phone',18)}<div><h2>${e(t('developerContact'))}</h2><p>${e(t('developerBoxHint'))}</p></div></header>
+      <div class="developer-rows">
+        <div class="developer-row">
+          <span>${icon('users',15)}<b>${e(t('developerLine'))}</b></span>
+          <strong>${e(DEVELOPER.name)}</strong>
+        </div>
+        <div class="developer-row">
+          <span>${icon('phone',15)}<b>${e(t('developerNumber'))}</b></span>
+          <a class="mono" href="tel:${e(DEVELOPER.number)}" dir="ltr">${e(DEVELOPER.number)}</a>
+          <button type="button" class="developer-copy" data-copy="${e(DEVELOPER.number)}" title="${e(t('copy'))}">${icon('clipboard',14)}</button>
+        </div>
+        <div class="developer-row">
+          <span>${icon('file',15)}<b>${e(t('developerEmail'))}</b></span>
+          <a class="mono" href="mailto:${e(DEVELOPER.email)}" dir="ltr">${e(DEVELOPER.email)}</a>
+          <button type="button" class="developer-copy" data-copy="${e(DEVELOPER.email)}" title="${e(t('copy'))}">${icon('clipboard',14)}</button>
+        </div>
+      </div>
     </section>`;
 
   const bind=()=>{
@@ -858,6 +883,15 @@ export async function render(root,params={}){
       body.innerHTML=paintData();
     }else if(tab==='license'){
       body.innerHTML=paintLicense();
+      // The number and the email can be copied with one click, so they can be
+      // pasted into a message instead of being typed from the screen.
+      body.querySelectorAll('.developer-copy').forEach(copy=>{
+        copy.addEventListener('click',async()=>{
+          const text=copy.dataset.copy||'';
+          try{ await navigator.clipboard.writeText(text); toast(t('copied')+': '+text); }
+          catch{ toast(text); }
+        });
+      });
       // The setup writes the key; the app only reads it back to show the date.
       const paintCountdown=info=>{
         const box=body.querySelector('#licence-countdown');
