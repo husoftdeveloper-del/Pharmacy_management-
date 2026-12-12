@@ -48,6 +48,12 @@
 .pos-cart .quantity-control button:hover:not(:disabled){background:var(--primary-soft);color:var(--primary)}
 .pos-cart .quantity-control button:disabled{opacity:.4;cursor:not-allowed}
 .pos-cart .quantity-control span{min-width:24px;text-align:center;font-size:11.5px;font-weight:600}
+/* The quantity can be typed, so half a strip or one and a half bottles is a
+   number the shop can enter as well as step to. The spin buttons are hidden:
+   the − and + on either side already move it by half a piece. */
+.pos-cart .quantity-input{width:44px;min-width:0;border:0;background:none;padding:2px 0;text-align:center;font-size:11.5px;font-weight:600;color:var(--text);-moz-appearance:textfield;appearance:textfield;box-shadow:none}
+.pos-cart .quantity-input:focus{outline:none;box-shadow:none;background:var(--primary-soft);border-radius:4px}
+.pos-cart .quantity-input::-webkit-outer-spin-button,.pos-cart .quantity-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .cart-price{justify-self:end;font-size:11.5px;color:var(--muted)}
 .cart-line-total{justify-self:end;font-size:12.5px;font-weight:600}
 .cart-remove{width:26px;height:26px;justify-self:end;color:var(--muted)}

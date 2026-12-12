@@ -6,6 +6,10 @@ const round = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const fail = message => { throw new Error(message); };
 const id = (v,label='record') => { const n = Number(v); if (!Number.isSafeInteger(n) || n < 1) fail(`Invalid ${label} ID.`); return n; };
 const number = (v, label, min = 0, max = 1e10) => { const n = Number(v); if (!Number.isFinite(n) || n < min || n > max) fail(`Invalid ${label}.`); return n; };
+// Half a piece is a real thing in a pharmacy: half a strip, half a bottle. A
+// quantity is therefore kept in hundredths of a piece, so 1.5 is stored as 1.5
+// (SQLite keeps the REAL) and never as a rounded 2.
+const pieces = (v, label = 'quantity', min = 0.5) => { const n = round(number(v, label, min, 1000000)); if (n < min) fail(`${label} must be at least ${min}.`); return n; };
 const integer = (v, label, min = 1) => { const n = number(v, label, min, 1000000); if (!Number.isSafeInteger(n)) fail(`${label} must be a whole number.`); return n; };
 const text = (v, label, required = false, max = 2000) => { const s = String(v ?? '').trim(); if ((required && !s) || s.length > max) fail(`Invalid ${label}.`); return s; };
 const date = v => { const s = text(v, 'date', true, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s)) || new Date(s).toISOString().slice(0,10) !== s) fail('Invalid date.'); return s; };
@@ -1037,7 +1041,7 @@ class PharmacyService {
       const prepared = input.items.map(item => {
         const medicine = this.get('SELECT * FROM medicines WHERE id=? AND active=1', id(item.medicineId));
         if (!medicine) fail('Medicine is unavailable.');
-        const quantity = integer(item.quantity, 'quantity');
+        const quantity = pieces(item.quantity, 'quantity');
         if (medicine.rx_required && (!prescription || prescription.patient_id !== Number(input.patientId))) fail('A matching patient prescription is required for prescription-only medicines.');
         const batches = item.batchId ? this.all("SELECT * FROM batches WHERE id=? AND medicine_id=? AND expiry>=date('now') AND quantity>0",id(item.batchId),medicine.id) : this.all("SELECT * FROM batches WHERE medicine_id=? AND expiry>=date('now') AND quantity>0 ORDER BY expiry,id",medicine.id);
         if (sum(batches,'quantity') < quantity) fail(`Insufficient unexpired stock for ${medicine.name}.`);
@@ -1191,7 +1195,7 @@ class PharmacyService {
       const doc=this.get(`SELECT * FROM ${type==='sale'?'sales':'purchases'} WHERE id=?`,id(input.documentId));
       if(!doc) fail('Original invoice not found.');
       const selected=new Map();
-      for(const item of input.items){const itemId=id(item.itemId);if(selected.has(itemId)) fail('Duplicate return item.');selected.set(itemId,{quantity:integer(item.quantity,'return quantity'),restock:type==='sale'?bool(item.restock):1});}
+      for(const item of input.items){const itemId=id(item.itemId);if(selected.has(itemId)) fail('Duplicate return item.');selected.set(itemId,{quantity:pieces(item.quantity,'return quantity'),restock:type==='sale'?bool(item.restock):1});}
       let total=0; const prepared=[];
       for(const [itemId,choice] of selected){
         const item=this.get(`SELECT * FROM ${type}_items WHERE id=? AND ${type}_id=?`,itemId,doc.id);
