@@ -31,8 +31,12 @@ const RECEIPT_CSS=`
   .p-A4 .rhead-logo{max-width:34%}
   .p-A4 .rhead-logo img{max-height:26mm}
   .rhead strong{display:block;font-size:15px;letter-spacing:.2px;line-height:1.25}
-  .rhead small{display:block;font-size:9px;color:#333}
-  .rphone{margin-top:.6mm}
+  /* Each line of the head stands on its own: address, then the phone in bold,
+     then the moment the bill was printed, which is under the phone. */
+  .rhead small{display:block;font-size:9px;color:#333;margin-top:.6mm}
+  .rphone{margin-top:.8mm}
+  .rphone b{font-weight:700;font-size:9.5px;color:#111;letter-spacing:.15px}
+  .rtime{margin-top:.6mm;color:#555}
   .rmeta{display:grid;grid-template-columns:1fr 1fr;gap:.6mm 4mm;font-size:9.5px;margin:2mm 0}
   .rmeta div{display:flex;gap:2mm;min-width:0}
   .rmeta span{color:#333;white-space:nowrap}
@@ -79,7 +83,18 @@ function logoImage(value){
   return match?`<img src="${text}" alt="">`:'';
 }
 
-function receiptHTML(data,preferences){
+// The computer's own clock, in the same shape the program uses for dates, so
+// "when was this bill printed" is answered by the machine that printed it.
+function stampNow(){
+  const now=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  return `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
+function receiptHTML(data,preferences,options={}){
+  // The printed moment is captured once per document, so every copy of the bill
+  // carries the same time even if printing takes a minute.
+  const printedAt=options.printedAt||stampNow();
   const template=['classic','compact','boxed'].includes(preferences.receipt_template)?preferences.receipt_template:'classic';
   const paper=['80mm','58mm','A4'].includes(preferences.receipt_paper)?preferences.receipt_paper:'80mm';
   const copies=Math.min(5,Math.max(1,Number(preferences.receipt_copies)||1));
@@ -104,7 +119,8 @@ function receiptHTML(data,preferences){
       </div>
       <div class="rhead-info">
         ${preferences.address?`<small>${e(preferences.address)}</small>`:''}
-        ${preferences.phone?`<small class="rphone">Phone: ${e(preferences.phone)}</small>`:''}
+        ${preferences.phone?`<small class="rphone"><b>Phone: ${e(preferences.phone)}</b></small>`:''}
+        ${printedAt?`<small class="rtime">${e(printedAt)}</small>`:''}
       </div>
     </header>
     <div class="rmeta">

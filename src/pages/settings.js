@@ -179,7 +179,8 @@ export async function render(root,params={}){
           </div>
           <div class="rhead-info">
             ${p.address?`<small>${e(p.address)}</small>`:''}
-            ${p.phone?`<small class="rphone">Phone: ${e(p.phone)}</small>`:''}
+            ${p.phone?`<small class="rphone"><b>Phone: ${e(p.phone)}</b></small>`:''}
+            <small class="rtime">${e(`${date} ${time}`)}</small>
           </div>
         </header>
         <div class="rmeta">
