@@ -169,6 +169,7 @@ function build_(options = {}) {
   const withShots = options.shots !== false;
   const t_ = (key, fallback) => (text ? text[key] : fallback);
   let real = 0;
+  let pictures = 0;
   const shown = ps ? pages.map(([key]) => [key, ...PS_PAGES[key]]) : pages;
   const cards = shown.map(([key, title, what, how], index) => {
     // The PDF keeps one picture - the dashboard, in the opening block below - and
@@ -271,7 +272,7 @@ function build_(options = {}) {
   <p class="lead">${esc(t_('faqLead','Short answers, in plain words.'))}</p>
   ${faqHtml}
 
-  <footer class="end"><span>${esc(t_('footer','Pharmaca — Pharmacy Management'))} ${esc(version)} (${esc(build)})</span><span>${ps ? `لارښود جوړ شو ${new Date().toISOString().slice(0, 10)} · ${real} عکسونه له ${pages.length} پاڼو` : `Guide built ${new Date().toISOString().slice(0, 10)} · ${real} of ${pages.length} screens with a real screenshot`}</span></footer>
+  <footer class="end"><span>${esc(t_('footer','Pharmaca — Pharmacy Management'))} ${esc(version)} (${esc(build)})</span><span>${ps ? `لارښود جوړ شو ${new Date().toISOString().slice(0, 10)} · ${real + (withShots ? 0 : 1)} عکس (ډﺵبورډ) او ${pages.length} پاڼې` : `Guide built ${new Date().toISOString().slice(0, 10)} · ${real} of ${pages.length} screens with a real screenshot`}</span></footer>
 </div>
 </body>
 </html>`;
