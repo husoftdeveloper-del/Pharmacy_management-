@@ -120,7 +120,10 @@ function createApp() {
       const respond = value => Promise.resolve(value);
       switch (channel) {
         case 'authState':
-          return respond({ configured: this.configured !== false, username: 'mynewpharmacy', signedIn: this.signedIn !== false, locked: false, retryInSeconds: 0, hasRecovery: true });
+          return respond({
+            configured: this.configured !== false, username: 'mynewpharmacy', signedIn: this.signedIn !== false,
+            locked: false, retryInSeconds: 0, hasRecovery: true, hasRemembered: Boolean(this.remembered)
+          });
         case 'signIn':
           if (this.rejectSignIn) return Promise.reject(new Error(this.rejectSignIn));
           return respond({ configured: true, signedIn: true, signedInAs: payload.username, locked: false });
@@ -188,6 +191,12 @@ function createApp() {
         case 'resetPassword':
           if (this.rejectReset) return Promise.reject(new Error(this.rejectReset));
           return respond({ configured: true, signedIn: true, signedInAs: 'mynewpharmacy', locked: false, reset: true, hasRecovery: true });
+        case 'rememberComputer':
+          this.remembered = payload.remember !== false;
+          return respond({ remembered: payload.remember !== false, devices: payload.remember ? 1 : 0, expiresAt: '2027-01-01T00:00:00.000Z' });
+        case 'openWithPass':
+          if (this.rejectRemembered) return Promise.reject(new Error('This computer is not remembered any more. Sign in with the password.'));
+          return respond({ configured: true, signedIn: true, signedInAs: 'mynewpharmacy', locked: false });
         case 'newRecoveryCode':
           if (this.rejectRecovery === true) return Promise.reject(new Error('The current password is not correct.'));
           return respond({ recoveryCode: 'ABCDE-23456' });
@@ -731,4 +740,58 @@ test('the settings buttons reach the same operations as the main window', async 
     await app.settle();
     assert.ok(app.calls.some(call => call.channel === channel), `${button} calls ${channel}`);
   }
+});
+
+/* ---- remember this computer --------------------------------------------
+   The owner said the password prompt every morning is the problem. Ticking the
+   box must sign him in without a password on the next start, and Sign out must
+   bring the form back. */
+test('a remembered computer opens the tool without a password or a form', async () => {
+  const app = createApp();
+  app.bridge.signedIn = false;
+  app.bridge.remembered = true;
+  app.document.dispatch('DOMContentLoaded');
+  await app.settle();
+  assert.equal(app.elements.get('app-main').hidden, false, 'the tool opens by itself');
+  assert.equal(app.elements.get('login-screen').hidden, true, 'no form is shown');
+  assert.equal(app.calls.some(call => call.channel === 'openWithPass'), true, 'the remembered pass is used');
+});
+
+test('a retired remembered pass falls back to the sign-in form', async () => {
+  const app = createApp();
+  app.bridge.signedIn = false;
+  app.bridge.remembered = true;
+  app.bridge.rejectRemembered = true;
+  app.document.dispatch('DOMContentLoaded');
+  await app.settle();
+  assert.equal(app.elements.get('app-main').hidden, true);
+  assert.equal(app.elements.get('login-screen').hidden, false, 'the form is back');
+});
+
+test('signing in with the box ticked asks the tool to remember this computer', async () => {
+  const app = createApp();
+  app.bridge.signedIn = false;
+  app.document.dispatch('DOMContentLoaded');
+  await app.settle();
+  assert.equal(app.elements.get('login-remember').checked, true, 'the box starts ticked');
+  app.elements.get('login-username').value = 'mynewpharmacy';
+  app.elements.get('login-password').value = 'HKDEVELOPER2';
+  app.elements.get('login-form').dispatch('submit');
+  await app.settle();
+  const sent = app.calls.filter(call => call.channel === 'rememberComputer').pop();
+  assert.ok(sent, 'rememberComputer was called');
+  assert.equal(sent.payload.remember, true);
+  assert.equal(app.elements.get('app-main').hidden, false);
+
+  // Unticked, the same sign-in leaves the computer unremembered.
+  const other = createApp();
+  other.bridge.signedIn = false;
+  other.document.dispatch('DOMContentLoaded');
+  await other.settle();
+  other.elements.get('login-remember').checked = false;
+  other.elements.get('login-username').value = 'mynewpharmacy';
+  other.elements.get('login-password').value = 'HKDEVELOPER2';
+  other.elements.get('login-form').dispatch('submit');
+  await other.settle();
+  assert.equal(other.calls.filter(call => call.channel === 'rememberComputer').pop().payload.remember, false);
 });

@@ -206,6 +206,11 @@ input::placeholder,textarea::placeholder{color:#6f9298}
 .login-submit[disabled]{opacity:.6;cursor:not-allowed}
 /* The way back in: a quiet link under the sign-in button, then the small form
    with the recovery code and a new password. */
+/* Remember this computer: a small, quiet line under the password. */
+.login-remember{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.55;color:var(--muted);cursor:pointer}
+.login-remember[hidden]{display:none}
+.login-remember input{margin:2px 0 0;width:14px;height:14px;accent-color:var(--teal, #2aa9a0);cursor:pointer;flex:0 0 auto}
+.login-remember span{flex:1 1 auto}
 .login-forgot{align-self:center;margin:2px auto 0;border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px 6px}
 .login-forgot:hover{color:var(--text)}
 .login-forgot[hidden]{display:none}

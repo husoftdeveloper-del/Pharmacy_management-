@@ -21,6 +21,10 @@ const SETTING_LOCKED_UNTIL = 'owner_locked_until';
 // hash, like the password, so a copied database does not hand out a way in.
 const SETTING_RECOVERY = 'owner_recovery_hash';
 const SETTING_RECOVERY_CREATED = 'owner_recovery_created';
+// "Remember this computer": one row per machine that may open the tool without
+// the password. Only a hash of the pass is kept, so a copied record is useless.
+const SETTING_REMEMBERED = 'owner_remembered';
+const REMEMBER_DAYS = 365;
 
 const MAX_FAILURES = 5;
 const LOCK_MS = 60 * 1000;
@@ -95,6 +99,58 @@ function checkRecoveryCode(code) {
   const value = normalizeRecovery(code);
   if (value.length !== RECOVERY_LENGTH) throw new Error(`The recovery code has ${RECOVERY_LENGTH} letters and digits, like ABCDE-23456.`);
   return value;
+}
+
+/* ---- remember this computer -------------------------------------------
+   The owner ticks one box and this computer stops asking for the password at
+   every start. The pass is a long random string written into the window's own
+   storage (never into the database), and the database keeps only its hash, so
+   copying the folder does not carry the pass along with it. One tick, one
+   device; signing out and unticking forgets it.                            */
+function rememberedList(store, db) {
+  try {
+    const parsed = JSON.parse(store.getSetting(db, SETTING_REMEMBERED, '[]'));
+    return Array.isArray(parsed) ? parsed.filter(row => row && row.id && row.hash) : [];
+  } catch { return []; }
+}
+
+async function rememberComputer(store, db, pass) {
+  const value = String(pass == null ? '' : pass);
+  if (value.length < 32) throw new Error('The remember-me pass is too short.');
+  // One computer is remembered at a time: a new tick replaces the old record, so
+  // the list can never grow one entry per restart.
+  const fresh = [{
+    id: crypto.randomBytes(6).toString('hex'),
+    hash: await hash(value),
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + REMEMBER_DAYS * 86400000).toISOString()
+  }];
+  store.setSetting(db, SETTING_REMEMBERED, JSON.stringify(fresh));
+  store.event(db, null, 'computer_remembered', `device ${fresh[fresh.length - 1].id}`);
+  return { devices: fresh.length, expiresAt: fresh[fresh.length - 1].expiresAt };
+}
+
+async function isRemembered(store, db, pass) {
+  const value = String(pass == null ? '' : pass);
+  if (value.length < 32) return false;
+  const rows = rememberedList(store, db);
+  let alive = false;
+  for (const row of rows) {
+    if (Date.parse(row.expiresAt || 0) <= Date.now()) continue;
+    alive = true;
+    if (await matches(value, row.hash)) return true;
+  }
+  if (!alive && rows.length) store.setSetting(db, SETTING_REMEMBERED, '[]');
+  return false;
+}
+
+/* Forget every device, or just the one that asked. */
+function forgetComputers(store, db, id) {
+  const rows = rememberedList(store, db);
+  const kept = id ? rows.filter(row => row.id !== id) : [];
+  store.setSetting(db, SETTING_REMEMBERED, JSON.stringify(kept));
+  store.event(db, null, 'computers_forgotten', id ? `device ${id}` : 'all devices');
+  return { devices: kept.length };
 }
 
 /* ---- validation ------------------------------------------------------- */
@@ -339,6 +395,7 @@ async function changeUsername(store, db, payload) {
 module.exports = {
   register, signIn, state, info, changePassword, changeUsername, matches, hash,
   registerWithRecovery, resetPassword, newRecovery, newRecoveryCode, normalizeRecovery,
-  SETTING_USER, SETTING_HASH, SETTING_CREATED, SETTING_RECOVERY, SETTING_RECOVERY_CREATED,
+  rememberComputer, isRemembered, forgetComputers, rememberedList,
+  SETTING_USER, SETTING_HASH, SETTING_CREATED, SETTING_RECOVERY, SETTING_RECOVERY_CREATED, SETTING_REMEMBERED,
   MAX_FAILURES, PASSWORD_MIN, RECOVERY_LENGTH
 };
