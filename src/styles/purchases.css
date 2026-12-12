@@ -28,6 +28,10 @@
    the left and the money box on the right. Every colour, radius and font comes
    from the tokens in base.css, so the dialog matches the page behind it. */
 .purchase-form{display:grid;gap:20px}
+/* The dialog is wider than the default form: the row carries a medicine, four
+   prices, a batch number and a date, and the money box needs its column. */
+.modal-purchase{width:1080px}
+.modal-purchase .modal-body{padding:22px 24px}
 .pf-top{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .pf-top .field{margin:0}
 .pf-lines-wrap{border:1px solid var(--border);border-radius:11px;background:var(--surface)}
@@ -39,6 +43,21 @@
 .pf-line input,.pf-line select{width:100%;min-width:0;padding:9px 10px;font-size:12.5px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
 .pf-line input:focus,.pf-line select:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 12%,transparent)}
 .pf-medicine{display:grid;gap:6px;min-width:0}
+/* The medicine and the "+" that adds a missing one sit side by side. */
+.pf-medicine-pick{display:flex;gap:6px;align-items:center;min-width:0}
+.pf-medicine-pick select{flex:1 1 auto;min-width:0}
+.pf-new-medicine{display:inline-flex;align-items:center;justify-content:center;width:32px;height:34px;flex:0 0 auto;border:1px dashed var(--border);border-radius:8px;background:var(--surface);color:var(--primary);cursor:pointer}
+.pf-new-medicine:hover{border-color:var(--primary);background:var(--primary-soft,color-mix(in srgb,var(--primary) 10%,transparent))}
+/* A medicine that is not in the catalogue yet: name, unit and selling price,
+   then it joins the catalogue and this line. It opens inside the row, because
+   the purchase dialog is already a modal on its own. */
+.pf-quick{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;border:1px dashed var(--border);border-radius:9px;background:var(--surface2)}
+.pf-quick[hidden]{display:none}
+.pf-quick input{width:auto;flex:1 1 120px;min-width:90px;padding:7px 9px;font-size:12px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text)}
+.pf-quick input[name=qm_price]{flex:0 1 110px;text-align:end}
+.pf-quick .btn{padding:7px 12px;font-size:11.5px}
+.pf-quick-cancel{flex:0 0 auto;color:var(--muted)}
+@media(max-width:1180px){.modal-purchase{width:940px}}
 .pf-batch{display:flex;gap:6px}
 .pf-batch input{max-width:170px}
 .pf-batch select{max-width:170px}
@@ -76,4 +95,10 @@
   .pf-top{grid-template-columns:1fr}
   .pf-line{grid-template-columns:1fr 1fr}
   .pf-line .pf-remove{grid-column:2/3;justify-self:end}
+}
+/* The small "new medicine" panel inside a row follows the row when it folds:
+   full width, so the name, the unit and the price still read on a narrow
+   window. */
+@media(max-width:1000px){
+  .pf-quick{grid-column:1/-1}
 }

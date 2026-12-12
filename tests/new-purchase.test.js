@@ -154,3 +154,55 @@ test('the account picker is the shared one, so bank and cash pick the right acco
   assert.match(helper, /method\.value==='bank'\?a\.code!=='1000':a\.code==='1000'/, 'bank lists bank accounts, cash lists cash');
   assert.match(helper, /method\.addEventListener\('change',update\)/, 'it reacts to the method changing');
 });
+
+/* ---- a medicine that is not in the catalogue yet ------------------------
+   "da new Medicine kho na add kege kana" — while receiving a delivery the owner
+   meets a medicine that is not in the catalogue. The row must take it, and the
+   form must be wide enough for the row to be readable. */
+test('the dialog is wide enough for one row of five figures', () => {
+  const css = fs.readFileSync(path.join(root, 'src/styles/purchases.css'), 'utf8');
+  const source = fs.readFileSync(path.join(root, 'src/components/new-purchase.js'), 'utf8');
+  // The default dialog is 580px; this form needs room for the money column.
+  assert.match(css, /\.modal-purchase\{width:1080px\}/, 'a wider dialog');
+  assert.match(source, /classList\.add\('modal-purchase'\)/, 'and the form asks for it');
+  // The medicine column carries the select and its "+" side by side.
+  assert.match(css, /\.pf-medicine-pick\{display:flex/);
+  assert.match(css, /\.pf-quick\{/);
+  // The row still keeps the batch number and the location the database needs.
+  assert.match(source, /name="batch_no"/);
+  assert.match(source, /name="location_id"/);
+});
+
+test('a medicine can be added from the purchase row itself', () => {
+  const source = fs.readFileSync(path.join(root, 'src/components/new-purchase.js'), 'utf8');
+  // The button and the small panel inside the row.
+  assert.match(source, /class="pf-new-medicine"/);
+  assert.match(source, /class="pf-quick"/);
+  for (const name of ['qm_name', 'qm_unit', 'qm_price']) assert.match(source, new RegExp(`name="${name}"`), `${name} is in the panel`);
+  // It saves to the catalogue, refreshes the options and picks the new medicine
+  // on this very line, so the delivery is not lost.
+  assert.match(source, /api\('saveMedicine', \{ record: \{/, 'it goes through the medicines channel');
+  assert.match(source, /await refreshOptions\(\)/);
+  assert.match(source, /select\.value = String\(saved\.id\)/, 'the new medicine is chosen on the line');
+  assert.match(source, /t\('nameRequired'\)/, 'a name is required');
+  // It opens inside the row, because the purchase dialog is itself a modal.
+  assert.doesNotMatch(source, /openMedicineForm/);
+});
+
+test('the medicine added from the row is saved and its stock comes from the delivery', (t) => {
+  const { s, admin, supplier } = fixture(t);
+  // Exactly what the panel sends.
+  const saved = s.saveMedicine(admin, { name: 'Brufen 400', unit: 'tablet', price: 25, cost: 15, reorder_level: 0, active: 1 });
+  assert.ok(saved.id, 'the catalogue entry is made');
+  assert.match(s.get('SELECT sku FROM medicines WHERE id=?', saved.id).sku, /^MED-\d{5}$/, 'the code is made for it');
+  // And it is received on the delivery with its batch, like any other line.
+  const bill = s.receivePurchase(admin, {
+    supplierId: supplier, invoiceNo: '', paymentMethod: 'credit',
+    items: [{ medicineId: saved.id, locationId: 1, batchNo: 'BF-77', expiry: '2030-06-30', quantity: 12, cost: 15, price: 25 }]
+  });
+  const stock = s.get('SELECT batch_no,quantity FROM batches WHERE medicine_id=?', saved.id);
+  assert.equal(stock.batch_no, 'BF-77');
+  assert.equal(stock.quantity, 12, 'the delivery is what puts it on the shelf');
+  assert.equal(s.get('SELECT price FROM medicines WHERE id=?', saved.id).price, 25);
+  assert.ok(bill.id);
+});
