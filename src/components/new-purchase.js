@@ -69,6 +69,9 @@ export async function newPurchase(onSaved) {
   </footer>
 </form>`);
 
+  // The dialog is wider than the default 580px: five figures and a date on one
+  // row plus two prices per row do not fit a narrow window.
+  m.root.querySelector('.modal').classList.add('modal-purchase');
   const form = m.root.querySelector('#purchase-form');
   const lines = form.querySelector('#pf-lines');
   const $ = selector => form.querySelector(selector);
@@ -106,10 +109,25 @@ export async function newPurchase(onSaved) {
     line.dataset.line = String(++index);
     line.innerHTML = `
       <div class="pf-medicine">
-        <select name="medicine_id" required aria-label="${e(t('medicine'))}">
-          <option value="">${e(t('select'))}</option>
-          ${medicines.map(option => `<option value="${option.id}"${String(option.id) === String(medicineId || '') ? ' selected' : ''}>${e(option.name)}</option>`).join('')}
-        </select>
+        <div class="pf-medicine-pick">
+          <select name="medicine_id" required aria-label="${e(t('medicine'))}">
+            <option value="">${e(t('select'))}</option>
+            ${medicines.map(option => `<option value="${option.id}"${String(option.id) === String(medicineId || '') ? ' selected' : ''}>${e(option.name)}</option>`).join('')}
+          </select>
+          <!-- The medicine that is not in the catalogue yet: receiving a
+               delivery is exactly when a new medicine is noticed, so the row
+               takes its name and prices here instead of sending the owner away
+               to Medicines and back. It joins the catalogue and this line at
+               once, and the stock comes from this very purchase. -->
+          <button type="button" class="pf-new-medicine" title="${e(t('newMedicineHint'))}" aria-label="${e(t('newMedicine'))}">${icon('plus',14)}</button>
+        </div>
+        <div class="pf-quick" hidden>
+          <input name="qm_name" maxlength="120" autocomplete="off" placeholder="${e(t('medicineName'))}" aria-label="${e(t('medicineName'))}">
+          <input name="qm_unit" maxlength="20" autocomplete="off" placeholder="${e(t('unit'))}" aria-label="${e(t('unit'))}">
+          <input name="qm_price" type="number" min="0" step="0.01" placeholder="${e(t('sellingPrice'))}" aria-label="${e(t('sellingPrice'))}">
+          <button type="button" class="btn btn-primary pf-quick-save">${e(t('addMedicine'))}</button>
+          <button type="button" class="icon-btn pf-quick-cancel" aria-label="${e(t('cancel'))}">${icon('close',14)}</button>
+        </div>
         <div class="pf-batch">
           <input name="batch_no" maxlength="80" required aria-label="${e(t('batchNo'))}" placeholder="${e(t('batchNo'))}">
           ${multiLocation ? `<select name="location_id" aria-label="${e(t('stockLocation'))}">${locations.map(l => `<option value="${l.id}">${e(l.name)}</option>`).join('')}</select>` : `<input type="hidden" name="location_id" value="${locations[0]?.id || 1}">`}
@@ -140,6 +158,50 @@ export async function newPurchase(onSaved) {
         if (chosen.price !== undefined) line.querySelector('[name=price]').value = round(chosen.price);
       }
       paint();
+    };
+    // Adding a medicine from the delivery row. The small panel saves it in the
+    // catalogue with its prices, then picks it on this line, so the delivery goes
+    // on without a detour through the Medicines page and back.
+    const quick = line.querySelector('.pf-quick');
+    const quickSave = line.querySelector('.pf-quick-save');
+    line.querySelector('.pf-new-medicine').onclick = () => {
+      quick.hidden = !quick.hidden;
+      if (!quick.hidden) quick.querySelector('[name=qm_name]').focus();
+    };
+    line.querySelector('.pf-quick-cancel').onclick = () => { quick.hidden = true; };
+    quickSave.onclick = async () => {
+      const name = quick.querySelector('[name=qm_name]').value.trim();
+      if (!name) { toast(t('nameRequired')); quick.querySelector('[name=qm_name]').focus(); return; }
+      const price = Number(quick.querySelector('[name=qm_price]').value) || 0;
+      const cost = Number(line.querySelector('[name=cost]').value) || 0;
+      quickSave.disabled = true;
+      try {
+        const saved = await api('saveMedicine', { record: {
+          name,
+          unit: quick.querySelector('[name=qm_unit]').value.trim() || 'piece',
+          price: price || cost,
+          cost,
+          reorder_level: 0,
+          active: 1
+        } });
+        await refreshOptions();
+        const fresh = optionsFor('medicines');
+        medicines.splice(0, medicines.length, ...fresh);
+        const select = line.querySelector('[name=medicine_id]');
+        select.innerHTML = `<option value="">${e(t('select'))}</option>` +
+          fresh.map(option => `<option value="${option.id}"${Number(option.id) === Number(saved.id) ? ' selected' : ''}>${e(option.name)}</option>`).join('');
+        select.value = String(saved.id);
+        if (price) line.querySelector('[name=price]').value = round(price);
+        quick.hidden = true;
+        quick.querySelectorAll('input').forEach(input => { input.value = ''; });
+        toast(t('medicineAdded'));
+        paint();
+        line.querySelector('[name=batch_no]').focus();
+      } catch (failure) {
+        toast(failure.message, 'error');
+      } finally {
+        quickSave.disabled = false;
+      }
     };
     line.querySelector('.pf-remove').onclick = () => {
       // The last row is cleared instead of removed: a bill always has one line.
