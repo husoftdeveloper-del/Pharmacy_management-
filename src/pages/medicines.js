@@ -22,6 +22,12 @@ export async function render(root,params={}){
         <select id="category-filter" aria-label="${e(t('category'))}"><option value="">${e(t('allCategories'))}</option></select>
         ${icon('chevron',16)}
       </label>
+      <!-- Expiry, one click away: the medicines that are already expired and the
+           ones that end within the warning window from Settings. -->
+      <div class="medicines-expiry" role="group" aria-label="${e(t('expiry'))}">
+        <button type="button" class="expiry-chip" data-expiry="expiring" aria-pressed="false">${icon('clock',15)}<span>${e(t('expiringSoon'))}</span><b id="expiring-count">0</b></button>
+        <button type="button" class="expiry-chip is-expired" data-expiry="expired" aria-pressed="false">${icon('warning',15)}<span>${e(t('expired'))}</span><b id="expired-count">0</b></button>
+      </div>
     </section>
     <section class="card medicines-card">
       <div class="table-scroll"><table class="medicines-table">
@@ -31,7 +37,7 @@ export async function render(root,params={}){
       <footer class="table-footer medicines-footer"><span id="medicine-count"></span></footer>
     </section>`;
 
-  let rows=[],search=params.search||'',category='',timer;
+  let rows=[],search=params.search||'',category='',expiry=['expiring','expired'].includes(params.expiry)?params.expiry:'',timer;
   const query=root.querySelector('#medicine-search');
   const select=root.querySelector('#category-filter');
 
@@ -40,6 +46,13 @@ export async function render(root,params={}){
     const left=(Date.parse(`${value}T00:00:00Z`)-Date.parse(`${today()}T00:00:00Z`))/DAY;
     return left<0?'muted':left<=30?'warn':left<=90?'warn':'good';
   };
+  // The window comes from Settings → Pharmacy → expiry warning, the same number
+  // the dashboard and the notifications use, so the page cannot disagree with
+  // the rest of the program.
+  const warningDays=()=>Number(state.preferences.low_stock_days)||90;
+  const daysLeft=value=>Math.floor((Date.parse(`${value}T00:00:00Z`)-Date.parse(`${today()}T00:00:00Z`))/DAY);
+  const isExpired=row=>Boolean(row.expiry)&&daysLeft(row.expiry)<0;
+  const isExpiring=row=>Boolean(row.expiry)&&daysLeft(row.expiry)>=0&&daysLeft(row.expiry)<=warningDays();
   const emptyRow=colspan=>`<tr><td colspan="${colspan}" class="medicines-empty-cell"><div class="medicines-empty"><div class="medicines-empty-icon">${icon('pill',26)}</div><h3>${e(t(search||category?'noMedicineMatch':'noMedicines'))}</h3><p>${e(t('noMedicineMatchHint'))}</p></div></td></tr>`;
 
   const paint=()=>{
@@ -49,6 +62,8 @@ export async function render(root,params={}){
     const catalogue=rows.filter(row=>Number(row.active)!==0);
     const visible=catalogue.filter(row=>{
       if(category&&String(row.category_id)!==category)return false;
+      if(expiry==='expired'&&!isExpired(row))return false;
+      if(expiry==='expiring'&&!isExpiring(row))return false;
       if(!term)return true;
       return [row.name,row.generic_name,row.sku,row.barcode,row.category].some(value=>String(value||'').toLowerCase().includes(term));
     });
@@ -78,6 +93,15 @@ export async function render(root,params={}){
       const result=await api('printLabels',{items:[{id:Number(node.dataset.label),copies:1}]});
       if(!result.cancelled)toast(result.path);
     }));
+    // The chips carry their own count, so the number of expiring medicines is
+    // visible before a single one is opened.
+    root.querySelectorAll('[data-expiry]').forEach(node=>{
+      const on=node.dataset.expiry===expiry;
+      node.classList.toggle('active',on);
+      node.setAttribute('aria-pressed',String(on));
+    });
+    root.querySelector('#expiring-count').textContent=String(catalogue.filter(isExpiring).length);
+    root.querySelector('#expired-count').textContent=String(catalogue.filter(isExpired).length);
     root.querySelectorAll('[data-archive]').forEach(node=>node.onclick=()=>run(async()=>{
       const row=rows.find(item=>item.id===Number(node.dataset.archive));
       if(!await confirmAction(t('removeMedicine'),`${t('removeMedicineConfirm')} ${row?.name||''}`))return;
@@ -85,7 +109,7 @@ export async function render(root,params={}){
       toast(t('success'));
       await load();
     }));
-    const filtered=Boolean(term||category);
+    const filtered=Boolean(term||category||expiry);
     root.querySelector('#medicine-count').textContent=filtered
       ?`${t('showing')} ${visible.length} ${t('of')} ${catalogue.length}`
       :`${t('showingAll')} ${catalogue.length}`;
@@ -104,6 +128,10 @@ export async function render(root,params={}){
   root.querySelector('#add-medicine').onclick=()=>openMedicineForm({},load);
   query.oninput=ev=>{search=ev.target.value;clearTimeout(timer);timer=setTimeout(paint,160);};
   select.onchange=ev=>{category=ev.target.value;paint();};
+  root.querySelectorAll('[data-expiry]').forEach(node=>node.onclick=()=>{
+    expiry=expiry===node.dataset.expiry?'':node.dataset.expiry;
+    paint();
+  });
   await run(load);
   return ()=>clearTimeout(timer);
 }
