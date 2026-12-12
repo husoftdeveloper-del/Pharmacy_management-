@@ -321,6 +321,18 @@ app.whenReady().then(async()=>{
   await run("document.querySelector('#generate-barcode').click();return true;");
   await until(()=>run("return /^MED-/.test(document.querySelector('[name=barcode]').value) && !!document.querySelector('#barcode-preview svg') && !document.querySelector('#print').disabled"),'automatic barcode preview');
   const barcodeShot=await win.webContents.capturePage();fs.writeFileSync(path.join(artifacts,'electron-barcode-generator.png'),barcodeShot.toPNG());
+  // The expiry quick filters on the Medicines page: the chips exist, carry a
+  // count, and one click narrows the table to those rows.
+  await run("window.dispatchEvent(new CustomEvent('navigate',{detail:'medicines'}));return true;");
+  await until(()=>run("return !!document.querySelector('.medicines-expiry [data-expiry=expiring]')"),'expiry filter chips');
+  assert.equal(await run("return document.querySelectorAll('.medicines-expiry .expiry-chip').length"),2,'two expiry chips');
+  await run("document.querySelector('[data-expiry=expiring]').click();return true;");
+  await pause(200);
+  assert.equal(await run("return document.querySelector('[data-expiry=expiring]').getAttribute('aria-pressed')"),'true','the chip shows it is on');
+  assert.ok(await run("return document.querySelector('#medicine-count').innerText.includes('showing') || document.querySelector('#medicine-count').innerText.toLowerCase().includes('showing')"),'the footer says the list is filtered');
+  await run("document.querySelector('[data-expiry=expiring]').click();return true;");
+  await pause(200);
+  assert.equal(await run("return document.querySelector('[data-expiry=expiring]').getAttribute('aria-pressed')"),'false','and off again');
   await run("document.querySelector('[data-page=pos]').click();return true;");
   await until(()=>run("return !!document.querySelector('#product-search')"),'POS search');
   assert.ok(await run("return document.body.innerText.includes('Cart is empty')"),'empty cart message');

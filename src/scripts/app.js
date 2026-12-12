@@ -68,7 +68,17 @@ function renderShell(){
  app.querySelector('#theme-toggle').onclick=()=>run(async()=>{const theme=resolveTheme(state.preferences.theme)==='dark'?'light':'dark';await api('preference',{theme});state.preferences.theme=theme;applyTheme(theme);app.querySelector('#theme-toggle').innerHTML=icon(theme==='dark'?'sun':'moon',19);});
  app.querySelector('#logout').onclick=()=>run(async()=>{await api('logout');await authScreen(!((await api('bootstrap')).initialized));});
  app.querySelector('#mobile-menu').onclick=()=>app.querySelector('.sidebar').classList.toggle('open');
- app.querySelector('#global-search').onkeydown=ev=>{if(ev.key==='Enter'){const query=ev.target.value;navigate(state.permissions.includes('inventory')?'inventory':'pos',{search:query});}};
+ // The top search box is a way in. Words that name a view open that view: the
+ // owner types "expired" or "expiring" and lands on the Medicines page with the
+ // expiry filter already on, which is where the lists live.
+ app.querySelector('#global-search').onkeydown=ev=>{
+  if(ev.key!=='Enter')return;
+  const query=ev.target.value.trim();
+  const word=query.toLowerCase();
+  const expiry=/^(expi?r(ed|ing)|expired|expiring|ختم|ختمېدونکي|منقضی|منقضی‌شده)$/i.test(word)?(/^(expired|منقضی‌شده)$/i.test(word)?'expired':'expiring'):'';
+  if(expiry&&state.permissions.includes('medicines')){ev.target.value='';navigate('medicines',{expiry});return;}
+  navigate(state.permissions.includes('inventory')?'inventory':'pos',{search:query});
+ };
 }
 // Each page owns a stylesheet slot in src/styles; load the one for the page we
 // are about to render so page-specific rules apply (and do not leak elsewhere).

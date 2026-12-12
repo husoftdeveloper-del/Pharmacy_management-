@@ -95,3 +95,16 @@
 /* Add stock inside the edit form: the same open/close section as opening stock,
    with a one-line note that it is booked as a stock adjustment. */
 .add-stock-hint{margin:0 0 2px;font-size:11px;color:var(--muted);line-height:1.6}
+
+/* The expiry quick filters: two chips under the search box, each carrying the
+   number of medicines it would show, so the count is readable at a glance. */
+.medicines-expiry{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.expiry-chip{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--muted);font-size:12px;font-weight:550;min-height:38px;transition:background .16s,border-color .16s,color .16s}
+.expiry-chip:hover{border-color:var(--primary);color:var(--primary)}
+.expiry-chip b{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--surface2);color:var(--muted);font-size:11px;font-weight:650}
+.expiry-chip.active{background:var(--primary-soft);border-color:color-mix(in srgb,var(--primary) 35%,transparent);color:var(--primary)}
+.expiry-chip.active b{background:var(--primary);color:#fff}
+.expiry-chip.is-expired:hover{border-color:var(--red);color:var(--red)}
+.expiry-chip.is-expired.active{background:var(--red-soft);border-color:color-mix(in srgb,var(--red) 38%,transparent);color:var(--red)}
+.expiry-chip.is-expired.active b{background:var(--red);color:#fff}
+@media(max-width:950px){.medicines-expiry{flex:1 1 100%}}
