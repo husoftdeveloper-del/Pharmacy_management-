@@ -18,9 +18,18 @@ const RECEIPT_CSS=`
   .receipt{box-sizing:border-box;margin:0 auto;padding:4mm 3mm;font-size:10px;line-height:1.45}
   .p-58mm{width:58mm}.p-80mm{width:80mm}.p-A4{width:210mm;padding:12mm;font-size:11px}
   .receipt+.receipt{break-before:page;page-break-before:always}
+  /* The bill's head: the logo at the left end and the pharmacy name at the
+     right end of one line, with the address and phone centred underneath. The
+     logo and the name keep their own widths, so a wide logo never pushes the
+     name off the narrow 58 mm paper. */
   .rhead{text-align:center;margin-bottom:2.5mm}
-  .rhead img{display:block;max-height:16mm;max-width:60%;margin:0 auto 1.5mm}
-  .p-A4 .rhead img{max-height:26mm;max-width:45%}
+  .rhead-top{display:flex;align-items:center;justify-content:space-between;gap:2.5mm;margin-bottom:1.2mm}
+  .rhead-logo{flex:0 1 auto;max-width:42%;display:flex;align-items:center;justify-content:flex-start}
+  .rhead-logo img{display:block;max-height:16mm;max-width:100%;object-fit:contain}
+  .rhead-name{flex:1 1 auto;min-width:0;text-align:end}
+  .rhead-info{text-align:center}
+  .p-A4 .rhead-logo{max-width:34%}
+  .p-A4 .rhead-logo img{max-height:26mm}
   .rhead strong{display:block;font-size:15px;letter-spacing:.2px;line-height:1.25}
   .rhead small{display:block;font-size:9px;color:#333}
   .rphone{margin-top:.6mm}
@@ -89,10 +98,14 @@ function receiptHTML(data,preferences){
   const block=`
   <section class="receipt t-${template} p-${paper}">
     <header class="rhead">
-      ${logoImage(preferences.receipt_logo)}
-      <strong>${e(filled(preferences.pharmacy_name||data.pharmacyName,'Pharmacy Management'))}</strong>
-      ${preferences.address?`<small>${e(preferences.address)}</small>`:''}
-      ${preferences.phone?`<small class="rphone">Phone: ${e(preferences.phone)}</small>`:''}
+      <div class="rhead-top">
+        <span class="rhead-logo">${logoImage(preferences.receipt_logo)}</span>
+        <span class="rhead-name"><strong>${e(filled(preferences.pharmacy_name||data.pharmacyName,'Pharmacy Management'))}</strong></span>
+      </div>
+      <div class="rhead-info">
+        ${preferences.address?`<small>${e(preferences.address)}</small>`:''}
+        ${preferences.phone?`<small class="rphone">Phone: ${e(preferences.phone)}</small>`:''}
+      </div>
     </header>
     <div class="rmeta">
       <div><span>#:</span><b>${e(filled(data.invoice_no,''))}</b></div>

@@ -58,6 +58,33 @@ test('a pharmacy without a logo prints exactly as before', (t) => {
   assert.match(bill, /Kabul Care Pharmacy/, 'the name is still the first thing at the top');
 });
 
+test('the logo sits at the left end of the head and the name at the right', (t) => {
+  const { service, admin } = shop(t);
+  service.settings(admin, { receipt_logo: PNG, address: 'Kabul', phone: '0700000000' });
+  const bill = receiptHTML({ items: [], total: 0 }, service.preferences(admin));
+  // One line holds both ends: the picture first, the name last, and the two are
+  // the children of the same flex row, which is what puts them at the two ends.
+  const top = bill.slice(bill.indexOf('<div class="rhead-top">'), bill.indexOf('<div class="rhead-info">'));
+  assert.ok(top.indexOf('class="rhead-logo"') < top.indexOf('class="rhead-name"'), 'the logo comes first');
+  assert.match(top, /<span class="rhead-logo"><img /, 'the picture is inside the left box');
+  assert.match(top, /<span class="rhead-name"><strong>Kabul Care Pharmacy<\/strong><\/span>/, 'the name is inside the right box');
+  // The address and phone are centred underneath, not beside them.
+  const info = bill.slice(bill.indexOf('<div class="rhead-info">'), bill.indexOf('</header>'));
+  assert.ok(info.indexOf('Kabul') < info.indexOf('0700000000'), 'address, then phone');
+  // The stylesheet is what makes it left/right/centre. It travels with the
+  // receipt document (RECEIPT_CSS), not with the block above.
+  const css = fs.readFileSync(path.join(root, 'database/pdf.js'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(css, /\.rhead-top\{display:flex;align-items:center;justify-content:space-between/);
+  assert.match(css, /\.rhead-name\{flex:1 1 auto;min-width:0;text-align:end\}/);
+  assert.match(css, /\.rhead-info\{text-align:center\}/);
+  // A wide logo must not push the name off the 58 mm paper.
+  assert.match(css, /\.rhead-logo\{flex:0 1 auto;max-width:42%/);
+  // The settings preview shows the same arrangement.
+  const preview = fs.readFileSync(path.join(root, 'src/pages/settings.js'), 'utf8');
+  assert.match(preview, /<div class="rhead-top">/, 'the preview has the same row');
+  assert.match(preview, /class="rhead-name"><strong>/, 'with the name at the end');
+});
+
 test('nothing but a real picture can be stored, and it can be removed', (t) => {
   const { service, admin } = shop(t);
   for (const bad of ['javascript:alert(1)', 'data:image/svg+xml;base64,AAAA', 'C:\\logo.png', 'hello', 'data:image/png;base64,%%%']) {

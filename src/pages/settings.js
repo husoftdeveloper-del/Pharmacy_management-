@@ -173,10 +173,14 @@ export async function render(root,params={}){
     const discount=1,total=subtotal-discount;
     return `<div class="receipt-sheet t-${config.template} p-${config.paper}">
         <header class="rhead">
-          ${p.receipt_logo?`<img class="rlogo" src="${e(p.receipt_logo)}" alt="">`:''}
-          <strong>${e(p.pharmacy_name||'Pharmacy Management')}</strong>
-          ${p.address?`<small>${e(p.address)}</small>`:''}
-          ${p.phone?`<small class="rphone">Phone: ${e(p.phone)}</small>`:''}
+          <div class="rhead-top">
+            <span class="rhead-logo">${p.receipt_logo?`<img class="rlogo" src="${e(p.receipt_logo)}" alt="">`:''}</span>
+            <span class="rhead-name"><strong>${e(p.pharmacy_name||'Pharmacy Management')}</strong></span>
+          </div>
+          <div class="rhead-info">
+            ${p.address?`<small>${e(p.address)}</small>`:''}
+            ${p.phone?`<small class="rphone">Phone: ${e(p.phone)}</small>`:''}
+          </div>
         </header>
         <div class="rmeta">
           <div><span>#:</span><b>1001</b></div>
