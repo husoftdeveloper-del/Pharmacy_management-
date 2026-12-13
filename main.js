@@ -38,17 +38,10 @@ function rendererType(filename){return rendererTypes[path.extname(filename).toLo
 let db, service, mainWindow;
 const sessions = new Map();
 const attempts = new Map();
-// How long a signed-in window may sit untouched before it asks for the password
-// again. The owner chooses this in Settings (1–480 minutes); 15 minutes is the
-// shop default and what a database with no such setting still gets.
-const DEFAULT_LOCK_MINUTES = 15;
-function lockSeconds() {
-  let minutes = DEFAULT_LOCK_MINUTES;
-  try { const row = service.get("SELECT value FROM settings WHERE key='session_minutes'");minutes = Number(row && row.value) || DEFAULT_LOCK_MINUTES; } catch { minutes = DEFAULT_LOCK_MINUTES; }
-  if (!Number.isFinite(minutes) || minutes < 1) minutes = DEFAULT_LOCK_MINUTES;
-  if (minutes > 480) minutes = 480;
-  return minutes * 60;
-}
+// A signed-in window stays open until the pharmacist signs out or closes the
+// programme. There is no timer behind it any more: a sale paused at the counter
+// is never interrupted by the sign-in screen, and nobody loses a half-typed bill
+// because the shop went quiet for a quarter of an hour.
 const isDev = !app.isPackaged && process.argv.includes('--dev');
 const devWatchers = [];
 let devReloadTimer = null;
@@ -246,15 +239,13 @@ function currentUser(event, token) {
   assertLicence();
   const session = sessions.get(event.sender.id);
   if (!session || !token || token.length !== 64 || !crypto.timingSafeEqual(Buffer.from(session.token,'hex'),Buffer.from(token,'hex'))) { const e = new Error('Your session has expired. Please sign in again.'); e.code='SESSION_EXPIRED'; throw e; }
-  if (Date.now() > session.expires) { sessions.delete(event.sender.id); const e=new Error('Session expired after inactivity.');e.code='SESSION_EXPIRED';throw e; }
   const user = service.get('SELECT * FROM users WHERE id=? AND active=1',session.userId);
   if (!user) { sessions.delete(event.sender.id); const e=new Error('Account is no longer active.');e.code='SESSION_EXPIRED';throw e; }
-  session.expires=Date.now()+lockSeconds()*1000;
   return user;
 }
 function createSession(event,user) {
   const token=crypto.randomBytes(32).toString('hex');
-  sessions.set(event.sender.id,{token,userId:user.id,expires:Date.now()+lockSeconds()*1000});
+  sessions.set(event.sender.id,{token,userId:user.id});
   return token;
 }
 /* ---- Licence written by the Windows setup --------------------------------
@@ -678,7 +669,7 @@ app.whenReady().then(()=>{
     try{
       senderWindow(event);
       const session=sessions.get(event.sender.id);
-      if(!session||Date.now()>session.expires)return {ok:false};
+      if(!session)return {ok:false};
       const user=service.get('SELECT * FROM users WHERE id=? AND active=1',session.userId);
       if(!user)return {ok:false};
       return {ok:true,data:{token:session.token}};

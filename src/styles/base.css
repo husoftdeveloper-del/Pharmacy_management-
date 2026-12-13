@@ -20,7 +20,6 @@
    the two phone numbers, its right end carries the session, the language, the
    offline promise, the day and the computer clock. A soft teal wash keeps it
    quiet but present. */
-.session-expired-note{display:block;margin:0 0 14px;padding:10px 13px;border:1px solid color-mix(in srgb,var(--amber) 28%,transparent);background:var(--amber-soft);color:var(--text);border-radius:9px;font-size:11px;line-height:1.6}
 .status-bar{position:fixed;inset-inline-start:248px;inset-inline-end:0;bottom:0;z-index:26;display:flex;align-items:center;justify-content:space-between;gap:16px;
   padding:5px 34px;font-size:10px;line-height:1.2;color:var(--muted);
   background:linear-gradient(90deg,var(--primary-soft),var(--surface2) 38%,var(--surface2));
