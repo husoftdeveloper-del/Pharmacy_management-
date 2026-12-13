@@ -73,9 +73,12 @@ class PharmacyService {
   paymentAccount(value, paymentMethod) {
     const account = this.get('SELECT * FROM accounts WHERE id=? AND active=1 AND type=?', id(value || (paymentMethod === 'bank' ? 2 : 1),'cash/bank account'), 'asset');
     if (!account || !['1000','1010'].includes(account.code) && !account.code.startsWith('101')) fail('Choose a cash or bank account.');
+    // The register message is the one the shopkeeper actually hits: say the whole
+    // sentence, so he knows a refund needs the drawer open, not just a password.
+    const drawerShut = 'Open the cash register first: a refund is money out of the drawer. Use Cash register → Open register, then come back to this return.';
     if (account.id === 1 || account.code === '1000') {
       if (paymentMethod !== 'cash') fail('Cash account requires cash payment.');
-      if (!this.session()) fail('Open the cash register before taking or paying cash.');
+      if (!this.session()) fail(drawerShut);
     } else if (paymentMethod !== 'bank') fail('Bank account requires bank payment.');
     return account;
   }
@@ -434,11 +437,17 @@ class PharmacyService {
       JOIN sale_returns r ON r.id=sri.return_id WHERE sri.restock=1 AND date(r.date) BETWEEN ? AND ?`,from,to).n);
     const cogs = round(Number(soldCost.cost));
     const expenses = accountTotal('6000');
+    /* What was handed back over the counter: the value of the returns the
+       customer took in cash or by bank, as against the part taken off a credit
+       bill. The sale already banked that money and the return takes it out
+       again, so the statement says it on its own line. */
+    const refunds = round(this.get(`SELECT COALESCE(SUM(r.total-r.credit_amount),0) AS n FROM sale_returns r
+      WHERE date(r.date) BETWEEN ? AND ?`,from,to).n);
     const netRevenue = round(salesRevenue - saleReturns);
     const netCogs = round(cogs - cogsReturned);
     const grossProfit = round(netRevenue - netCogs);
     const netProfit = round(grossProfit - expenses);
-    return { salesRevenue, saleReturns, discounts, netRevenue, cogs, cogsReturned, netCogs, grossProfit, expenses, netProfit };
+    return { salesRevenue, saleReturns, refunds, discounts, netRevenue, cogs, cogsReturned, netCogs, grossProfit, expenses, netProfit };
   }
   // Ledger & P&L: the profit and loss statement, the cash movement and the
   // journal transactions for one date range.
@@ -462,6 +471,25 @@ class PharmacyService {
       currency: this.setting('currency'),
       statement,
       cash: { cashIn, cashOut, netCashFlow: round(cashIn-cashOut), totalPurchases: round(purchases.n), purchaseCount: Number(purchases.c) },
+      /* Returns, one row each: the invoice, what came back, and how much of it
+         was handed over in cash rather than taken off a credit bill. A refund is
+         money leaving the drawer, and it has to be findable by invoice. */
+      returns: this.all(`SELECT r.id,r.date,r.total,r.credit_amount,r.reason,r.method,s.invoice_no,
+          COALESCE(c.name,'') AS customer,ru.name AS user
+        FROM sale_returns r JOIN sales s ON s.id=r.sale_id LEFT JOIN customers c ON c.id=s.customer_id
+        LEFT JOIN users ru ON ru.id=r.user_id
+        WHERE date(r.date) BETWEEN ? AND ? ORDER BY r.date DESC,r.id DESC LIMIT 500`,from,to).map(row => ({
+          id: row.id,
+          date: row.date,
+          invoice: row.invoice_no,
+          customer: row.customer || 'Walk-in',
+          reason: row.reason,
+          method: row.method,
+          user: row.user,
+          total: round(row.total),
+          credit: round(row.credit_amount),
+          refund: round(row.total - row.credit_amount)
+        })),
       transactions: this.all(`SELECT j.id,j.date,j.description,j.reference,u.name AS user,
           COALESCE(SUM(l.debit),0) AS amount
         FROM journals j LEFT JOIN journal_lines l ON l.journal_id=j.id LEFT JOIN users u ON u.id=j.user_id

@@ -25,6 +25,7 @@ export async function render(root){
     <div class="tabs ledger-tabs" role="tablist">
       <button class="tab active" role="tab" aria-selected="true" data-view="statement">${e(t('plStatement'))}</button>
       <button class="tab" role="tab" aria-selected="false" data-view="transactions">${e(t('transactions'))}</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="returns">${e(t('returnsRefunds'))}</button>
     </div>
     <div class="ledger-layout">
       <section class="card ledger-panel" id="ledger-panel"></section>
@@ -46,6 +47,7 @@ export async function render(root){
         ${line(t('salesRevenue'),s.salesRevenue)}
         ${line(t('lessSaleReturns'),s.saleReturns,'minus')}
         <div class="ledger-line ledger-strong"><span>${e(t('netRevenue'))}</span><span>${money(s.netRevenue)}</span></div>
+        ${s.refunds>0?`<div class="ledger-line ledger-refund"><span>${e(t('refundedCash'))}</span><span>– ${money(Math.abs(s.refunds))}</span></div><small class="ledger-note">${e(t('refundedCashHint'))}</small>`:''}
       </div>
       <div class="ledger-block">
         ${line(t('cogs'),s.cogs,'minus')}
@@ -73,7 +75,24 @@ export async function render(root){
       ${rows.length?`<div class="table-scroll"><table class="ledger-table"><thead><tr><th>${e(t('date'))}</th><th>${e(t('description'))}</th><th>${e(t('reference'))}</th><th>${e(t('recordedBy'))}</th><th class="text-end">${e(t('amount'))}</th></tr></thead><tbody>${rows.map(row=>`<tr><td class="nowrap muted">${e(dateTime(row.date))}</td><td>${e(row.description)}</td><td class="mono">${e(row.reference||'—')}</td><td class="muted">${e(row.user||'—')}</td><td class="text-end nowrap">${money(row.amount)}</td></tr>`).join('')}</tbody></table></div>`
       :`<div class="ledger-empty"><div class="ledger-empty-icon">${icon('clipboard',24)}</div><h3>${e(t('noTransactions'))}</h3><p>${e(t('noTransactionsHint'))}</p></div>`}`;
   };
-  const paint=()=>{paintCash();view==='statement'?paintStatement():paintTransactions();};
+  /* The returns themselves: every sale that came back, what it was worth, how
+     much was taken off a credit bill and how much was handed back in cash. */
+  const paintReturns=()=>{
+    const rows=data.returns||[];
+    const total=rows.reduce((sum,row)=>sum+row.total,0);
+    const cash=rows.reduce((sum,row)=>sum+row.refund,0);
+    const credit=rows.reduce((sum,row)=>sum+row.credit,0);
+    root.querySelector('#ledger-panel').innerHTML=`
+      <div class="ledger-panel-head"><h2>${e(t('returnsRefunds'))}</h2><span>${e(t('returnsRefundsHint'))}</span></div>
+      ${rows.length?`<div class="ledger-return-totals">
+          <div><small>${e(t('returnedValue'))}</small><strong>${money(total)}</strong></div>
+          <div><small>${e(t('refundedCash'))}</small><strong class="negative">${money(cash)}</strong></div>
+          <div><small>${e(t('creditToAccount'))}</small><strong>${money(credit)}</strong></div>
+        </div>
+        <div class="table-scroll"><table class="ledger-table"><thead><tr><th>${e(t('date'))}</th><th>${e(t('invoice'))}</th><th>${e(t('customer'))}</th><th>${e(t('reason'))}</th><th class="text-end">${e(t('returnedValue'))}</th><th class="text-end">${e(t('refundedCash'))}</th><th class="text-end">${e(t('creditToAccount'))}</th></tr></thead><tbody>${rows.map(row=>`<tr><td class="nowrap muted">${e(dateTime(row.date))}</td><td class="mono">${e(row.invoice||'—')}</td><td>${e(row.customer)}</td><td class="muted">${e(row.reason||'—')}</td><td class="text-end nowrap">${money(row.total)}</td><td class="text-end nowrap negative">${row.refund>0?money(row.refund):'—'}</td><td class="text-end nowrap">${row.credit>0?money(row.credit):'—'}</td></tr>`).join('')}</tbody></table></div>`
+      :`<div class="ledger-empty"><div class="ledger-empty-icon">${icon('transfer',24)}</div><h3>${e(t('noReturns'))}</h3><p>${e(t('noReturnsHint'))}</p></div>`}`;
+  };
+  const paint=()=>{paintCash();if(view==='statement')paintStatement();else if(view==='returns')paintReturns();else paintTransactions();};
 
   const load=async()=>{
     data=await api('ledgerBook',{from:root.querySelector('#ledger-from').value,to:root.querySelector('#ledger-to').value});
@@ -93,7 +112,7 @@ export async function render(root){
   root.querySelector('[data-export=csv]').onclick=()=>{
     menu.hidden=true;
     if(!data)return;
-    const rows=[[t('from'),data.from],[t('to'),data.to],[t('salesRevenue'),data.statement.salesRevenue],[t('lessSaleReturns'),data.statement.saleReturns],[t('netRevenue'),data.statement.netRevenue],[t('cogs'),data.statement.cogs],[t('netCogs'),data.statement.netCogs],[t('operatingExpenses'),data.statement.expenses],[t('netProfit'),data.statement.netProfit],[t('cashIn'),data.cash.cashIn],[t('cashOut'),data.cash.cashOut],[t('netCashFlow'),data.cash.netCashFlow],[t('totalPurchases'),data.cash.totalPurchases]];
+    const rows=[[t('from'),data.from],[t('to'),data.to],[t('salesRevenue'),data.statement.salesRevenue],[t('lessSaleReturns'),data.statement.saleReturns],[t('netRevenue'),data.statement.netRevenue],[t('refundedCash'),data.statement.refunds||0],[t('cogs'),data.statement.cogs],[t('netCogs'),data.statement.netCogs],[t('operatingExpenses'),data.statement.expenses],[t('netProfit'),data.statement.netProfit],[t('cashIn'),data.cash.cashIn],[t('cashOut'),data.cash.cashOut],[t('netCashFlow'),data.cash.netCashFlow],[t('totalPurchases'),data.cash.totalPurchases]];
     downloadData(`pharmacy-ledger-${data.from}-${data.to}.csv`,[`"Item","${data.currency}"`,...rows.map(([label,value])=>`"${String(label).replaceAll('"','""')}",${value}`)].join('\r\n'));
     toast(t('download'));
   };
