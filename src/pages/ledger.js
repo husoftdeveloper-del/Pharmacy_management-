@@ -30,7 +30,7 @@ export async function render(root){
     <div class="ledger-layout">
       <section class="card ledger-panel" id="ledger-panel"></section>
       <aside class="ledger-side">
-        <article class="card ledger-card"><div class="ledger-card-label">${icon('wallet',15)}<span>${e(t('cashIn'))}</span></div><strong class="positive">${money(0)}</strong></article>
+        <article class="card ledger-card"><div class="ledger-card-label">${icon('wallet',15)}<span>${e(t('cashIn'))}</span></div><strong class="positive">${money(0)}</strong><small class="ledger-card-note" id="ledger-cash-in-note" hidden></small></article>
         <article class="card ledger-card"><div class="ledger-card-label">${icon('transfer',15)}<span>${e(t('cashOut'))}</span></div><strong class="negative">${money(0)}</strong></article>
         <article class="card ledger-card"><div class="ledger-card-label">${icon('chart',15)}<span>${e(t('netCashFlow'))}</span></div><strong>${money(0)}</strong></article>
         <article class="card ledger-card"><div class="ledger-card-label">${icon('truck',15)}<span>${e(t('totalPurchases'))}</span></div><strong>${money(0)}</strong></article>
@@ -62,6 +62,20 @@ export async function render(root){
   const paintCash=()=>{
     const c=data.cash;
     const cards=root.querySelectorAll('.ledger-card strong');
+    /* A refund is money that crossed the counter twice: it came in with the sale
+       and went back out at the return. The card shows what stayed in, and this
+       line says so in the customer's own words, so the figure is never a
+       mystery and the return never leaves the page. */
+    const note=root.querySelector('#ledger-cash-in-note');
+    const back=data.statement.refunds;
+    if(note){
+      if(back>0){
+        note.hidden=false;
+        note.innerHTML=`${e(t('lessRefundedCash'))} <b>– ${money(back)}</b> <i>${e(t('cashInHint'))}</i>`;
+      }else{
+        note.hidden=true;note.textContent='';
+      }
+    }
     cards[0].textContent=money(c.cashIn);
     cards[1].textContent=money(c.cashOut);
     cards[2].textContent=`${c.netCashFlow<0?'-':''}${money(Math.abs(c.netCashFlow))}`;
@@ -112,7 +126,7 @@ export async function render(root){
   root.querySelector('[data-export=csv]').onclick=()=>{
     menu.hidden=true;
     if(!data)return;
-    const rows=[[t('from'),data.from],[t('to'),data.to],[t('salesRevenue'),data.statement.salesRevenue],[t('lessSaleReturns'),data.statement.saleReturns],[t('netRevenue'),data.statement.netRevenue],[t('refundedCash'),data.statement.refunds||0],[t('cogs'),data.statement.cogs],[t('netCogs'),data.statement.netCogs],[t('operatingExpenses'),data.statement.expenses],[t('netProfit'),data.statement.netProfit],[t('cashIn'),data.cash.cashIn],[t('cashOut'),data.cash.cashOut],[t('netCashFlow'),data.cash.netCashFlow],[t('totalPurchases'),data.cash.totalPurchases]];
+    const rows=[[t('from'),data.from],[t('to'),data.to],[t('salesRevenue'),data.statement.salesRevenue],[t('lessSaleReturns'),data.statement.saleReturns],[t('netRevenue'),data.statement.netRevenue],[t('refundedCash'),data.statement.refunds||0],[t('cogs'),data.statement.cogs],[t('netCogs'),data.statement.netCogs],[t('operatingExpenses'),data.statement.expenses],[t('netProfit'),data.statement.netProfit],[t('cashIn'),data.cash.cashIn],[t('lessRefundedCash'),data.statement.refunds||0],[t('cashInTotal'),data.cash.cashInGross],[t('cashOut'),data.cash.cashOut],[t('netCashFlow'),data.cash.netCashFlow],[t('totalPurchases'),data.cash.totalPurchases]];
     downloadData(`pharmacy-ledger-${data.from}-${data.to}.csv`,[`"Item","${data.currency}"`,...rows.map(([label,value])=>`"${String(label).replaceAll('"','""')}",${value}`)].join('\r\n'));
   };
   root.querySelector('[data-export=pdf]').onclick=()=>{
