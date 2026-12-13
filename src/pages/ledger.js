@@ -114,7 +114,6 @@ export async function render(root){
     if(!data)return;
     const rows=[[t('from'),data.from],[t('to'),data.to],[t('salesRevenue'),data.statement.salesRevenue],[t('lessSaleReturns'),data.statement.saleReturns],[t('netRevenue'),data.statement.netRevenue],[t('refundedCash'),data.statement.refunds||0],[t('cogs'),data.statement.cogs],[t('netCogs'),data.statement.netCogs],[t('operatingExpenses'),data.statement.expenses],[t('netProfit'),data.statement.netProfit],[t('cashIn'),data.cash.cashIn],[t('cashOut'),data.cash.cashOut],[t('netCashFlow'),data.cash.netCashFlow],[t('totalPurchases'),data.cash.totalPurchases]];
     downloadData(`pharmacy-ledger-${data.from}-${data.to}.csv`,[`"Item","${data.currency}"`,...rows.map(([label,value])=>`"${String(label).replaceAll('"','""')}",${value}`)].join('\r\n'));
-    toast(t('download'));
   };
   root.querySelector('[data-export=pdf]').onclick=()=>{
     menu.hidden=true;
