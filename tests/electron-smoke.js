@@ -59,8 +59,8 @@ app.whenReady().then(async()=>{
   assert.equal(await run("return document.querySelectorAll('[data-page=prescriptions],[data-page=stockcount],[data-page=locations],[data-page=transfers],[data-page=adjustments],[data-page=barcodes],[data-page=offers]').length"),0,'no stock page keeps a sidebar item');
   const staffPages=await run("const groups=[...document.querySelectorAll('.nav-group')];const heading=groups.find(g=>g.textContent.trim()==='STAFF');const items=[];let node=heading.nextElementSibling;while(node&&!node.classList.contains('nav-group')){if(node.dataset.page)items.push(node.dataset.page);node=node.nextElementSibling;}return items.join(',');");
   assert.equal(staffPages,'employees,salaries,advances','staff group holds employees, salaries and advances');
-  assert.equal(await run("const items=[...document.querySelectorAll('[data-page]')].map(x=>x.dataset.page);return items.slice(17,20).join(',')"),'employees,salaries,advances','staff holds employees, salaries and advances right after the finance group');
-  assert.equal(await run("const items=[...document.querySelectorAll('[data-page]')].map(x=>x.dataset.page);return items.slice(20).join(',')"),'audit,settings','administration holds only audit and settings');
+  assert.equal(await run("const items=[...document.querySelectorAll('[data-page]')].map(x=>x.dataset.page);return items.slice(16,19).join(',')"),'employees,salaries,advances','staff holds employees, salaries and advances right after the finance group');
+  assert.equal(await run("const items=[...document.querySelectorAll('[data-page]')].map(x=>x.dataset.page);return items.slice(19).join(',')"),'audit,settings','administration holds only audit and settings');
   assert.equal(await run("return document.querySelectorAll('[data-page=backup]').length"),0,'backup keeps no sidebar item');
   await run("window.dispatchEvent(new CustomEvent('navigate',{detail:'backup'}));return true;");
   await until(()=>run("return !document.querySelector('.loading-state')&&document.querySelector('#page-content').innerText.length>20"),'backup page');
