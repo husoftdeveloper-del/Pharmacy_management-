@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { openDatabase, backupDatabase } = require('../database/database');
-const { PharmacyService } = require('../database/service');
+const { PharmacyService, issueResetTicket } = require('../database/service');
 
 const root = path.resolve(__dirname, '..');
 
@@ -22,6 +22,13 @@ function shop(t) {
   t.after(() => { db.close(); fs.rmSync(directory, { recursive: true, force: true }); });
   return { s, admin, db };
 }
+
+/* A reset needs the ticket the shell makes once a backup has been written, so a
+   page - or a stray call - can never empty the books on its own. These tests pass
+   the same ticket the shell would, and one of them checks that leaving it out is
+   refused. */
+const reset = (s, admin, backup = '/tmp/pharmacy-backup.sqlite') =>
+  s.emptyBooks({ ...admin, __resetTicket: issueResetTicket(backup) });
 
 // A day of real work: stock, a supplier, a sale, an expense, an employee.
 function tradingDay(s, admin) {
@@ -64,7 +71,7 @@ test('the counts the card shows are the rows that are really there', (t) => {
 test('emptying the books leaves no row behind anywhere, and no broken link', (t) => {
   const { s, admin, db } = shop(t);
   tradingDay(s, admin);
-  const result = s.emptyBooks(admin);
+  const result = reset(s, admin);
   assert.ok(result.total > 0, 'something was removed');
   for (const table of BOOK_TABLES) {
     assert.equal(s.get(`SELECT COUNT(*) AS n FROM ${table}`).n, 0, `${table} is empty`);
@@ -87,7 +94,7 @@ test('the reset is the first entry of the new history, never a silent act', (t) 
   const { s, admin } = shop(t);
   tradingDay(s, admin);
   assert.ok(s.get('SELECT COUNT(*) AS n FROM audit_logs').n > 1, 'the old history is there first');
-  s.emptyBooks(admin);
+  reset(s, admin);
   // The old history is gone - a client's database must not remember yesterday -
   // and the reset itself is the one line that explains the empty books.
   const rows = s.all('SELECT * FROM audit_logs');
@@ -102,7 +109,7 @@ test('only an administrator may empty the books', (t) => {
   const { s, admin } = shop(t);
   const cashierId = s.saveUser(admin, { username: 'counter', name: 'Counter', password: 'CounterPass1', role: 'cashier', active: 1, permissions: {} }).id;
   const cashier = s.get('SELECT * FROM users WHERE id=?', cashierId);
-  assert.throws(() => s.emptyBooks(cashier), /permission/i);
+  assert.throws(() => reset(s, cashier), /permission/i);
   assert.throws(() => s.emptyBooks(null), /sign in/i);
   assert.throws(() => s.bookCounts(cashier), /permission/i);
 });
@@ -115,7 +122,7 @@ test('the copy taken before emptying is a real, complete backup', async (t) => {
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   // The shell takes the copy first (main.js), then the books go.
   await backupDatabase(s.db, target);
-  s.emptyBooks(admin);
+  reset(s, admin);
   const { DatabaseSync } = require('node:sqlite');
   const copy = new DatabaseSync(target, { readOnly: true });
   try {
@@ -142,11 +149,17 @@ test('the screen and the shell are wired: counts, a button, a backup first, one 
   assert.match(preload, /'bookCounts'/);
   assert.match(preload, /'emptyBooks'/);
   assert.match(preload, /'exportDatabase'/);
-  // The shell writes the copy before anything is deleted, in that order.
+  // The shell writes the copy before anything is deleted, in that order, and it
+  // answers in two steps: the first writes the copy and reports its path, the
+  // second removes the rows. The page shows that path before asking again.
   const at = main.indexOf("c==='emptyBooks'");
   const backup = main.indexOf("autoBackup.run(db,config.folder,'manual'", at);
-  const removal = main.indexOf('service.emptyBooks(user)', at);
-  assert.ok(at > 0 && backup > at && removal > backup, 'backup, then removal');
+  const firstAnswer = main.indexOf("step:'backup'", at);
+  const removal = main.indexOf('service.emptyBooks({...user', at);
+  assert.ok(at > 0 && backup > at && firstAnswer > backup && removal > firstAnswer, 'backup, then a ticket, then removal');
+  assert.match(main, /issueResetTicket\(/, 'the ticket comes from the written copy');
+  assert.match(main, /if\(!pending\|\|pending\.userId!==user\.id\|\|String\(pending\.path\)!==String\(p\.backup\)\)/, 'the second call has to name that copy, for the same administrator');
+  assert.match(settings, /confirmResetBackup\(first\.backup\)/, 'the path is put in front of the customer first');
   assert.match(main, /c==='exportDatabase'/, 'the export is routed');
   assert.match(main, /backupDatabase\(db,target\)/, 'and checked before it is handed over');
   // Deleting every row is by table, in the order the schema asks for.
@@ -161,7 +174,7 @@ test('ids start again at 1, and rows that were kept are never renumbered', (t) =
   s.saveEntity(admin, 'medicines', { name: 'Second 500mg', sku: 'SEC-2', unit: 'tablet', price: 9, cost: 4, reorder_level: 1, active: 1 });
   s.saveEntity(admin, 'customers', { name: 'Second customer', active: 1 });
   assert.ok(Number(s.get('SELECT MAX(id) AS n FROM medicines').n) >= 2, 'ids were used');
-  const result = s.emptyBooks(admin);
+  const result = reset(s, admin);
   assert.ok(Array.isArray(result.sequences), 'the id counter was reset');
   // The first medicine of the new start is number 1, the first invoice number 1.
   const medicine = s.saveEntity(admin, 'medicines', { name: 'Fresh 500mg', sku: 'FR-1', unit: 'tablet', price: 12, cost: 7, reorder_level: 5, active: 1 });
@@ -181,7 +194,7 @@ test('ids start again at 1, and rows that were kept are never renumbered', (t) =
 test('the activity log is write-once again after the reset', (t) => {
   const { s, admin, db } = shop(t);
   tradingDay(s, admin);
-  s.emptyBooks(admin);
+  reset(s, admin);
   // The reset lifts the immutability trigger for its own length, and puts it back.
   assert.throws(() => s.run('DELETE FROM audit_logs'), /immutable/i, 'the log cannot be deleted again');
   assert.throws(() => s.run("UPDATE audit_logs SET action='x'"), /immutable/i, 'nor edited');
@@ -194,7 +207,7 @@ test('a reset keeps the password, the pharmacy name and the chosen language', (t
   const { s, admin } = shop(t);
   tradingDay(s, admin);
   s.settings(admin, { currency: 'USD', language: 'ps' });
-  s.emptyBooks(admin);
+  reset(s, admin);
   assert.equal(s.setting('currency'), 'USD', 'the settings are the owner\'s, not the books');
   assert.equal(s.setting('language'), 'ps');
   // The stored password hash is untouched, so the same sign-in still works.
@@ -212,7 +225,7 @@ test('the reset refuses to run when no backup could be taken', () => {
   const block = main.slice(at, at + 1200);
   const backup = block.indexOf('autoBackup.run(');
   const failed = block.indexOf('throw new Error', backup);
-  const removal = block.indexOf('service.emptyBooks(user)');
+  const removal = block.indexOf('service.emptyBooks(');
   assert.ok(backup > 0, 'a backup is taken');
   // The throw lives inside the catch that follows the backup attempt: it fires
   // before the reset is reached, so a failed copy means the books are untouched.
@@ -220,4 +233,49 @@ test('the reset refuses to run when no backup could be taken', () => {
   assert.ok(removal > failed, 'and the reset comes last, after the failure path');
   assert.ok(block.indexOf('catch(error)') < removal, 'the catch is before the reset');
   assert.match(block, /nothing was removed/i, 'and it says so in words');
+});
+
+/* The reset is now two steps, and the second one cannot run without the first.
+   This is what stops a page - or a stray call with a fresh-looking payload -
+   from emptying the shop's books before a copy exists. */
+test('a reset without the ticket from a written backup is refused', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pharmacy-empty-ticket-'));
+  const db = openDatabase(directory);
+  const s = new PharmacyService(db);
+  const setup = s.setup({ username: 'admin', name: 'Administrator', password: 'CorrectHorse42!', pharmacyName: 'Ticket Pharmacy' });
+  const admin = s.get('SELECT * FROM users WHERE id=?', setup.user.id);
+  s.saveEntity(admin, 'categories', { name: 'Painkillers', active: 1 });
+  try {
+    // No ticket at all.
+    assert.throws(() => s.emptyBooks(admin), /backup has to be written/i);
+    // A ticket that was never made by the shell.
+    assert.throws(() => s.emptyBooks({ ...admin, __resetTicket: 'made-up' }), /backup has to be written/i);
+    assert.ok(s.bookCounts(admin).medicines >= 1, 'the row is still there');
+    // The real ticket works exactly once.
+    const ticket = issueResetTicket('/tmp/pharmacy-backup.sqlite');
+    s.emptyBooks({ ...admin, __resetTicket: ticket });
+    assert.throws(() => s.emptyBooks({ ...admin, __resetTicket: ticket }), /backup has to be written/i, 'and cannot be replayed');
+  } finally {
+    db.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('the shell answers in two steps and names the copy in between', () => {
+  const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+  const settings = fs.readFileSync(path.join(root, 'src/pages/settings.js'), 'utf8');
+  const block = main.slice(main.indexOf("c==='emptyBooks'"), main.indexOf("if(c==='backupChooseFolder')"));
+  // Step one: the copy, kept with its ticket until the same person confirms.
+  assert.match(block, /if\(!p\.backup\)\{/, 'the first call is the one without a backup path');
+  assert.match(block, /step:'backup'/, 'it answers as the backup step');
+  assert.match(block, /issueResetTicket\(/, 'and makes the ticket');
+  assert.match(block, /pendingReset=\{userId:user\.id/, 'the copy waits for the same administrator');
+  // Step two: only for that path, and the ticket is spent.
+  assert.match(block, /String\(pending\.path\)!==String\(p\.backup\)/, 'a different path is refused');
+  assert.match(block, /pendingReset=null;/, 'the waiting copy is used once');
+  assert.match(block, /step:'done'/, 'and only then are the rows removed');
+  // The page shows the path before asking the second question.
+  assert.match(settings, /confirmResetBackup\(first\.backup\)/, 'the customer sees the copy');
+  assert.match(settings, /api\('emptyBooks',\{backup:first\.backup\}\)/, 'and the second call names it');
+  assert.match(settings, /emptyBackupWritten/, 'the dialog says a copy was written');
 });

@@ -29,6 +29,21 @@ const BOOKS = [
 
 const RESET_EXTRA = ['audit_logs', 'password_resets'];
 
+/* The one-time tickets that pair a written backup with the reset that follows
+   it. They live in memory only: a ticket cannot be carried to another day, and
+   the process that made it is the process that spends it. */
+// One ticket, one reset. The ticket is made from the backup path itself, so the
+// second call cannot name a copy that was never written, and it is spent when
+// the books are emptied, so it cannot be replayed.
+const reset_tickets = new Set();
+function issueResetTicket(backupPath) {
+  const ticket = crypto.createHash('sha256')
+    .update(String(backupPath) + Date.now() + crypto.randomBytes(16).toString('hex'))
+    .digest('hex');
+  reset_tickets.add(ticket);
+  return ticket;
+}
+
 const sum = (rows, key) => round(rows.reduce((a,r) => a + Number(r[key] || 0), 0));
 
 class PharmacyService {
@@ -158,6 +173,13 @@ class PharmacyService {
   emptyBooks(user) {
     this.require(user,'settings',true);
     if (user.role !== 'admin') fail('Only an administrator can reset the data.');
+    /* A reset only makes sense after a copy has been written: the day before is
+       then one Restore away. The copy is taken by the main process, and the
+       proof that it exists arrives as this ticket, made in the same second from
+       that file's own path - so a page cannot empty the books on its own. */
+    const proof = String(user && user.__resetTicket || '');
+    if (!proof || !reset_tickets.has(proof)) fail('A backup has to be written before the data can be reset. Try again.');
+    reset_tickets.delete(proof);
     const order = this.emptyOrder();
     return transaction(this.db, () => {
       /* The activity log is write-once: triggers refuse every UPDATE and DELETE,
@@ -1997,4 +2019,4 @@ class PharmacyService {
     return {value,svg:require('./barcode').code128(value)};
   }
 }
-module.exports = { PharmacyService, round, id, number, integer, text, date };
+module.exports = { PharmacyService, round, id, number, integer, text, date, issueResetTicket, reset_tickets };

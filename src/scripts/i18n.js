@@ -1,5 +1,6 @@
 const dictionaries = {
  en: {
+ emptyConfirmBackup:'The backup is written: the books are about to be emptied',emptyBackupWritten:'A full copy of your data has been written to this file. If you ever need it back, use Restore database and choose it.',emptyBackupFolder:'your backup folder',
  cashInTotal:'Cash in before refunds',
  lessRefundedCash:'Less: refunded in cash',cashInHint:'The sale money came in, then the return handed part of it back, so this is what stayed in the drawer.',
  editBatch:'Edit batch',editBatchHint:'Choose the batch, then correct its expiry date, batch number or shelf. The quantity is not changed here: stock moves through purchases, sales, returns and stock counts.',noBatches:'No stock batch to correct yet — add stock first.',
@@ -19,6 +20,7 @@ refunded:'Refunded',leftOnAccount:'Left on account',estimatedProfit:'Estimated P
  'fa-AF': {}
  };
 const ps = {
+ emptyConfirmBackup:'بشپړه نسخه وليکل شوه: کتابونه اوس تشیږي',emptyBackupWritten:'ستاسو د معلوماتو بشپړه نسخه په دې فایل کې ولیکل شوه. که یې وروسته اړتیا پيدا شي، د «بشپړه نسخه بیرته راګرځول» له لارې همدا فایل وټاکئ.',emptyBackupFolder:'ستاسو د بیک‌اپ فولډر',
  cashInTotal:'مخکې له بېرته ورکړې راغلې پیسې',
  lessRefundedCash:'لږ: نغدي بېرته ورکړل شوې پیسې',cashInHint:'د پلور پیسې راغلې، بیا بېرته اخیستنې یوه برخه یې بېرته ورکړه — نو دا هغه پیسې دي چې په صندوق کې پاتې شوې.',
  editBatch:'بیچ سمول',editBatchHint:'بیچ وټاکئ، بیا د ختمېدو نېټه، د بیچ شمېره یا الماري سمه کړئ. اندازه دلته نه بدلیږي: زېرمه د پیرود، پلور، بېرته اخیستلو او شمېرنې له لارې ځي.',noBatches:'تر اوسه د سمولو بیچ نشته — لومړی زېرمه اضافه کړئ.',
@@ -34,6 +36,7 @@ refunded:'بېرته ورکړل شوې پیسې',leftOnAccount:'په حساب ک
  exportDbTitle:'د پیرودونکي لپاره',exportDbHint:'ټول ډیټابیس په یوه فایل کې: هر درمل، پلور، پیرودونکی او حساب، چېرې چې تاسو غواړئ خوندي کیږي او هماغسې پیرودونکي ته لیږل کیدای شي.',exportDbWhat:'ډیټابیس په یوه فایل کې خوندي کړه',exportDbNote:'فایل له سپارلو مخکې کتل کیږي، او دا کمپیوټر لکه مخکې هماغسې کار کوي.',exportDbNow:'ډیټابیس خوندي کړه',exportDbSaved:'ډیټابیس دلته خوندي شو',
  };
 const fa = {
+ emptyConfirmBackup:'نسخه کامل نوشته شد: کتاب‌ها اکنون خالی می‌شوند',emptyBackupWritten:'یک نسخه کامل از معلومات شما در این فایل نوشته شد. اگر بعداً به آن نیاز شد، از «بازگردانی بانک معلومات» همین فایل را انتخاب کنید.',emptyBackupFolder:'پوشه بک‌اپ شما',
  cashInTotal:'پول نقد پیش از برگشت',
  lessRefundedCash:'کم: پول نقد برگشت‌شده',cashInHint:'پول فروش آمد، سپس برگشت بخشی از آن را بازگرداند — این مبلغی است که در صندوق ماند.',
  editBatch:'اصلاح بچ',editBatchHint:'بچ را انتخاب کنید، سپس تاریخ انقضا، شماره بچ یا محل آن را اصلاح کنید. مقدار اینجا تغییر نمی‌کند: موجودی از طریق خرید، فروش، برگشت و شمارش حرکت می‌کند.',noBatches:'هنوز بچی برای اصلاح نیست — ابتدا موجودی اضافه کنید.',
