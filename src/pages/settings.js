@@ -405,7 +405,7 @@ export async function render(root,params={}){
      the copy taken a moment earlier. */
   const RESET_WORD = 'RESET';
   const askReset = () => new Promise(resolve => {
-    const body = modal(t('emptyConfirmTitle'), `
+    const dialog = modal(t('emptyConfirmTitle'), `
       <div class="confirm-message">
         <p>${e(t('emptyConfirmBody'))}</p>
         <ul class="reset-keeps">
@@ -420,20 +420,23 @@ export async function render(root,params={}){
       </label>
       <div class="form-error" role="alert"></div>
       <footer class="form-footer">${button(t('cancel'),'','secondary','data-cancel')}${button(t('emptyNow'),'trash','primary','id="reset-go" disabled')}</footer>`);
-    const input = body.querySelector('#reset-word');
-    const go = body.querySelector('#reset-go');
-    const error = body.querySelector('.form-error');
+    // modal() answers with the dialog it made, not the content: everything is
+    // looked up inside its root, which is where the inputs actually live.
+    const root = dialog.root;
+    const input = root.querySelector('#reset-word');
+    const go = root.querySelector('#reset-go');
+    const error = root.querySelector('.form-error');
+    const finish = answer => { dialog.close(); resolve(answer); };
     input.oninput = () => {
       const matches = input.value.trim().toUpperCase() === RESET_WORD;
       go.disabled = !matches;
       error.textContent = '';
       if (matches) input.dataset.ok = '1'; else delete input.dataset.ok;
     };
-    body.querySelector('[data-cancel]').onclick = () => { body.close(); resolve(false); };
+    root.querySelector('[data-cancel]').onclick = () => finish(false);
     go.onclick = () => {
       if (input.value.trim().toUpperCase() !== RESET_WORD) { error.textContent = t('emptyTypeWordWrong'); return; }
-      document.querySelector('#modal-root').innerHTML = '';
-      resolve(true);
+      finish(true);
     };
     input.focus();
   });
@@ -441,15 +444,17 @@ export async function render(root,params={}){
   /* The last word before the books are emptied: the copy that was written, its
      path in full, and what stays. Nothing is removed until this is answered. */
   const confirmResetBackup = backup => new Promise(resolve => {
-    const body = modal(t('emptyConfirmBackup'), `
+    const dialog = modal(t('emptyConfirmBackup'), `
       <div class="confirm-message">
         <p>${e(t('emptyBackupWritten'))}</p>
         <p class="reset-path mono">${e(backup || t('emptyBackupFolder'))}</p>
         <p>${e(t('emptyKeepsUsers'))} ${e(t('emptyKeepsSettings'))} ${e(t('emptyKeepsLicence'))}</p>
       </div>
       <div class="form-footer">${button(t('cancel'),'','secondary','data-cancel')}${button(t('emptyNow'),'trash','primary','id="reset-confirm"')}</div>`);
-    body.querySelector('[data-cancel]').onclick = () => { body.close(); resolve(false); };
-    body.querySelector('#reset-confirm').onclick = () => { body.close(); resolve(true); };
+    const root = dialog.root;
+    const finish = answer => { dialog.close(); resolve(answer); };
+    root.querySelector('[data-cancel]').onclick = () => finish(false);
+    root.querySelector('#reset-confirm').onclick = () => finish(true);
   });
 
   const paintData=()=>{
