@@ -138,8 +138,6 @@ app.whenReady().then(async () => {
       const paid=document.querySelector('#pos-paid');
       if (paid) { paid.value='100'; paid.dispatchEvent(new Event('input',{bubbles:true})); }
       window.scrollTo(0,0); return true;`,
-    // The closing form of the shift is the interesting part of the register page.
-    register: `window.scrollTo(0,0); return true;`,
     settings: `window.scrollTo(0,0); return true;`,
   };
 

@@ -73,12 +73,8 @@ class PharmacyService {
   paymentAccount(value, paymentMethod) {
     const account = this.get('SELECT * FROM accounts WHERE id=? AND active=1 AND type=?', id(value || (paymentMethod === 'bank' ? 2 : 1),'cash/bank account'), 'asset');
     if (!account || !['1000','1010'].includes(account.code) && !account.code.startsWith('101')) fail('Choose a cash or bank account.');
-    // The register message is the one the shopkeeper actually hits: say the whole
-    // sentence, so he knows a refund needs the drawer open, not just a password.
-    const drawerShut = 'Open the cash register first: a refund is money out of the drawer. Use Cash register → Open register, then come back to this return.';
     if (account.id === 1 || account.code === '1000') {
       if (paymentMethod !== 'cash') fail('Cash account requires cash payment.');
-      if (!this.session()) fail(drawerShut);
     } else if (paymentMethod !== 'bank') fail('Bank account requires bank payment.');
     return account;
   }

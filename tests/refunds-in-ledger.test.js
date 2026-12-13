@@ -156,14 +156,16 @@ test('every string the Ledger page asks for exists in all three languages', () =
   }
 });
 
-test('a refund with no cash in the drawer says what to do', (t) => {
+test('a cash refund is no longer held back by a cash register that does not exist', (t) => {
   const { s, admin, medicine } = fixture(t);
   const sale = s.sale(admin, { items: [{ medicineId: medicine, quantity: 2 }], paymentMethod: 'cash', accountId: 1 });
-  s.register(admin, 'close', { counted: 0, note: 'Evening' });
+  // The Cash register module was removed, so nothing has to be opened first: the
+  // refund goes through and the money leaves the books like any other sale.
   const item = s.get('SELECT * FROM sale_items WHERE sale_id=?', sale.id);
-  assert.throws(
-    () => s.returnDocument(admin, 'sale', { documentId: sale.id, items: [{ itemId: item.id, quantity: 1, restock: 1 }], reason: 'Back', method: 'cash', accountId: 1 }),
-    /Open the cash register first/,
-    'the shopkeeper is told to open the register, not just refused'
-  );
+  const returned = s.returnDocument(admin, 'sale', { documentId: sale.id, items: [{ itemId: item.id, quantity: 1, restock: 1 }], reason: 'Back', method: 'cash', accountId: 1 });
+  assert.equal(returned.total, 100, 'the refund is paid without opening a register');
+  assert.equal(returned.refund, 100);
+  const book = s.ledgerBook(admin, { from: today(), to: today() });
+  assert.equal(book.statement.refunds, 100);
+  assert.equal(book.cash.netCashFlow, 100, '200 taken in the sale, less the 100 handed back');
 });
