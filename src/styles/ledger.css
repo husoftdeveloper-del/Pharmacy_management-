@@ -40,3 +40,14 @@
 .ledger-empty p{font-size:12px;color:var(--muted)}
 @media(max-width:980px){.ledger-layout{grid-template-columns:1fr}}
 @media(max-width:650px){.ledger-heading{align-items:flex-start}.ledger-date{flex:1 1 100%}.ledger-date-box input{min-width:0;width:100%}}
+/* The refund line on the statement: money that went back out of the drawer,
+   shown in the red the rest of the app uses for money leaving. */
+.ledger-refund span:last-child{color:var(--red);font-weight:600}
+.ledger-note{display:block;font-size:11px;line-height:1.6;color:var(--muted);padding:2px 0 6px}
+/* The Returns tab: three totals over the list of returns. */
+.ledger-return-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--surface2)}
+.ledger-return-totals>div{display:grid;gap:3px}
+.ledger-return-totals small{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.ledger-return-totals strong{font-size:15px;font-variant-numeric:tabular-nums}
+.ledger-return-totals strong.negative{color:var(--red)}
+@media(max-width:650px){.ledger-return-totals{grid-template-columns:1fr}}
