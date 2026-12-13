@@ -24,6 +24,18 @@ export async function refreshOptions(){state.options=await api('options');}
 export function optionsFor(key){return state.options[key]||[];}
 export function dateFilters(){return `<div class="filter-dates"><label>${e(t('from'))}<input id="date-from" type="date" value="${today().slice(0,8)}01"></label><label>${e(t('to'))}<input id="date-to" type="date" value="${today()}"></label>${button(t('refresh'),'','secondary','id="filter-apply"')}</div>`;}
 export function bindDates(root,callback){root.querySelector('#filter-apply').onclick=()=>run(()=>callback({from:root.querySelector('#date-from').value,to:root.querySelector('#date-to').value}));}
-export function downloadData(filename,data,mime='text/csv;charset=utf-8'){const blob=new Blob([data],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+/* Saving a table as a spreadsheet. A browser download inside the application
+   window silently saves nothing - there is no download shelf and no folder the
+   window may write to - which is why the Export button looked dead. The rows go
+   to the main process instead, which asks the customer where to put the file
+   with the ordinary Windows save box and answers with the real path. */
+export function downloadData(filename,data,mime='text/csv;charset=utf-8'){
+  const name=String(filename||'report').replace(/\.csv$/i,'');
+  return run(async()=>{
+    const result=await api('saveCsv',{name,csv:String(data??'')});
+    if(result?.cancelled)return;
+    toast(result?.path||t('download'));
+  });
+}
 export function csv(columns,rows){const cell=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};return '\uFEFF'+[columns.map(cell).join(','),...rows.map(r=>columns.map(c=>cell(r[c])).join(','))].join('\r\n');}
 export function confirmAction(title,message){return new Promise(resolve=>{const m=modal(title,`<p class="confirm-message">${e(message)}</p><div class="form-footer">${button(t('cancel'),'','secondary','id="confirm-no"')}${button(t('confirm'),'check','primary','id="confirm-yes"')}</div>`);m.root.querySelector('#confirm-no').onclick=()=>{m.close();resolve(false);};m.root.querySelector('#confirm-yes').onclick=()=>{m.close();resolve(true);};});}

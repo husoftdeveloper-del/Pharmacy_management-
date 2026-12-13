@@ -525,6 +525,28 @@ async function dispatch(event, request) {
     return {supported:true,shown:true};
   }
   if(c==='notificationSupport')return {supported:Notification.isSupported()};
+  /* Saving a table as a spreadsheet. The page sends the rows it already has on
+     screen, so the file and the table can never disagree, and the customer
+     chooses where it goes with the ordinary Windows save box - the same way a
+     PDF report is saved. An existing file is refused rather than overwritten,
+     and every save is written to the audit log. */
+  if(c==='saveCsv'){
+    service.require(user,['reports','finance']);
+    const name=String(p.name||'report').replace(/[^A-Za-z0-9._-]+/g,'-').slice(0,80)||'report';
+    const body=String(p.csv||'');
+    if(!body)throw new Error('There is nothing to export yet.');
+    if(Buffer.byteLength(body)>64*1024*1024)throw new Error('That export is too large.');
+    const win=senderWindow(event);
+    const stamp=new Date().toISOString().slice(0,10);
+    const result=await dialog.showSaveDialog(win,{title:'Save the table',defaultPath:`pharmacy-${name}-${stamp}.csv`,filters:[{name:'Spreadsheet (CSV)',extensions:['csv']}]});
+    if(result.canceled)return {cancelled:true};
+    let filename=result.filePath;if(!filename.toLowerCase().endsWith('.csv'))filename+='.csv';
+    // Excel reads a CSV as ANSI unless the file starts with a byte-order mark,
+    // and without one every Pashto or Dari row shows as garbage.
+    fs.writeFileSync(filename,body.startsWith('\uFEFF')?body:'\uFEFF'+body,{flag:'wx'});
+    transaction(db,()=>audit(db,user,'export_csv','report',name));
+    return {path:filename};
+  }
   if(c==='backupStatus'){service.require(user,'backup');return backupStatus();}
   if(c==='backupNow'){
     service.require(user,'backup');

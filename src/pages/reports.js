@@ -23,6 +23,8 @@ const PERCENT=new Set(['margin']);
 const PLAIN=new Set(['status','expiry','date','invoice_no','name','customer','cashier','supplier','recorded_by','account','phone','description','batch_no','location']);
 const PDF_KIND={sales:'sales',profit:'profit',inventory:'inventory',expiry:'expiry',purchases:'purchases',expenses:'expenses',customers:'receivables',suppliers:'payables'};
 const ENUMS=new Set(['status','expiry']);
+// The overview's headline figures, under the same words the cards use.
+const CSV_LABELS={revenue:'revenue',grossProfit:'grossProfit',expenses:'expenses',netProfit:'netProfit',orders:'orders',itemsSold:'itemsSold',cogs:'cogs',averageOrder:'avgOrderValue'};
 
 const shift=days=>{const date=new Date();date.setUTCDate(date.getUTCDate()-days);return date.toISOString().slice(0,10);};
 const rangeFor=period=>period==='month'?{from:`${today().slice(0,8)}01`,to:today()}:{from:shift(Number(period)-1),to:today()};
@@ -169,19 +171,27 @@ export async function render(root){
   const outside=event=>{if(!event.target.closest('.report-export'))menu.hidden=true;};
   document.addEventListener('click',outside);
 
+  // Each tab exports the table it is showing, under its own name: the overview's
+  // headline figures, or every column of the open report exactly as it stands on
+  // screen - including the filters the customer has already chosen.
   root.querySelector('[data-export=csv]').onclick=()=>{
     menu.hidden=true;
-    if(tab==='overview'&&overview){
-      const rows=Object.entries(overview.totals).map(([key,value])=>`"${key}","${value}"`).join('\r\n');
-      downloadData(`pharmacy-overview-${overview.from}-${overview.to}.csv`,`"Metric","${overview.currency}"\r\n${rows}`);
-      toast(t('download'));
+    if(tab==='overview'){
+      if(!overview)return toast(t('noFilterData'),'error');
+      const quote=value=>`"${String(value??'').replaceAll('"','""')}"`;
+      const lines=[
+        [t('overview'),`${root.querySelector('#report-from').value} — ${root.querySelector('#report-to').value}`],
+        ['',''],
+        [t('name'),t('value')],
+        ...Object.entries(overview.totals).map(([key,value])=>[CSV_LABELS[key]?t(CSV_LABELS[key]):key,value])
+      ];
+      downloadData(`pharmacy-report-overview-${overview.from}-${overview.to}.csv`,'\uFEFF'+lines.map(line=>line.map(quote).join(',')).join('\r\n'));
       return;
     }
-    if(!book)return;
+    if(!book){toast(t('noFilterData'),'error');return;}
     const quote=value=>`"${String(value??'').replaceAll('"','""')}"`;
     const lines=[book.columns.map(column=>quote(t(COLUMNS[column]||column))).join(','),...book.rows.map(row=>book.columns.map(column=>quote(row[column])).join(','))];
     downloadData(`pharmacy-${book.kind}-${book.from}-${book.to}.csv`,'\uFEFF'+lines.join('\r\n'));
-    toast(t('download'));
   };
   root.querySelector('[data-export=pdf]').onclick=()=>{
     menu.hidden=true;
