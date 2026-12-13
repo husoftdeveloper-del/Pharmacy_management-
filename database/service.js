@@ -1008,6 +1008,41 @@ class PharmacyService {
       return { id: batchId, quantity, value, batchNo };
     });
   }
+  // The batches behind one medicine, so the edit form can offer the expiry that
+  // is actually on the shelf instead of guessing. A medicine whose stock was
+  // written in as opening stock has no purchase batch number, and shows OPEN-1.
+  batches(user, medicineId) {
+    this.require(user, ['medicines', 'inventory']);
+    const medicine = this.get('SELECT id, name FROM medicines WHERE id=?', id(medicineId, 'medicine'));
+    if (!medicine) fail('Record not found.');
+    const rows = this.all(`SELECT b.id,b.batch_no,b.expiry,b.quantity,b.cost,b.location_id,l.name AS location
+      FROM batches b LEFT JOIN locations l ON l.id=b.location_id
+      WHERE b.medicine_id=? ORDER BY b.expiry, b.id`, medicine.id);
+    // The nearest expiry that still has stock is the one the catalogue shows,
+    // so it is the one the form offers first.
+    const nearest = rows.filter(row => Number(row.quantity) > 0).sort((a, b) => String(a.expiry).localeCompare(String(b.expiry)))[0] || null;
+    return { medicine, batches: rows, nearest: nearest ? nearest.batch_no : rows[0]?.batch_no || '' };
+  }
+  // Correcting a batch that was written in wrong: the expiry date, the batch
+  // number and the shelf it sits on. The quantity is deliberately not here -
+  // stock moves through purchases, sales, returns and stock counts, so changing
+  // a number here would leave the movements and the shelf disagreeing.
+  updateBatch(user, input = {}) {
+    this.require(user, 'inventory', true);
+    const batchId = id(input.id, 'batch');
+    const batch = this.get('SELECT * FROM batches WHERE id=?', batchId);
+    if (!batch) fail('Record not found.');
+    const expiry = date(input.expiry);
+    const location = id(input.location_id || batch.location_id, 'location');
+    if (!this.get('SELECT id FROM locations WHERE id=?', location)) fail('Stock location not found.');
+    const batchNo = text(input.batch_no, 'batch number', false, 80) || batch.batch_no;
+    if (batchNo !== batch.batch_no && this.get('SELECT id FROM batches WHERE medicine_id=? AND batch_no=?', batch.medicine_id, batchNo)) fail('That batch number already exists for this medicine.');
+    return transaction(this.db, () => {
+      this.run('UPDATE batches SET expiry=?, batch_no=?, location_id=? WHERE id=?', expiry, batchNo, location, batchId);
+      audit(this.db, user, 'update_batch', 'batches', batchId, { expiry, batchNo, location, was: { expiry: batch.expiry, batchNo: batch.batch_no, location: batch.location_id } });
+      return { id: batchId, expiry, batchNo };
+    });
+  }
   catalog(user, search = '') {
     this.require(user, 'pos');
     const term = `%${text(search,'search',false,100).replace(/[\\%_]/g,'\\$&')}%`;

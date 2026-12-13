@@ -473,8 +473,8 @@ app.whenReady().then(async()=>{
   assert.ok(await run("return document.querySelectorAll('#medicine-rows [data-edit]').length>=1"),'every row has an edit action');
   // The row follows the approved screen: pill mark, unit pill, three actions.
   assert.ok(await run("return !!document.querySelector('#medicine-rows .medicine-mark') && !!document.querySelector('#medicine-rows .table-sub')"),'rows carry the pill mark and the generic name');
-  assert.ok(await run("return document.querySelectorAll('#medicine-rows tr:first-child .row-icon').length===3"),'three row actions');
-  assert.equal(await run("return [...document.querySelectorAll('#medicine-rows tr:first-child .row-icon')].map(b=>b.dataset.label?'label':b.dataset.edit?'edit':'archive').join(',')"),'label,edit,archive','row action order');
+  assert.ok(await run("return document.querySelectorAll('#medicine-rows tr:first-child .row-icon').length===4"),'four row actions: label, edit, correct the batch, archive');
+  assert.equal(await run("return [...document.querySelectorAll('#medicine-rows tr:first-child .row-icon')].map(b=>b.dataset.label?'label':b.dataset.edit?'edit':b.dataset.batch?'batch':'archive').join(',')"),'label,edit,batch,archive','row action order');
   assert.ok(await run("return /^Showing all \\d+$/.test(document.querySelector('#medicine-count').textContent.trim())"),'the footer counts the catalogue');
   assert.ok(!(await run("return document.querySelector('#medicine-rows').innerText.includes('B-1001')")),'catalogue does not list batch numbers');
   await run("document.querySelector('#medicine-search').value='nothing-matches';document.querySelector('#medicine-search').dispatchEvent(new Event('input'));return true;");
