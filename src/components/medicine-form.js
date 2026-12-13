@@ -91,6 +91,73 @@ function readForm(form){
   return record;
 }
 
+/* Correcting what was written in wrong. A medicine's batch carries the expiry
+   date the whole expiry watch is built on, and until now there was no way back
+   from a date typed a year off: the edit form only ever added stock. This small
+   dialog lists the batches that are actually there, opens on the nearest one
+   (the same date the catalogue row shows) and changes the date, the batch number
+   or the shelf. Quantity stays out of it, so the stock movements still add up. */
+export async function openBatchForm(record={},done){
+  const medicineId=Number(record.id||0);
+  if(!medicineId)return;
+  const data=await run(()=>api('medicineBatches',{medicineId}));
+  if(!data)return;
+  const batches=data.batches||[];
+  if(!batches.length){
+    toast(t('noBatches'),'error');
+    return;
+  }
+  const nearest=batches.find(row=>row.batch_no===data.nearest)||batches[0];
+  const locations=state.options.locations||[];
+  const m=modal(t('editBatch'),`<form class="medicine-form" novalidate>
+    <div class="mf-grid">
+      <label class="mf-field mf-full"><span>${e(t('medicine'))}</span><input name="medicine" value="${e(data.medicine.name||'')}" disabled></label>
+      <label class="mf-field mf-full"><span>${e(t('batch'))}</span>
+        <span class="mf-select">${icon('chevron',15)}<select name="batch_id">${batches.map(row=>`<option value="${row.id}" ${row.id===nearest.id?'selected':''}>${e(row.batch_no)} · ${e(row.expiry||'—')} · ${e(String(row.quantity))} ${e(t('piece'))}</option>`).join('')}</select></span>
+      </label>
+      <label class="mf-field"><span>${e(t('expiry'))}</span><input name="expiry" type="date" value="${e(nearest.expiry||'')}" required></label>
+      <label class="mf-field"><span>${e(t('batchNo'))}</span><input name="batch_no" value="${e(nearest.batch_no||'')}" maxlength="80" autocomplete="off"></label>
+      <label class="mf-field"><span>${e(t('location'))}</span><span class="mf-select">${icon('chevron',15)}<select name="location_id">${locations.map(location=>`<option value="${location.value??location.id}" ${Number(location.value??location.id)===Number(nearest.location_id)?'selected':''}>${e(location.label??location.name??'')}</option>`).join('')}</select></span></label>
+    </div>
+    <p class="add-stock-hint">${e(t('editBatchHint'))}</p>
+    <div class="form-error" role="alert"></div>
+    <footer class="medicine-form-footer">
+      <button class="btn btn-secondary" type="button" data-cancel>${e(t('cancel'))}</button>
+      <button class="btn btn-primary" type="submit">${e(t('save'))}</button>
+    </footer></form>`);
+  const form=m.root.querySelector('form');
+  const error=form.querySelector('.form-error');
+  const submit=form.querySelector('[type=submit]');
+  // Choosing another batch fills the three fields from that batch, so the
+  // dialog always shows what is about to be changed.
+  form.querySelector('[name=batch_id]').onchange=event=>{
+    const chosen=batches.find(row=>row.id===Number(event.target.value));
+    if(!chosen)return;
+    form.querySelector('[name=expiry]').value=chosen.expiry||'';
+    form.querySelector('[name=batch_no]').value=chosen.batch_no||'';
+    form.querySelector('[name=location_id]').value=String(chosen.location_id??'');
+  };
+  form.querySelector('[data-cancel]').onclick=()=>m.close();
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    error.textContent='';
+    const payload={
+      id:Number(form.querySelector('[name=batch_id]').value),
+      expiry:form.querySelector('[name=expiry]').value,
+      batch_no:form.querySelector('[name=batch_no]').value.trim(),
+      location_id:form.querySelector('[name=location_id]').value||nearest.location_id
+    };
+    if(!payload.expiry){error.textContent=t('expiryRequired');return;}
+    submit.disabled=true;
+    const saved=await run(()=>api('updateBatch',payload));
+    submit.disabled=false;
+    if(!saved)return;
+    toast(t('recordSaved'));
+    m.close();
+    await done?.();
+  };
+}
+
 export function openMedicineForm(record={},done){
   const editing=Boolean(record.id);
   // The form is a plain set of inputs, so the id it edits is kept here: without

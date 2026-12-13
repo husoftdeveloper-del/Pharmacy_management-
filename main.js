@@ -450,6 +450,8 @@ async function dispatch(event, request) {
   if(c==='medicineBook')return service.medicineBook(user);
   if(c==='inventoryBook')return service.inventoryBook(user);
   if(c==='saveMedicine')return service.saveMedicine(user,p.record||p);
+  if(c==='medicineBatches')return service.batches(user,p.medicineId);
+  if(c==='updateBatch')return service.updateBatch(user,p);
   if(c==='priceList')return service.priceList(user);
   if(c==='updatePrice')return service.updateMedicinePrice(user,p);
   if(c==='labelBook')return service.labelBook(user);

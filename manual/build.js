@@ -33,7 +33,7 @@ const pages = [
   ['returns', 'Sales and purchase returns', 'What came back, and why — with the invoice it belongs to.', 'Each return shows the invoice, the amount and the reason, so the stock and the money agree.'],
   ['customers', 'Customers', 'Who buys on credit, and what they still owe.', 'Balances, credit limit, phone and the full history of each customer.'],
   ['customerpayments', 'Customer payments', 'Money received from customers, applied to the right invoices.', 'Take a payment, choose which invoices it settles, and print the receipt.'],
-  ['medicines', 'Medicines', 'The catalogue: names, generic names, codes, prices and reorder levels.', 'This is where a new medicine is added, and where its sale price and cost are set.'],
+  ['medicines', 'Medicines', 'The catalogue: names, generic names, codes, prices and reorder levels.', 'This is where a new medicine is added, where its sale price and cost are set, and where the calendar button beside the pencil corrects the expiry date or batch number that was typed in wrong.'],
   ['inventory', 'Inventory', 'Every batch on the shelves: quantity, expiry, location and the money it represents.', 'The stock value of the pharmacy is the sum of this page.'],
   ['pricelist', 'Price list', 'One printable sheet with shelf quantity and both prices on each medicine.', 'Use it at the counter when a customer asks for a price.'],
   ['printlabels', 'Barcode labels', 'Prints shelf and product labels in bulk.', 'Choose the medicines, set how many labels are needed and print.'],

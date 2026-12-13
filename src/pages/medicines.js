@@ -1,7 +1,7 @@
 import {api,state,money,escapeHTML as e,today} from '../scripts/api.js';
 import {t} from '../scripts/i18n.js';
 import {icon,button,run,toast,confirmAction} from '../components/ui.js';
-import {openMedicineForm} from '../components/medicine-form.js';
+import {openMedicineForm,openBatchForm} from '../components/medicine-form.js';
 
 /* Medicines: the catalogue itself. One search box, one category filter and a
    single table with name, barcode, category, stock, purchase price, selling
@@ -37,6 +37,9 @@ export async function render(root,params={}){
       <footer class="table-footer medicines-footer"><span id="medicine-count"></span></footer>
     </section>`;
 
+  // Correcting a batch is an inventory action, so its button only appears for a
+  // role that may keep stock - the same rule the main process enforces.
+  const canEditBatch=state.permissions.includes('inventory');
   let rows=[],search=params.search||'',category='',expiry=['expiring','expired'].includes(params.expiry)?params.expiry:'',timer;
   const query=root.querySelector('#medicine-search');
   const select=root.querySelector('#category-filter');
@@ -83,11 +86,15 @@ export async function render(root,params={}){
         <td class="text-end"><div class="medicine-actions">
           <button type="button" class="row-icon" data-label="${row.id}" title="${e(t('printLabel'))}" aria-label="${e(t('printLabel'))}">${icon('tag',16)}</button>
           <button type="button" class="row-icon" data-edit="${row.id}" title="${e(t('edit'))}" aria-label="${e(t('edit'))}">${icon('pencil',16)}</button>
+          ${canEditBatch?`<button type="button" class="row-icon" data-batch="${row.id}" title="${e(t('editBatch'))}" aria-label="${e(t('editBatch'))}">${icon('calendar',16)}</button>`:''}
           <button type="button" class="row-icon danger" data-archive="${row.id}" title="${e(t('removeMedicine'))}" aria-label="${e(t('removeMedicine'))}">${icon('trash',16)}</button>
         </div></td>
       </tr>`;
     }).join(''):emptyRow(9);
     root.querySelectorAll('[data-edit]').forEach(node=>node.onclick=()=>openMedicineForm(rows.find(row=>row.id===Number(node.dataset.edit)),load));
+    // The expiry date the page shows belongs to a batch, and a date typed wrong
+    // had no way back. This button opens that batch and corrects it in place.
+    root.querySelectorAll('[data-batch]').forEach(node=>node.onclick=()=>openBatchForm(rows.find(row=>row.id===Number(node.dataset.batch)),load));
     // A label prints through the same Print Labels module as its own page.
     root.querySelectorAll('[data-label]').forEach(node=>node.onclick=()=>run(async()=>{
       const result=await api('printLabels',{items:[{id:Number(node.dataset.label),copies:1}]});
