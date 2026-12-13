@@ -429,13 +429,27 @@ export async function render(root,params={}){
       error.textContent = '';
       if (matches) input.dataset.ok = '1'; else delete input.dataset.ok;
     };
-    body.querySelector('[data-cancel]').onclick = () => { document.querySelector('#modal-root').innerHTML = ''; resolve(false); };
+    body.querySelector('[data-cancel]').onclick = () => { body.close(); resolve(false); };
     go.onclick = () => {
       if (input.value.trim().toUpperCase() !== RESET_WORD) { error.textContent = t('emptyTypeWordWrong'); return; }
       document.querySelector('#modal-root').innerHTML = '';
       resolve(true);
     };
     input.focus();
+  });
+
+  /* The last word before the books are emptied: the copy that was written, its
+     path in full, and what stays. Nothing is removed until this is answered. */
+  const confirmResetBackup = backup => new Promise(resolve => {
+    const body = modal(t('emptyConfirmBackup'), `
+      <div class="confirm-message">
+        <p>${e(t('emptyBackupWritten'))}</p>
+        <p class="reset-path mono">${e(backup || t('emptyBackupFolder'))}</p>
+        <p>${e(t('emptyKeepsUsers'))} ${e(t('emptyKeepsSettings'))} ${e(t('emptyKeepsLicence'))}</p>
+      </div>
+      <div class="form-footer">${button(t('cancel'),'','secondary','data-cancel')}${button(t('emptyNow'),'trash','primary','id="reset-confirm"')}</div>`);
+    body.querySelector('[data-cancel]').onclick = () => { body.close(); resolve(false); };
+    body.querySelector('#reset-confirm').onclick = () => { body.close(); resolve(true); };
   });
 
   const paintData=()=>{
@@ -822,9 +836,17 @@ export async function render(root,params={}){
       body.querySelector('#empty-books')?.addEventListener('click',()=>run(async()=>{
         if(bookCounts && !Object.values(bookCounts).some(n=>Number(n)>0)){ toast(t('emptyNothing'),'error'); return; }
         if(!await askReset()) return;
-        const result = await api('emptyBooks');
+        /* Two steps, in this order: the copy is written first and its path is put
+           in front of the customer; only when he presses the second button are
+           the rows removed. The service checks the ticket that second call
+           carries, so no path exists to an empty database without a copy. */
+        const first = await api('emptyBooks');
+        if(first?.step==='empty'){ toast(t('emptyNothing'),'error'); return; }
+        if(first?.step!=='backup')return;
+        if(!await confirmResetBackup(first.backup)) return;
+        const result = await api('emptyBooks',{backup:first.backup});
+        if(result?.step!=='done')return;
         toast(`${Number(result.total)||0} ${t('records')}`);
-        if(result.backup) toast(t('backupSavedTo')+': '+result.backup);
         bookCounts = null;
         await loadBackupInfo();
         await paint();

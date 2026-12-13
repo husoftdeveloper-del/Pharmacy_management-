@@ -250,6 +250,10 @@
 .reset-keeps{margin:10px 0;padding-left:18px;display:grid;gap:6px;font-size:12.5px;color:var(--muted)}
 .reset-keeps li::marker{color:var(--primary)}
 .reset-warn{margin:12px 0 4px;padding:10px 12px;border-radius:8px;font-size:12px;font-weight:600;color:#b42318;background:color-mix(in srgb,#b42318 10%,transparent);border:1px solid color-mix(in srgb,#b42318 25%,transparent)}
+
+/* The written copy's path, in full: a customer has to be able to find the file
+   again, and a path that is cut off is no use on the phone to support. */
+.reset-path{margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);font-size:11px;line-height:1.6;word-break:break-all}
 #reset-word{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase}
 .modal .form-footer{padding-top:6px}
 /* The programme's picture, beside its name: the same small box the receipt

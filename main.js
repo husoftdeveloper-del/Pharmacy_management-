@@ -38,6 +38,8 @@ function rendererType(filename){return rendererTypes[path.extname(filename).toLo
 let db, service, mainWindow;
 const sessions = new Map();
 const attempts = new Map();
+// The copy made for a reset, waiting for the same administrator to confirm it.
+let pendingReset = null;
 // A signed-in window stays open until the pharmacist signs out or closes the
 // programme. There is no timer behind it any more: a sale paused at the counter
 // is never interrupted by the sign-in screen, and nobody loses a half-typed bill
@@ -564,15 +566,31 @@ async function dispatch(event, request) {
     service.require(user,'settings',true);
     return service.bookCounts(user);
   }
+  /* The reset is two answers, because a reset is not a read:
+     - no backup path yet: write the copy, keep its path and its one-time ticket
+       in memory, and remove nothing. The page shows the path, so the customer
+       sees the copy before anything goes.
+     - that path back: remove the rows, and spend the ticket.
+     The service refuses without the ticket, so a page - or a stray call - can
+     never empty the books before a copy exists. When there is nothing to remove
+     the answer says so and no file is written. */
   if(c==='emptyBooks'){
     service.require(user,'settings',true);
     if(user.role!=='admin')throw new Error('Only an administrator can reset the data.');
-    const config=backupConfig();
-    let saved=null;
-    try{const copy=await autoBackup.run(db,config.folder,'manual',config.copies);saved=copy.path;rememberBackup('manual',copy.path);}
-    catch(error){console.warn(`[reset] backup before the reset failed: ${error.message}`);throw new Error('A backup could not be taken, so nothing was removed. Check the backup folder in Settings.');}
-    const result=service.emptyBooks(user);
-    return {...result,backup:saved};
+    if(!p.backup){
+      if(!Object.values(service.bookCounts(user)).some(n=>Number(n)>0))return {step:'empty',backup:null};
+      const config=backupConfig();
+      let saved=null;
+      try{const copy=await autoBackup.run(db,config.folder,'manual',config.copies);saved=copy.path;rememberBackup('manual',copy.path);}
+      catch(error){console.warn(`[reset] backup before the reset failed: ${error.message}`);throw new Error('A backup could not be taken, so nothing was removed. Check the backup folder in Settings.');}
+      pendingReset={userId:user.id,ticket:service.issueResetTicket(saved),path:saved};
+      return {backup:saved,step:'backup'};
+    }
+    const pending=pendingReset;
+    pendingReset=null;
+    if(!pending||pending.userId!==user.id||String(pending.path)!==String(p.backup))throw new Error('The backup and the reset did not match. Nothing was removed. Please start again.');
+    const result=service.emptyBooks({...user,__resetTicket:pending.ticket});
+    return {...result,backup:pending.path,step:'done'};
   }
   if(c==='backupChooseFolder'){
     service.require(user,'settings');
