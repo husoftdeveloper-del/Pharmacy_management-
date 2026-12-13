@@ -267,7 +267,7 @@ The GitHub workflow `.github/workflows/windows.yml` runs the checks, database te
 
 | Area | Working functionality |
 |---|---|
-| Authentication | First-run administrator creation, salted scrypt password hashes, login throttling, 15-minute inactivity expiry, logout, active-user checks |
+| Authentication | First-run administrator creation, salted scrypt password hashes, login throttling, a session that lasts until sign-out or the window closes, logout, active-user checks |
 | Dashboard | Sales totals, seven-day chart, stock value, plus four clickable boxes side by side in one row (expenses this month, low stock, expiring soon, recent sales) that show a headline figure and open their module on click; boxes appear only for the permissions the signed-in role has |
 | POS | Medicine/barcode/SKU search, stock-aware cart, FEFO batch allocation, prescription checks, server-calculated discounts/tax, cash/bank/credit sales, receipt PDF |
 | Sales history | Date filters, invoice details, quantity-limited returns (restock/damaged choice, cash/bank refund or customer credit), PDF receipts, amount already returned per invoice |
