@@ -283,7 +283,7 @@ The GitHub workflow `.github/workflows/windows.yml` runs the checks, database te
 | Suppliers | Supplier name, contact person, phone, purchase count, total spent, last purchase date, status, with edit and payment actions |
 | Supplier payments | Four totals (purchased / paid / credited / owed), Balances and History views, supplier search, an only-with-dues switch, and a Pay action per supplier |
 | Expenses | New Expense form (category, description, amount, cash/bank account), this-month/total/entries totals, search, category and date filters, table with date, category, description, amount, recorded by and a detail dialog |
-| Ledger & P&L | From/To range, P&L Statement and Transactions tabs, sales revenue, sale returns, net revenue, COGS, COGS returned, net COGS, operating expenses and net profit, with Cash In / Cash Out / Net Cash Flow / Total Purchases cards and CSV/PDF export |
+| Ledger & P&L | From/To range, P&L Statement and Transactions tabs, sales revenue, sale returns, net revenue, COGS, COGS returned, net COGS, operating expenses and net profit, with Cash In (what stayed in the drawer after any refund, with the refunded amount named underneath) / Cash Out / Net Cash Flow / Total Purchases cards and CSV/PDF export |
 | Finance | Party payments, double-entry journals, profit and loss, trial balance |
 | Employees | Team list with position, phone, monthly salary, join date and status; search plus an active/all filter; Active Employees and Monthly Payroll totals; New/Edit employee form |
 | Monthly Salaries | Payroll table (base, additions, deductions, advance deduction, net pay, status, paid date), All Years / month / status filters, Pending rows for anyone not yet paid this month, Export PDF and an Issue Salary form |

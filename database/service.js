@@ -459,14 +459,21 @@ class PharmacyService {
       const row = this.get('SELECT COALESCE(SUM(l.debit),0) AS debit,COALESCE(SUM(l.credit),0) AS credit FROM journal_lines l JOIN journals j ON j.id=l.journal_id WHERE l.account_id=? AND date(j.date) BETWEEN ? AND ?',accountId,from,to);
       cashMoved.push({debit:Number(row.debit),credit:Number(row.credit)});
     }
-    const cashIn = round(cashMoved.reduce((sum,row)=>sum+row.debit,0));
+    /* The drawer, as a reader of the page expects it. A sale banks its money, and
+       a return hands some of it straight back; the raw debit total therefore still
+       counts money the shop never kept. Cash In now shows what stayed in after the
+       refunds - and only the money actually handed back, so a return taken off a
+       credit bill changes nothing here - while Cash Out carries the refund line.
+       Net cash flow is the same before and after. */
+    const cashInGross = round(cashMoved.reduce((sum,row)=>sum+row.debit,0));
     const cashOut = round(cashMoved.reduce((sum,row)=>sum+row.credit,0));
+    const cashIn = round(cashInGross - statement.refunds);
     const purchases = this.get('SELECT COALESCE(SUM(total),0) AS n,COUNT(*) AS c FROM purchases WHERE date(date) BETWEEN ? AND ?',from,to);
     return {
       from,to,
       currency: this.setting('currency'),
       statement,
-      cash: { cashIn, cashOut, netCashFlow: round(cashIn-cashOut), totalPurchases: round(purchases.n), purchaseCount: Number(purchases.c) },
+      cash: { cashIn, cashInGross, cashOut, netCashFlow: round(cashInGross-cashOut), totalPurchases: round(purchases.n), purchaseCount: Number(purchases.c) },
       /* Returns, one row each: the invoice, what came back, and how much of it
          was handed over in cash rather than taken off a credit bill. A refund is
          money leaving the drawer, and it has to be findable by invoice. */

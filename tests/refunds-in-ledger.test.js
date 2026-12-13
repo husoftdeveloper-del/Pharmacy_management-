@@ -49,6 +49,8 @@ test('a cash refund is taken off revenue, profit and cash in the Ledger', (t) =>
   assert.equal(book.statement.netRevenue, 1000);
   assert.equal(book.statement.netProfit, 200);
   assert.equal(book.cash.netCashFlow, 1000, 'the sale money went into the drawer');
+  assert.equal(book.cash.cashIn, 1000, 'nothing has been refunded, so every penny stayed');
+  assert.equal(book.cash.cashInGross, 1000);
   assert.deepEqual(book.returns, [], 'the history is empty');
 
   // Five boxes come back, in cash: 500 leaves the drawer.
@@ -67,8 +69,16 @@ test('a cash refund is taken off revenue, profit and cash in the Ledger', (t) =>
   assert.equal(book.statement.netCogs, 400);
   assert.equal(book.statement.grossProfit, 100, 'profit drops by the 100 inside the returned boxes');
   assert.equal(book.statement.netProfit, 100);
-  // ...and the drawer: 1000 in, 500 back out.
+  // ...and the drawer: the 1000 came in, 500 of it went straight back out, so
+  // "Cash In" shows the 500 that stayed and the refund line carries the rest.
+  assert.equal(book.cash.cashInGross, 1000, 'the sale banked the whole 1000');
+  assert.equal(book.cash.cashIn, 500, 'Cash In is what stayed in the drawer after the refund');
+  assert.equal(book.cash.cashOut, 500, 'Cash Out carries the refund');
+  assert.equal(book.cash.cashIn + book.statement.refunds, book.cash.cashInGross, 'the two halves add back up');
   assert.equal(book.cash.netCashFlow, 500, 'the refund left 500 in the drawer');
+
+  // A drawer that only ever held the sale: 1000 in, nothing refunded, unchanged.
+  assert.equal(book.statement.refunds, 500, 'the 500 that was handed back is the only money taken off');
 
   // The return is in the history, one row, with its invoice and its amount.
   assert.equal(book.returns.length, 1);
@@ -168,4 +178,6 @@ test('a cash refund is no longer held back by a cash register that does not exis
   const book = s.ledgerBook(admin, { from: today(), to: today() });
   assert.equal(book.statement.refunds, 100);
   assert.equal(book.cash.netCashFlow, 100, '200 taken in the sale, less the 100 handed back');
+  assert.equal(book.cash.cashIn, 100, 'Cash In shows the 100 that stayed, not the 200 that passed through');
+  assert.equal(book.cash.cashOut, 100);
 });
