@@ -279,3 +279,31 @@ test('the shell answers in two steps and names the copy in between', () => {
   assert.match(settings, /api\('emptyBooks',\{backup:first\.backup\}\)/, 'and the second call names it');
   assert.match(settings, /emptyBackupWritten/, 'the dialog says a copy was written');
 });
+
+/* "service.issueResetTicket is not a function" — the ticket is made by the
+   module, not by a service instance, so the shell has to ask the module for it.
+   Both mistakes cost the customer a reset, so both are checked here. */
+test('the shell takes the ticket from the module, never from a service instance', () => {
+  const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+  const service = require(path.join(root, 'database/service.js'));
+  assert.equal(typeof service.issueResetTicket, 'function', 'the module exports the ticket maker');
+  assert.equal(typeof service.PharmacyService.prototype.issueResetTicket, 'undefined', 'a service instance has no such method');
+  // The shell must import it and call it directly.
+  assert.match(main, /const \{ PharmacyService, issueResetTicket \} = requireLocal\('\.\/database\/service'\);/, 'it is imported beside the service');
+  assert.match(main, /ticket:issueResetTicket\(saved\)/, 'and called on the module');
+  assert.ok(!/service\.issueResetTicket\s*\(/.test(main), 'no call through the instance');
+});
+
+/* Every method the shell calls on `service` has to exist on the service, or the
+   failure only shows up in front of the customer. This is the check that would
+   have caught this one before a build was shipped. */
+test('every service method the shell calls actually exists', () => {
+  const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+  const { PharmacyService } = require(path.join(root, 'database/service.js'));
+  const methods = new Set(Object.getOwnPropertyNames(PharmacyService.prototype));
+  const missing = new Set();
+  for (const match of main.matchAll(/\bservice\.(\w+)\s*\(/g)) {
+    if (!methods.has(match[1])) missing.add(match[1]);
+  }
+  assert.deepEqual([...missing], [], 'the shell calls methods the service does not have');
+});
