@@ -85,5 +85,5 @@ test('the smoke run proves the menu is really drawn under the button', () => {
   // The menu must be asked whether it can actually be reached, not only whether
   // its hidden flag is false: a clipped menu has hidden === false, reports a full
   // box, and is still invisible. Hit-testing is the honest check.
-  assert.match(smoke, /document\.elementFromPoint\(x,y\)/, 'a click at its centre is hit-tested');
+  assert.match(smoke, /document\.elementFromPoint\(m\.left\+m\.width\/2/, 'a click at its centre is hit-tested');
 });
