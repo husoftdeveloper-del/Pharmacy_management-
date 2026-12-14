@@ -1,9 +1,9 @@
 # Downloads the newest Pharmacy Setup and License Generator into the folder this
 # script sits in, and names them the way this folder already does:
 #
-#   Pharmacy-Setup-build149.exe
+#   Pharmacy-Setup-build150.exe
 #   Generator-Setup-2.3.12.exe
-#   Pharmacy-Setup-Portable-build149.exe   (only with -WithPortable)
+#   Pharmacy-Setup-Portable-build150.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
@@ -15,6 +15,8 @@
 # available, so this script does not go stale.
 param(
   [switch]$WithPortable,
+  # Download even when this folder already holds this very build.
+  [switch]$Force,
   # Leave older setup files in place instead of moving them into .\old.
   [switch]$KeepOld,
   # Only report what would be downloaded and whether GitHub can be reached.
@@ -171,8 +173,12 @@ Update-WorkingCopy
 # Ask the working copy first; fall back to the numbers of the release these
 # files came from.
 $pharmacyVersion = '1.0.1'
-$buildLabel = 'build.149'
+$buildLabel = 'build.150'
 $generatorVersion = '2.3.12'
+# The byte count GitHub publishes for the setup of that build. Zero means the
+# repository (not GitHub) answered, and then a copy is only skipped by its name
+# and its minimum size - the cautious way.
+$setupSize = 0
 
 $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
 if (Test-Path $versionFile) {
@@ -184,8 +190,23 @@ $generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json
 if (Test-Path $generatorPackage) {
   $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
 }
-# build.149 -> 149, so the file is named like the ones already in this folder.
+# build.150 -> 150, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')
+
+# How many bytes this build's setup has, straight from the release. Knowing it is
+# what lets a second double-click say "already here, complete" in a second instead
+# of fetching 103 MB down the line again. If the answer cannot be had, the copy is
+# fetched: being slow is better than installing half a file.
+if ($setupSize -le 0) {
+  try {
+    $tag = "v$pharmacyVersion-$buildLabel"
+    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/tags/$tag" -UseBasicParsing -Headers @{ 'User-Agent' = 'get-latest' }
+    $asset = $release.assets | Where-Object { $_.name -match '^Pharmacy-.*-x64\.exe$' } | Select-Object -First 1
+    if ($asset) { $setupSize = [long]$asset.size }
+  } catch {
+    Write-Report "could not read the size of $buildLabel from GitHub; the setup will be downloaded"
+  }
+}
 
 $files = @(
   @{
@@ -193,6 +214,7 @@ $files = @(
     Url  = "$base/v$pharmacyVersion-$buildLabel/Pharmacy-$pharmacyVersion-x64.exe"
     Kind = 'setup'
     MinSize = 10MB
+    ExpectSize = $setupSize
   },
   # The generator never changes without a new version number, so a copy of the
   # same version that is already in this folder is kept: it is 44 MB, and fetching
@@ -264,6 +286,14 @@ foreach ($file in $files) {
   # Already here, same version, right size: nothing to fetch. This is what keeps a
   # second double-click short - it finds the new build and stops instead of
   # pulling tens of megabytes down the line again.
+  # The same build, already complete in this folder: fetching 103 MB again only
+  # makes a second double-click slow, and the byte count from GitHub proves it is
+  # the right file and not a half download. -Force overrules this.
+  if (-not $Force -and $file.ExpectSize -gt 0 -and (Test-Path $target) -and ((Get-Item $target).Length -eq $file.ExpectSize)) {
+    Write-Report "ok      $($file.Name)  (already here, complete: $([math]::Round($file.ExpectSize / 1MB)) MB)"
+    $downloaded += $target
+    continue
+  }
   if ($file.KeepIfSame -and (Test-Path $target) -and ((Get-Item $target).Length -ge $file.MinSize)) {
     Write-Report "ok      $($file.Name)  (already here, same version)"
     $downloaded += $target

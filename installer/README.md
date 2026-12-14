@@ -36,11 +36,15 @@ Desktop\Pharmacy_Pro_installer\
     old\                      <- older builds, kept
 ```
 
-Every run downloads again — a file that is already in the folder is replaced,
-never skipped — so double-clicking twice is safe and is how you refresh the
-folder. A download goes to `<name>.part` first: if it breaks, the setup that was
-already there stays as it was. The script asks GitHub which build is the newest,
-so an old copy of the `.bat` still fetches today's build.
+Double-clicking again is safe and is how you refresh the folder. The **setup** is
+the big file (about 103 MB), so it is only fetched when the folder does not
+already hold **this exact build, complete**: the script asks GitHub how many bytes
+that build is and skips the download only when the file on disk has exactly that
+many. A half download, an older build, or a copy from before the build changed is
+fetched again. `get-latest.bat -Force` downloads it anyway. A download goes to
+`<name>.part` first: if it breaks, the setup that was already there stays as it
+was. The script asks GitHub which build is the newest, so an old copy of the
+`.bat` still fetches today's build.
 
 **If nothing seems to happen**, open the same folder and read
 `get-latest-log.txt`; a failure also prints that report in the window.
@@ -49,8 +53,9 @@ downloading anything — use it to see whether the `.bat` itself is old.
 
 Options: `get-latest.bat -WithPortable` also fetches the portable copy,
 `get-latest.bat -KeepOld` leaves older files where they are,
-`get-latest.bat -NoPause` closes the window by itself (used by the CI check), and
-`get-latest.bat -NoPull` never touches a checkout that happens to sit above it.
+`get-latest.bat -NoPause` closes the window by itself (used by the CI check),
+`get-latest.bat -NoPull` never touches a checkout that happens to sit above it, and
+`get-latest.bat -Force` downloads the setup even when this build is already here.
 
 **Only when the file is inside a checkout of this repository**
 (`Desktop\Pharmacy_Pro\installer\`) the same double-click also pulls that

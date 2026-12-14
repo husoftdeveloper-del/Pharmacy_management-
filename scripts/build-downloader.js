@@ -66,6 +66,7 @@ function program() {
       '$KeepOld = $env:GETLATEST_KEEP_OLD -eq \'1\'',
       '$Check = $env:GETLATEST_CHECK -eq \'1\'',
       '$NoPull = $env:GETLATEST_NO_PULL -eq \'1\'',
+      '$Force = $env:GETLATEST_FORCE -eq \'1\'',
       '',
     ].join('\n'),
   );
@@ -73,7 +74,7 @@ function program() {
   // The script asks GitHub for the newest published build instead of trusting a
   // number written into itself, so a copy on the Desktop stays useful after the
   // next release.
-  const fallbackBlock = /# --- Which version is the newest\?[\s\S]*?^\$generatorVersion = '[^']*'\n/m;
+  const fallbackBlock = /# --- Which version is the newest\?[\s\S]*?^\$setupSize = 0\n/m;
   if (!fallbackBlock.test(text)) throw new Error('get-latest.ps1 no longer holds the newest-version block');
   const lines = [
     '# --- Which version is the newest? ------------------------------------------',
@@ -82,6 +83,9 @@ function program() {
     "$pharmacyVersion = '1.0.1'",
     "$buildLabel = '{build}'",
     "$generatorVersion = '{generator}'",
+    '# The published byte count of the setup, so a copy already in the folder can be',
+    '# recognised as complete instead of being fetched again.',
+    '$setupSize = 0',
     '',
     'function Get-NewestBuild {',
     '  $api = "https://api.github.com/repos/$repo/releases?per_page=30"',
@@ -101,6 +105,10 @@ function program() {
     "  if ($app) {",
     "    $found.Version = $app.tag_name -replace '^v(.*)-build\\..*$', '$1'",
     "    $found.Build = 'build.' + ($app.tag_name -replace '^.*build\\.', '')",
+    '    # The size of the setup asset, from the same answer: a copy already in the',
+    '    # folder with exactly this many bytes is complete and needs no second 103 MB.',
+    "    $setupAsset = $app.assets | Where-Object { $_.name -match '^Pharmacy-.*-x64\\.exe$' } | Select-Object -First 1",
+    '    if ($setupAsset) { $found.SetupSize = [long]$setupAsset.size }',
     '  }',
     "  if ($generator) { $found.Generator = $generator.tag_name -replace '^generator-v', '' }",
     '  return $found',
@@ -110,6 +118,7 @@ function program() {
     '  if ($found.Version) { $pharmacyVersion = $found.Version }',
     '  if ($found.Build) { $buildLabel = $found.Build }',
     '  if ($found.Generator) { $generatorVersion = $found.Generator }',
+    '  if ($found.SetupSize) { $setupSize = $found.SetupSize }',
     '} catch {',
     '  Write-Host "could not ask GitHub which build is the newest: $($_.Exception.Message)"',
     "  Write-Host 'using the numbers this copy was made with'",
@@ -185,6 +194,7 @@ function bat() {
     'rem    get-latest.bat -NoPause        do not wait for a key at the end',
     'rem    get-latest.bat -Check          only report the build it would fetch',
     'rem    get-latest.bat -NoPull         do not update the git checkout first',
+    'rem    get-latest.bat -Force           download even if this build is already here',
     'rem ===========================================================================',
     'setlocal EnableExtensions',
     'title Download the latest Pharmacy and Generator setup files',
@@ -194,6 +204,7 @@ function bat() {
     'set "NOPAUSE=0"',
     'set "CHECK=0"',
     'set "NOPULL=0"',
+    'set "FORCE=0"',
     'for %%A in (%*) do (',
     '  if /I "%%~A"=="-WithPortable" set "WITH_PORTABLE=1"',
     '  if /I "%%~A"=="/WithPortable" set "WITH_PORTABLE=1"',
@@ -205,12 +216,15 @@ function bat() {
     '  if /I "%%~A"=="/Check" set "CHECK=1"',
     '  if /I "%%~A"=="-NoPull" set "NOPULL=1"',
     '  if /I "%%~A"=="/NoPull" set "NOPULL=1"',
+    '  if /I "%%~A"=="-Force" set "FORCE=1"',
+    '  if /I "%%~A"=="/Force" set "FORCE=1"',
     ')',
     'set "GETLATEST_FOLDER=%HERE%"',
     'set "GETLATEST_WITH_PORTABLE=%WITH_PORTABLE%"',
     'set "GETLATEST_KEEP_OLD=%KEEP_OLD%"',
     'set "GETLATEST_CHECK=%CHECK%"',
     'set "GETLATEST_NO_PULL=%NOPULL%"',
+    'set "GETLATEST_FORCE=%FORCE%"',
     'set "GETLATEST_PARTS=' + String(chunks.length) + '"',
     '',
     'rem The PowerShell program is base64, split into numbered pieces so no line',

@@ -163,19 +163,39 @@ test('-Check reports the build without downloading anything', () => {
   assert.doesNotMatch(checkBlock, /Invoke-WebRequest/, 'no download in check mode');
 });
 
-test('a file that is already in the folder is downloaded again', () => {
-  // The owner's report: the second double-click said "is already here" and did
-  // nothing. Whatever is in the folder is fetched again, through a .part file.
-  assert.doesNotMatch(embedded, /is already here/, 'a copy is never skipped');
+test('the build that is already here, complete, is kept instead of fetched again', () => {
+  // The owner: a second double-click sat there for a long time downloading a
+  // build he already had. A build he already has *completely* is now kept - but
+  // only when GitHub has said how many bytes that build is, and the file in the
+  // folder has exactly those bytes. A half download or an older build has a
+  // different size, so it is still fetched through a .part file.
+  assert.match(embedded, /\$setupSize = 0/, 'the number starts unknown');
+  assert.match(embedded, /releases\/tags\/\$tag/, 'and is read from the release when GitHub answers');
+  assert.match(embedded, /\$file\.ExpectSize -gt 0/, 'the skip needs a real size to compare against');
+  assert.match(embedded, /\(Get-Item \$target\)\.Length -eq \$file\.ExpectSize/, 'the bytes must match exactly');
+  assert.match(embedded, /already here, complete/, 'the report says why it is quick');
+  // The size comes from the same answer the newest build came from.
+  assert.match(embedded, /\$app\.assets/, 'the release answer carries its assets');
+  assert.match(embedded, /ExpectSize = \$setupSize/, 'the plan carries the size');
+  // -Force overrules it, for a copy somebody doubts.
+  assert.match(bat, /if \/I "%%~A"=="-Force" set "FORCE=1"/);
+  assert.match(embedded, /\$Force = \$env:GETLATEST_FORCE -eq '1'/);
+  assert.match(embedded, /if \(-not \$Force -and \$file\.ExpectSize -gt 0/, 'the switch is honoured');
+  // Anything else is still downloaded, through the .part file, never deleted first.
   assert.match(embedded, /\$part = Join-Path \$folder \(\$file\.Name \+ '\.part'\)/);
-  // The bytes are read in chunks straight to the .part file, so a 103 MB download
-  // can say how far it has got; the .part file is what gets moved into place.
   assert.match(embedded, /Get-RemoteFile -Url \$file\.Url -OutFile \$part/);
   assert.match(embedded, /function Get-RemoteFile \{/, 'the chunked reader travels inside the .bat');
   assert.match(embedded, /\[IO\.File\]::Create\(\$OutFile\)/, 'and writes the same bytes to the .part file');
   assert.match(embedded, /Move-Item \$part \$target/, 'the checked download replaces the old file');
-  // No .part file is left behind when something goes wrong.
   assert.equal((embedded.match(/Remove-Item \$part -Force -ErrorAction SilentlyContinue/g) || []).length, 2);
+});
+
+test('the guide and the generator are small, so they are always kept fresh', () => {
+  // Only the 103 MB setup is skipped. The guide is a few megabytes and is what the
+  // customer is sent, so a new one must arrive; the generator keeps its own rule
+  // (a same-version copy is enough, a new version is always fetched).
+  assert.match(embedded, /Generator-Setup-\$generatorVersion\.exe[\s\S]{0,200}KeepIfSame = \$true/);
+  assert.doesNotMatch(embedded, /Pharmacy-Guide-build\$buildNumber\.html[\s\S]{0,300}ExpectSize/, 'the guide is not skipped by size');
 });
 
 test('a slow line shows its progress instead of looking hung', () => {

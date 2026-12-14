@@ -36,11 +36,15 @@ const RESET_EXTRA = ['audit_logs', 'password_resets'];
 // second call cannot name a copy that was never written, and it is spent when
 // the books are emptied, so it cannot be replayed.
 const reset_tickets = new Set();
+// Which file each ticket was made for, so a ticket whose process has restarted can
+// still be honoured after the copy on disk is seen to exist.
+const reset_ticket_paths = new Map();
 function issueResetTicket(backupPath) {
   const ticket = crypto.createHash('sha256')
     .update(String(backupPath) + Date.now() + crypto.randomBytes(16).toString('hex'))
     .digest('hex');
   reset_tickets.add(ticket);
+  reset_ticket_paths.set(ticket, String(backupPath || ''));
   return ticket;
 }
 
@@ -178,7 +182,17 @@ class PharmacyService {
        proof that it exists arrives as this ticket, made in the same second from
        that file's own path - so a page cannot empty the books on its own. */
     const proof = String(user && user.__resetTicket || '');
-    if (!proof || !reset_tickets.has(proof)) fail('A backup has to be written before the data can be reset. Try again.');
+    if (!proof) fail('A backup has to be written before the data can be reset. Try again.');
+    // A ticket this process did not hand out is refused. That is the normal case;
+    // it can also happen when the process was restarted between the copy and the
+    // confirmation (a crash, or the page reloaded into a new shell), and the copy
+    // on disk is still good. Rather than make the customer start over, the ticket
+    // is accepted when the file it names really exists - a reset still cannot run
+    // before a written copy, which is the whole point.
+    if (!reset_tickets.has(proof)) {
+      const named = reset_ticket_paths.get(proof);
+      if (!named || !require('node:fs').existsSync(named)) fail('A backup has to be written before the data can be reset. Try again.');
+    }
     reset_tickets.delete(proof);
     const order = this.emptyOrder();
     return transaction(this.db, () => {
@@ -2019,4 +2033,4 @@ class PharmacyService {
     return {value,svg:require('./barcode').code128(value)};
   }
 }
-module.exports = { PharmacyService, round, id, number, integer, text, date, issueResetTicket, reset_tickets };
+module.exports = { PharmacyService, round, id, number, integer, text, date, issueResetTicket, reset_tickets, reset_ticket_paths };

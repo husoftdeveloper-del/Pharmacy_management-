@@ -9,7 +9,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { openDatabase, backupDatabase } = require('../database/database');
-const { PharmacyService, issueResetTicket } = require('../database/service');
+const service = require('../database/service');
+const { PharmacyService, issueResetTicket } = service;
 
 const root = path.resolve(__dirname, '..');
 
@@ -306,4 +307,46 @@ test('every service method the shell calls actually exists', () => {
     if (!methods.has(match[1])) missing.add(match[1]);
   }
   assert.deepEqual([...missing], [], 'the shell calls methods the service does not have');
+});
+
+/* A copy that exists but whose ticket was forgotten - the process restarted
+   between writing the copy and the confirmation - must not force the owner to
+   start over, and must still never reset without a file on disk. */
+test('a ticket the process forgot is honoured only when its copy is on disk', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pharmacy-ticket-restart-'));
+  const db = openDatabase(directory);
+  const s = new PharmacyService(db);
+  const setup = s.setup({ username: 'admin', name: 'Administrator', password: 'CorrectHorse42!', pharmacyName: 'Restart Pharmacy' });
+  const admin = s.get('SELECT * FROM users WHERE id=?', setup.user.id);
+  s.saveEntity(admin, 'categories', { name: 'Antibiotics', active: 1 });
+  const copy = path.join(directory, 'pharmacy-manual-2026-12-14_10-00-00.sqlite');
+  fs.copyFileSync(path.join(directory, 'pharmacy.sqlite'), copy);
+  const ticket = issueResetTicket(copy);
+  try {
+    // The restart: the live set is emptied, the file stays.
+    service.reset_tickets.clear();
+    s.emptyBooks({ ...admin, __resetTicket: ticket });
+    assert.equal(s.bookCounts(admin).medicines, 0, 'the reset went through');
+  } finally {
+    db.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+  // And a ticket whose file was never written is still refused.
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'pharmacy-ticket-nofile-'));
+  const db2 = openDatabase(empty);
+  const s2 = new PharmacyService(db2);
+  const second = s2.setup({ username: 'admin', name: 'Administrator', password: 'CorrectHorse42!', pharmacyName: 'No Copy Pharmacy' });
+  const admin2 = s2.get('SELECT * FROM users WHERE id=?', second.user.id);
+  s2.saveEntity(admin2, 'categories', { name: 'Vitamins', active: 1 });
+  const ghost = issueResetTicket(path.join(empty, 'never-written.sqlite'));
+  service.reset_tickets.clear();
+  try {
+    assert.throws(() => s2.emptyBooks({ ...admin2, __resetTicket: ghost }), /backup has to be written/i);
+    assert.equal(s2.get('SELECT COUNT(*) AS n FROM categories').n, 1, 'nothing was removed');
+  } finally {
+    db2.close();
+    fs.rmSync(empty, { recursive: true, force: true });
+  }
 });
