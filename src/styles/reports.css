@@ -58,8 +58,15 @@
 .report-table th{text-transform:none;letter-spacing:0;font-size:12px;font-weight:550;color:var(--muted);padding:13px 18px;border-bottom:1px solid var(--border);background:transparent}
 .report-table td{padding:12px 18px;font-size:12.5px;border-bottom:1px solid var(--border)}
 .report-table tbody tr:last-child td{border-bottom:0}
+/* The Export menu is painted outside the card it sits in. .reports-range is a
+   .card, and a card clips what leaves it (overflow:hidden, for its rounded
+   corners), so an absolutely positioned child was cut off at the card's edge and
+   the customer saw the button with no menu under it. The filter row does not need
+   clipping - nothing in it is wider than the card - so it gives that up and the
+   menu opens over the KPI cards, where it can be read. */
+.reports-range{overflow:visible}
 .report-export{position:relative}
-.report-export-menu{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:30;background:var(--surface);border:1px solid var(--border);border-radius:9px;box-shadow:0 10px 30px #0002;min-width:150px;padding:5px;display:grid}
+.report-export-menu{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:30;background:var(--surface);border:1px solid var(--border);border-radius:9px;box-shadow:0 10px 30px #0002;min-width:170px;padding:5px;display:grid}
 .report-export-menu button{display:flex;align-items:center;gap:9px;border:0;background:none;text-align:start;padding:9px 12px;border-radius:6px;font-size:12.5px;color:var(--text)}
 .report-export-menu button:hover{background:var(--surface2);color:var(--primary)}
 @media(max-width:1200px){.kpi-grid.five{grid-template-columns:repeat(3,minmax(0,1fr))}}

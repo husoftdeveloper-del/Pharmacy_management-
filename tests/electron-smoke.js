@@ -890,6 +890,30 @@ app.whenReady().then(async()=>{
   assert.ok(await run("return document.querySelector('.report-table-card').innerText.includes('Shop rent')"),'expenses report lists the expense');
   await run("document.querySelector('#report-export').click();return true;");
   assert.ok(await run("return !document.querySelector('#report-export-menu').hidden"),'report export menu opens');
+  // An open menu that is clipped by the card it sits in is still invisible, and
+  // a clipped element still reports a full box - so measuring alone proves
+  // nothing. The real question is whether a click at the menu's centre lands on the
+  // menu: a clipped menu is answered by the card instead. The numbers are printed
+  // so a failure says which one was wrong.
+  // run() already wraps the code in an async function, so the statements end with
+  // a return: wrapping them in a second arrow body returns nothing at all.
+  const box=await run(`
+    const button=document.querySelector('#report-export');
+    const menu=document.querySelector('#report-export-menu');
+    if(!button||!menu)return {why:'missing',button:!!button,menu:!!menu};
+    const b=button.getBoundingClientRect(),m=menu.getBoundingClientRect();
+    const style=getComputedStyle(menu);
+    const hit=document.elementFromPoint(m.left+m.width/2,m.top+Math.min(16,m.height/2));
+    const round=rect=>({t:Math.round(rect.top),b:Math.round(rect.bottom),l:Math.round(rect.left),r:Math.round(rect.right),w:Math.round(rect.width),h:Math.round(rect.height)});
+    const reasons=[];
+    if(!(m.height>40&&m.width>100))reasons.push('too small');
+    if(!(m.top>=b.top))reasons.push('not under the button');
+    if(!(hit===menu||menu.contains(hit)))reasons.push('a click at its centre lands on '+(hit?(hit.id||hit.className||hit.tagName):'nothing'));
+    if(style.visibility!=='visible')reasons.push('visibility:'+style.visibility);
+    return {why:reasons.join('; ')||'ok',style:{position:style.position,display:style.display,z:style.zIndex},button:round(b),menu:round(m),hit:hit?(hit.id||hit.className||hit.tagName):null};
+  `);
+  if(box?.why!=='ok')console.log('export menu:',JSON.stringify(box));
+  assert.equal(box && box.why,'ok',`the Export menu must be drawn under its button and answer clicks: ${JSON.stringify(box)}`);
   await run("document.querySelector('[data-export=csv]').click();return true;");
   assert.ok(await run("return document.querySelector('#report-export-menu').hidden"),'report export menu closes');
   await run("document.querySelector('[data-tab=overview]').click();return true;");
