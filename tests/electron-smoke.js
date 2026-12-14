@@ -890,6 +890,21 @@ app.whenReady().then(async()=>{
   assert.ok(await run("return document.querySelector('.report-table-card').innerText.includes('Shop rent')"),'expenses report lists the expense');
   await run("document.querySelector('#report-export').click();return true;");
   assert.ok(await run("return !document.querySelector('#report-export-menu').hidden"),'report export menu opens');
+  // An open menu that is clipped by the card it sits in is still invisible: prove
+  // it is drawn, below the button, with room for its two rows.
+  console.log(JSON.stringify(await run(`(()=>{
+    const button=document.querySelector('#report-export');
+    const menu=document.querySelector('#report-export-menu');
+    const b=button.getBoundingClientRect(),m=menu.getBoundingClientRect();
+    const hit=document.elementFromPoint(m.left+m.width/2,m.top+Math.min(14,m.height/2));
+    return {b:{t:Math.round(b.top),b:Math.round(b.bottom),l:Math.round(b.left),r:Math.round(b.right)},m:{t:Math.round(m.top),b:Math.round(m.bottom),l:Math.round(m.left),r:Math.round(m.right),h:Math.round(m.height),w:Math.round(m.width)},hit:!!hit&&(hit===menu||menu.contains(hit))};
+  })()`)));
+  assert.ok(await run(`(()=>{
+    const button=document.querySelector('#report-export');
+    const menu=document.querySelector('#report-export-menu');
+    const b=button.getBoundingClientRect(),m=menu.getBoundingClientRect();
+    return m.height>40 && m.width>100 && m.top>=b.bottom-2 && m.bottom<=window.innerHeight && m.right<=window.innerWidth;
+  })()`),'export menu is drawn under the button, in full and on screen');
   await run("document.querySelector('[data-export=csv]').click();return true;");
   assert.ok(await run("return document.querySelector('#report-export-menu').hidden"),'report export menu closes');
   await run("document.querySelector('[data-tab=overview]').click();return true;");
