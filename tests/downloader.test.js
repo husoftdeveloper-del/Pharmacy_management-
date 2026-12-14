@@ -357,3 +357,14 @@ test('the report lines are plain PowerShell that Windows PowerShell 5.1 can run'
   assert.match(sizeBlock, /try \{/, 'the size line is guarded');
   assert.match(sizeBlock, /catch \{/, 'with a fallback');
 });
+
+test('the Windows check proves a second double-click is quick', () => {
+  // The size comparison is only worth having if it is exercised on a real
+  // Windows machine with a real 103 MB setup. The workflow runs the downloader
+  // twice: the second run has to keep the file and say so.
+  const workflow = read('.github/workflows/windows.yml');
+  assert.match(workflow, /second double-click: \$seconds seconds/, 'the run is timed');
+  assert.match(workflow, /already here, complete/, 'the report must say the build was already there');
+  assert.match(workflow, /the setup file was written again/, 'and the file must not be rewritten');
+  assert.match(workflow, /\$seconds -gt 25/, 'and it must be quick');
+});

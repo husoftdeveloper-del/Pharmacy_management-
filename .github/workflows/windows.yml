@@ -533,6 +533,27 @@ jobs:
             "ok  $name  $([math]::Round($size/1KB)) KB" | Out-File -FilePath $log -Append
           }
 
+          # A second double-click must be quick. The 103 MB setup is already here,
+          # complete, so it must not travel down the line again: the report has to
+          # say so, the file must not be rewritten, and the run must not sit there.
+          $setupFile = Join-Path $folder "Pharmacy-Setup-build$build.exe"
+          if (Test-Path $setupFile) {
+            $before = (Get-Item $setupFile).LastWriteTimeUtc
+            $secondLog = Join-Path $env:RUNNER_TEMP 'get-latest-second.log'
+            $clock = [System.Diagnostics.Stopwatch]::StartNew()
+            & cmd.exe /c "`"$folder\get-latest.bat`" -NoPause < NUL" *>&1 | Tee-Object -FilePath $secondLog
+            $clock.Stop()
+            Get-Content $secondLog | Out-File -FilePath $log -Append
+            $report = Join-Path $folder 'get-latest-log.txt'
+            $seconds = [math]::Round($clock.Elapsed.TotalSeconds, 1)
+            "second double-click: $seconds seconds" | Out-File -FilePath $log -Append
+            if (-not (Select-String -Path $report -Pattern 'already here, complete' -Quiet)) {
+              $problems += 'the second run fetched the setup again instead of keeping the build it already had'
+            }
+            if ($seconds -gt 25) { $problems += "the second run took $seconds seconds" }
+            if ((Get-Item $setupFile).LastWriteTimeUtc -ne $before) { $problems += 'the setup file was written again' }
+          }
+
           "problems: $($problems -join '; ')" | Out-File -FilePath $log -Append
           Get-Content $log
           # A failure is recorded in the branch, because the job log and the
