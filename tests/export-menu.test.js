@@ -82,7 +82,8 @@ test('no dropdown is trapped inside a clipping card', () => {
 test('the smoke run proves the menu is really drawn under the button', () => {
   const smoke = read('tests/electron-smoke.js');
   assert.match(smoke, /report export menu opens/, 'the menu still opens in the real window');
-  // The menu must be measured in the running application, not only its hidden flag:
-  // a clipped menu has hidden === false and is still invisible.
-  assert.match(smoke, /report-export-menu[\s\S]{0,400}getBoundingClientRect/, 'and its box is measured');
+  // The menu must be asked whether it can actually be reached, not only whether
+  // its hidden flag is false: a clipped menu has hidden === false, reports a full
+  // box, and is still invisible. Hit-testing is the honest check.
+  assert.match(smoke, /document\.elementFromPoint\(x,y\)/, 'a click at its centre is hit-tested');
 });
