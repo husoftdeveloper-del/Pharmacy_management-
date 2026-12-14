@@ -28,7 +28,10 @@ function requireLocal(id) {
   }
 }
 const { openDatabase, transaction, audit, backupDatabase, validateBackup } = requireLocal('./database/database');
-const { PharmacyService } = requireLocal('./database/service');
+// issueResetTicket comes from the same module: it used to be reached as
+// service.issueResetTicket, which does not exist on an instance, so the reset
+// died on the way to its own backup. tests/packaging.test.js checks the list.
+const { PharmacyService, issueResetTicket } = requireLocal('./database/service');
 const autoBackup = requireLocal('./database/autobackup');
 const licence = requireLocal('./license');
 const { escapeXml } = requireLocal('./database/barcode');
@@ -583,7 +586,7 @@ async function dispatch(event, request) {
       let saved=null;
       try{const copy=await autoBackup.run(db,config.folder,'manual',config.copies);saved=copy.path;rememberBackup('manual',copy.path);}
       catch(error){console.warn(`[reset] backup before the reset failed: ${error.message}`);throw new Error('A backup could not be taken, so nothing was removed. Check the backup folder in Settings.');}
-      pendingReset={userId:user.id,ticket:service.issueResetTicket(saved),path:saved};
+      pendingReset={userId:user.id,ticket:issueResetTicket(saved),path:saved};
       return {backup:saved,step:'backup'};
     }
     const pending=pendingReset;
