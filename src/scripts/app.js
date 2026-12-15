@@ -44,8 +44,17 @@ async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
           <h1 data-i18n="${setup?'setupTitle':'welcomeTitle'}"></h1>
           <p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p>
           <div class="auth-illustration" aria-hidden="true">
-            <span class="auth-orbit auth-orbit-one"></span><span class="auth-orbit auth-orbit-two"></span>
-            <div class="auth-cross">${icon('plus',65)}</div>
+            <div class="auth-dashboard-preview">
+              <div class="auth-preview-top"><span class="auth-preview-brand"><i>${icon('pill',15)}</i><b></b></span><i class="auth-preview-dot"></i></div>
+              <div class="auth-preview-content">
+                <div class="auth-preview-side"><i></i><i></i><i></i><i></i></div>
+                <div class="auth-preview-main">
+                  <div class="auth-preview-cards"><i></i><i></i><i></i></div>
+                  <div class="auth-preview-chart"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                  <div class="auth-preview-rows"><i></i><i></i><i></i></div>
+                </div>
+              </div>
+            </div>
             <div class="auth-float-card"><span class="auth-float-icon">${icon('lock',16)}</span><span><strong data-i18n="offline"></strong><small data-i18n="localData"></small></span></div>
           </div>
         </div>
@@ -53,8 +62,7 @@ async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
       </section>
       <section class="auth-panel">
         <div class="auth-form-wrap">
-          <div class="auth-panel-brand"><span class="auth-panel-mark">${brandMark()}</span><span><strong>${e(appName())}</strong><small data-i18n="localData"></small></span></div>
-          <div class="auth-form-heading"><div class="eyebrow" data-i18n="${setup?'firstRun':'welcomeBack'}"></div><h2 data-i18n="${setup?'setup':'welcomeTitle'}"></h2><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p></div>
+          <div class="auth-form-heading"><div class="eyebrow" data-i18n="${setup?'firstRun':'welcomeBack'}"></div><h2 data-i18n="${setup?'setup':'login'}"></h2><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p></div>
           <form id="auth-form">
             <div class="form-grid">
               ${setup?`<label class="field"><span data-i18n="pharmacyName"></span><input name="pharmacyName" required maxlength="120"></label><label class="field"><span data-i18n="name"></span><input name="name" required maxlength="100" autocomplete="name"></label><label class="field"><span data-i18n="recoveryQuestionLabel"></span><input name="recoveryQuestion" maxlength="120" placeholder="${e(t('recoveryQuestionPlaceholder'))}"></label><label class="field"><span data-i18n="recoveryAnswerLabel"></span><input name="recoveryAnswer" maxlength="60" placeholder="${e(t('recoveryAnswerPlaceholder'))}"></label>`:''}

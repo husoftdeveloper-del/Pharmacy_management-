@@ -113,9 +113,10 @@ test('the sign-in screen carries the way back in, in all three languages', () =>
   const i18n = fs.readFileSync(path.join(root, 'src/scripts/i18n.js'), 'utf8');
   const preload = fs.readFileSync(path.join(root, 'preload.js'), 'utf8');
   const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
-  // The headings he asked for, word for word.
+  // Keep the brand welcome on the left; give the form a clear, concise action heading.
   assert.match(app, /data-i18n="\$\{setup\?'firstRun':'welcomeBack'\}"/, 'Welcome back above the form');
-  assert.match(app, /data-i18n="\$\{setup\?'setup':'welcomeTitle'\}"/, 'Welcome to your pharmacy as the heading');
+  assert.match(app, /data-i18n="\$\{setup\?'setup':'login'\}"/, 'Sign in is the form heading');
+  assert.match(app, /data-i18n="\$\{setup\?'setupTitle':'welcomeTitle'\}"/, 'the welcome remains on the brand panel');
   assert.match(i18n, /welcomeBack:'Welcome back'/);
   assert.match(i18n, /welcomeTitle:'Welcome to your pharmacy'/);
   // The link and the two steps.
