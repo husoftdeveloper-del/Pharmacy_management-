@@ -35,13 +35,57 @@ function brand(){
 function languageButtons(){return `<div class="auth-language">${[['en','English'],['ps','پښتو'],['fa-AF','دری']].map(([value,label])=>`<button data-lang="${value}" class="${getLanguage()===value?'active':''}">${label}</button>`).join('')}</div>`;}
 async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
   state.user=null;state.permissions=[];stopStatusClock();
-  app.innerHTML=`<main class="auth-screen"><section class="auth-art">${brand()}<div class="auth-art-copy"><div class="eyebrow" data-i18n="${setup?'firstRun':'secure'}"></div><h1 data-i18n="${setup?'setupTitle':'welcomeTitle'}"></h1><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><div class="auth-illustration"><div class="auth-cross">${icon('plus',65)}</div></div></div><div class="auth-art-bottom"><span>${icon('shield',16)}<span data-i18n="offline"></span></span><span>${icon('lock',16)}<span data-i18n="localData"></span></span></div></section><section class="auth-panel"><div class="auth-form-wrap"><div class="eyebrow" data-i18n="${setup?'firstRun':'welcomeBack'}"></div><h2 data-i18n="${setup?'setup':'welcomeTitle'}"></h2><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p><form id="auth-form"><div class="form-grid">${setup?`<label class="field"><span data-i18n="pharmacyName"></span><input name="pharmacyName" required maxlength="120"></label><label class="field"><span data-i18n="name"></span><input name="name" required maxlength="100" autocomplete="name"></label><label class="field"><span data-i18n="recoveryQuestionLabel"></span><input name="recoveryQuestion" maxlength="120" placeholder="${e(t('recoveryQuestionPlaceholder'))}"></label><label class="field"><span data-i18n="recoveryAnswerLabel"></span><input name="recoveryAnswer" maxlength="60" placeholder="${e(t('recoveryAnswerPlaceholder'))}"></label>`:''}<label class="field"><span data-i18n="username"></span><input name="username" required minlength="3" maxlength="40" autocomplete="username" pattern="[A-Za-z0-9._\\-]+"></label><label class="field"><span data-i18n="password"></span><input name="password" type="password" required minlength="${setup?10:1}" maxlength="128" autocomplete="${setup?'new-password':'current-password'}">${setup?'<small>At least 10 characters. There is no default password.</small>':''}</label></div><div class="form-error" role="alert"></div><div class="form-footer"><button class="btn btn-primary" type="submit"><span data-i18n="${setup?'setup':'login'}"></span>${icon('arrow',18)}</button></div></form>${setup?'':`<button class="auth-forgot" type="button" id="auth-forgot">${icon('lock',14)}<span>${e(t('forgotPassword'))}</span></button>`}${languageButtons()}<div class="auth-privacy">${icon('shield')}<span data-i18n="privacy"></span><small class="app-build">${APP_BUILD}</small></div></div></section></main>`;
+  app.innerHTML=`
+    <main class="auth-screen">
+      <section class="auth-art">
+        ${brand()}
+        <div class="auth-art-copy">
+          <div class="auth-art-badge">${icon('shield',14)}<span data-i18n="${setup?'firstRun':'secure'}"></span></div>
+          <h1 data-i18n="${setup?'setupTitle':'welcomeTitle'}"></h1>
+          <p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p>
+          <div class="auth-illustration" aria-hidden="true">
+            <span class="auth-orbit auth-orbit-one"></span><span class="auth-orbit auth-orbit-two"></span>
+            <div class="auth-cross">${icon('plus',65)}</div>
+            <div class="auth-float-card"><span class="auth-float-icon">${icon('lock',16)}</span><span><strong data-i18n="offline"></strong><small data-i18n="localData"></small></span></div>
+          </div>
+        </div>
+        <div class="auth-art-bottom"><span>${icon('shield',16)}<span data-i18n="offline"></span></span><span>${icon('lock',16)}<span data-i18n="localData"></span></span></div>
+      </section>
+      <section class="auth-panel">
+        <div class="auth-form-wrap">
+          <div class="auth-panel-brand"><span class="auth-panel-mark">${brandMark()}</span><span><strong>${e(appName())}</strong><small data-i18n="localData"></small></span></div>
+          <div class="auth-form-heading"><div class="eyebrow" data-i18n="${setup?'firstRun':'welcomeBack'}"></div><h2 data-i18n="${setup?'setup':'welcomeTitle'}"></h2><p data-i18n="${setup?'setupSubtitle':'loginSubtitle'}"></p></div>
+          <form id="auth-form">
+            <div class="form-grid">
+              ${setup?`<label class="field"><span data-i18n="pharmacyName"></span><input name="pharmacyName" required maxlength="120"></label><label class="field"><span data-i18n="name"></span><input name="name" required maxlength="100" autocomplete="name"></label><label class="field"><span data-i18n="recoveryQuestionLabel"></span><input name="recoveryQuestion" maxlength="120" placeholder="${e(t('recoveryQuestionPlaceholder'))}"></label><label class="field"><span data-i18n="recoveryAnswerLabel"></span><input name="recoveryAnswer" maxlength="60" placeholder="${e(t('recoveryAnswerPlaceholder'))}"></label>`:''}
+              <label class="field"><span data-i18n="username"></span><input name="username" required minlength="3" maxlength="40" autocomplete="username" pattern="[A-Za-z0-9._\\-]+"></label>
+              <label class="field auth-password-field"><span data-i18n="password"></span><span class="auth-password-control"><input name="password" type="password" required minlength="${setup?10:1}" maxlength="128" autocomplete="${setup?'new-password':'current-password'}"><button class="auth-password-toggle" type="button" data-password-toggle aria-label="${e(t('showPassword'))}" aria-pressed="false">${icon('eye',18)}</button></span>${setup?'<small>At least 10 characters. There is no default password.</small>':''}</label>
+            </div>
+            <div class="form-error" role="alert"></div>
+            <div class="form-footer"><button class="btn btn-primary" type="submit"><span data-i18n="${setup?'setup':'login'}"></span>${icon('arrow',18)}</button></div>
+          </form>
+          ${setup?'':`<button class="auth-forgot" type="button" id="auth-forgot">${icon('lock',14)}<span>${e(t('forgotPassword'))}</span></button>`}
+          ${languageButtons()}
+          <div class="auth-privacy">${icon('shield')}<span data-i18n="privacy"></span><small class="app-build">${APP_BUILD}</small></div>
+        </div>
+      </section>
+    </main>`;
   translatePage(app);
   // The Windows setup already asked for the pharmacy name: offer it here so the
   // first-run screen only needs the administrator account. It stays editable.
   const nameField=app.querySelector('[name=pharmacyName]');
   if(nameField&&suggestedPharmacy)nameField.value=suggestedPharmacy;
   app.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{setLanguage(b.dataset.lang);authScreen(setup,suggestedPharmacy,licenceMessage);});
+  const passwordInput=app.querySelector('[name=password]');
+  const passwordToggle=app.querySelector('[data-password-toggle]');
+  passwordToggle?.addEventListener('click',()=>{
+    const reveal=passwordInput.type==='password';
+    passwordInput.type=reveal?'text':'password';
+    passwordToggle.innerHTML=icon(reveal?'eyeOff':'eye',18);
+    passwordToggle.setAttribute('aria-pressed',String(reveal));
+    passwordToggle.setAttribute('aria-label',t(reveal?'hidePassword':'showPassword'));
+    passwordInput.focus();
+  });
   // A renewal that lands on the sign-in screen says so, so the returned form
   // never looks like the renewal failed.
   if(justRenewed){
@@ -59,7 +103,7 @@ async function authScreen(setup=false,suggestedPharmacy='',licenceMessage=''){
   // Forgot the password: the way back in, without an email address. It replaces
   // the form in place, so nothing else on the screen moves.
   app.querySelector('#auth-forgot')?.addEventListener('click',()=>run(recoveryScreen));
-  app.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const form=ev.currentTarget,button=form.querySelector('button');button.disabled=true;try{const data=Object.fromEntries(new FormData(form));const result=await api(setup?'setup':'login',data);await startSession(result);}catch(error){if(error.code==='LICENSE_EXPIRED'&&!setup){licenceEnded(error.message);return;}form.querySelector('.form-error').textContent=error.message;button.disabled=false;}};
+  app.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const form=ev.currentTarget,button=form.querySelector('[type=submit]');button.disabled=true;try{const data=Object.fromEntries(new FormData(form));const result=await api(setup?'setup':'login',data);await startSession(result);}catch(error){if(error.code==='LICENSE_EXPIRED'&&!setup){licenceEnded(error.message);return;}form.querySelector('.form-error').textContent=error.message;button.disabled=false;}};
 }
 async function startSession(result){
   justRenewed=false;licenceNotice=null;

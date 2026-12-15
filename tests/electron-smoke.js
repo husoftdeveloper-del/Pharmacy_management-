@@ -986,6 +986,12 @@ app.whenReady().then(async()=>{
   await run("await window.pharmacy.invoke('preference',{language:'ps',theme:'dark'});return true;");
   await run("document.querySelector('#logout').click();return true;");
   await until(()=>run("return !!document.querySelector('#auth-form')"),'reload login');
+  assert.equal(await run("return document.querySelector('#auth-form [name=password]').type"),'password','the sign-in password starts hidden');
+  await run("document.querySelector('[data-password-toggle]').click();return true;");
+  assert.equal(await run("return document.querySelector('#auth-form [name=password]').type"),'text','the eye reveals the password');
+  assert.equal(await run("return document.querySelector('[data-password-toggle]').getAttribute('aria-pressed')"),'true','reveal state is announced accessibly');
+  await run("document.querySelector('[data-password-toggle]').click();return true;");
+  assert.equal(await run("return document.querySelector('#auth-form [name=password]').type"),'password','the second click hides it again');
   /* Forgot password, done the way a customer would: the link under the form,
      the username, the answer to the account's own question, and a new password.
      Then the new password signs in - and that is the whole feature. */

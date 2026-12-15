@@ -32,8 +32,8 @@ test('what was on the sign-in screen before the strip is still there', () => {
   }
   assert.ok(app.includes('class="auth-privacy"'), 'the privacy line stays');
   assert.ok(app.includes('languageButtons()'), 'the language buttons stay');
-  // The panel is closed by the privacy line, exactly as before the strip existed.
-  assert.match(app, /class="auth-privacy"[\s\S]{0,120}<\/section><\/main>/);
+  // The privacy line stays inside the right-hand sign-in card and the panel closes normally.
+  assert.match(app, /class="auth-privacy"[\s\S]{0,300}<\/section>\s*<\/main>/);
 });
 
 test('the picture stays in the application for the places that use it', () => {

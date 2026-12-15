@@ -23,7 +23,8 @@ function read(relative) {
 // lifted out of app.js so the preview shows exactly what ships, not a copy that
 // can drift. Any edit to the sign-in screen therefore shows up here for free.
 function signInMarkup(appSource) {
-  const start = appSource.indexOf('app.innerHTML=`<main class="auth-screen">');
+  const authStart = appSource.indexOf('async function authScreen(');
+  const start = authStart < 0 ? -1 : appSource.indexOf('app.innerHTML=`', authStart);
   if (start < 0) throw new Error('the sign-in screen markup was not found in src/scripts/app.js');
   const literalStart = appSource.indexOf('`', start) + 1;
   const literalEnd = appSource.indexOf('`;', literalStart);
@@ -46,7 +47,9 @@ function toHTML(template) {
   // the link that ships, drawn from the same markup.
   html = html.replace(/\$\{setup\?'':`[\s\S]*?`\}/g, (match) => match.slice(match.indexOf('`') + 1, match.lastIndexOf('`')));
   html = html.replace(/\$\{brand\(\)\}/g, BRAND);
-  html = html.replace(/\$\{icon\('([a-z]+)',?\s*\d*\)\}/g, (_, name) => `<span class="preview-icon" data-icon="${name}"></span>`);
+  html = html.replace(/\$\{icon\('([a-zA-Z]+)',?\s*\d*\)\}/g, (_, name) => `<span class="preview-icon" data-icon="${name}"></span>`);
+  html = html.replace(/\$\{brandMark\(\)\}/g, '<span class="preview-icon" data-icon="plus"></span>');
+  html = html.replace(/\$\{e\(appName\(\)\)\}/g, 'Pharmaca');
   html = html.replace(/\$\{languageButtons\(\)\}/g, LANGUAGES);
   // The build tag comes from src/scripts/version.js, never from a copy of it.
   const build = (read('src/scripts/version.js').match(/APP_BUILD='(build\.[0-9]+)'/) || [])[1];
@@ -138,12 +141,22 @@ translatePage(document);
 // Icons are drawn by src/components/ui.js in the application; the preview only
 // needs their shape, so it uses the same SVG for the few places it appears.
 document.querySelectorAll('.preview-icon').forEach(node=>{
-  const paths={plus:'M12 5v14M5 12h14',key:'M15 7a4 4 0 1 1-3.2 6.4L4 21l-2-2 2-2-2-2 2-2 2 2 2-2 2 2 3.6-3.6A4 4 0 0 1 15 7zM16.5 8.5h.01',shield:'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z',lock:'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3',arrow:'M5 12h14M13 6l6 6-6 6',close:'M6 6l12 12M18 6L6 18',check:'M20 6L9 17l-5-5',file:'M6 3h8l4 4v14H6z'};
+  const paths={eye:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',eyeOff:'M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.5 10.5 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-4.2 5.2M6.2 6.2A16 16 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 2.1-.2',plus:'M12 5v14M5 12h14',key:'M15 7a4 4 0 1 1-3.2 6.4L4 21l-2-2 2-2-2-2 2-2 2 2 2-2 2 2 3.6-3.6A4 4 0 0 1 15 7zM16.5 8.5h.01',shield:'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z',lock:'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3',arrow:'M5 12h14M13 6l6 6-6 6',close:'M6 6l12 12M18 6L6 18',check:'M20 6L9 17l-5-5',file:'M6 3h8l4 4v14H6z'};
   node.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[node.dataset.icon]||paths.file)+'"/></svg>';
 });
 // The buttons the screen wires up in app.js. Here they only have to react, so
 // the look and the motion can be judged.
 const root=document.querySelector('#app');
+const passwordInput=root.querySelector('[name=password]');
+const passwordToggle=root.querySelector('[data-password-toggle]');
+passwordToggle?.addEventListener('click',()=>{
+  const reveal=passwordInput.type==='password';
+  passwordInput.type=reveal?'text':'password';
+  const path=reveal?'M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.5 10.5 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-4.2 5.2M6.2 6.2A16 16 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 2.1-.2':'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6';
+  passwordToggle.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+  passwordToggle.setAttribute('aria-pressed',String(reveal));
+  passwordToggle.setAttribute('aria-label',t(reveal?'hidePassword':'showPassword'));
+});
 document.querySelectorAll('[data-lang]').forEach(button=>button.onclick=()=>{
   setLanguage(button.dataset.lang);
   document.querySelectorAll('[data-lang]').forEach(other=>other.classList.toggle('active',other===button));
