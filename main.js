@@ -580,19 +580,22 @@ async function dispatch(event, request) {
   if(c==='emptyBooks'){
     service.require(user,'settings',true);
     if(user.role!=='admin')throw new Error('Only an administrator can reset the data.');
+    const book=String(p.book||'all');
     if(!p.backup){
-      if(!Object.values(service.bookCounts(user)).some(n=>Number(n)>0))return {step:'empty',backup:null};
+      service.verifyResetAnswer(user,p);
+      const counts=service.bookCounts(user);
+      if(book==='all'?!Object.values(counts).some(n=>Number(n)>0):!Number(counts[book]||0))return {step:'empty',backup:null};
       const config=backupConfig();
       let saved=null;
       try{const copy=await autoBackup.run(db,config.folder,'manual',config.copies);saved=copy.path;rememberBackup('manual',copy.path);}
-      catch(error){console.warn(`[reset] backup before the reset failed: ${error.message}`);throw new Error('A backup could not be taken, so nothing was removed. Check the backup folder in Settings.');}
-      pendingReset={userId:user.id,ticket:issueResetTicket(saved),path:saved};
+      catch(error){console.warn(`[reset] backup before deleting records failed: ${error.message}`);throw new Error('A backup could not be taken, so nothing was removed. Check the backup folder in Settings.');}
+      pendingReset={userId:user.id,ticket:issueResetTicket(saved),path:saved,book};
       return {backup:saved,step:'backup'};
     }
     const pending=pendingReset;
     pendingReset=null;
-    if(!pending||pending.userId!==user.id||String(pending.path)!==String(p.backup))throw new Error('The backup and the reset did not match. Nothing was removed. Please start again.');
-    const result=service.emptyBooks({...user,__resetTicket:pending.ticket});
+    if(!pending||pending.userId!==user.id||String(pending.path)!==String(p.backup)||pending.book!==book)throw new Error('The backup and the selected data section did not match. Nothing was removed. Please start again.');
+    const result=service.emptyBooks({...user,__resetTicket:pending.ticket},pending.book);
     return {...result,backup:pending.path,step:'done'};
   }
   if(c==='backupChooseFolder'){

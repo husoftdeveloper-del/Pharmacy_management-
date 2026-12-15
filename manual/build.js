@@ -128,7 +128,8 @@ const PS_STEPS = [
 const PS_FAQ = [
   ['زما معلومات چېرې ساتل کیږي؟', 'یوازې پر همدې کمپیوټر، په یوه محلي ډیټابیس کې. هیڅ شی انټرنېټ ته نه لیږل کیږي؛ کله چې اړیکه ونه وي درملتون هماغسې کار کوي.'],
   ['بیک اپ یې څنګه واخلم؟', '<b>ترتیبات</b> ← <b>بیک اپ</b> د ډیټابیس یوه کاپي جوړوي چې په USB کې ساتلی شئ. هره اونۍ یې واخلئ.'],
-  ['ډیټابیس پیرودونکي ته څنګه وسپارم؟', '<b>ترتیبات</b> ← <b>Data</b> ← <b>Save the database</b> ټول ډیټابیس په یوه کتلی شوې فایل کې ساتي چې هماغسې لیږل کیدای شي. په همدې پاڼه کې <b>Reset all data</b> دی، چې هر درمل، پلور، پیرودنه، لګښت، د کارکوونکو ریکارډ او د کار تاریخ ړنګوي او شمېرې بیا له ۱ پیلوي — لومړی بشپړ بیک اپ اخلي او د <b>RESET</b> کلمه ولیکل غواړي، خو ستاسو ننوتل، تنظیمات او جواز پاتې کیږي.'],
+  ['ډیټابیس پیرودونکي ته څنګه وسپارم؟', '<b>ترتیبات</b> ← <b>Data</b> کې د هرې برخې ترڅنګ یې په جلا توګه حذفولی شئ، یا <b>Reset all data</b> وکاروئ. هر ځل لومړی د <b>Getting back in</b> خوندي شوې پوښتنه او ځواب تاییدېږي او بشپړ بیک اپ اخیستل کېږي. غلط ځواب هېڅ نه حذفوي. د پلور او پیرود د تاریخچې سره تړلي درمل او بستې پاتې کېدای شي، څو پخواني رسیدونه مات نه شي؛ ننوتل، تنظیمات او جواز هم خوندي پاتې کېږي.'],
+
   ['جواز پای ته رسېدلی — اوس څه وکړم؟', 'له مالک څخه نوی جواز وغواړه. د ننوتلو په پاڼه کې <b>Renew Serial key</b> کېکاږه، نوی جواز ولیکه او مخکې ځه: درمل، پلور او پیرودونکي هماغسې پاتې کیږي.'],
   ['پیرودونکی ۱ میاشت واخلي او بیا ۱ کال ته بدل شي؟', 'هو. په جواز جنراتور کې د هغه پیرودونکي په قطار کې د <b>Actions</b> لاندې <b>✎ Edit</b> کېکاږه، نوې موده وټاکه او تایید کړه. جنراتور پیرودونکي ته وایي چې د نوي کیلي سره <b>Renew Serial key</b> وکړي؛ هیڅ شی بیا نه لیکل کیږي.'],
   ['په کومه ژبه پرانیستل کیږي؟', 'انګلیسي، پښتو یا دري — د پورتنۍ پټې له مخې، یا په <b>ترتیبات</b> کې ټاکل کیږي. ټول انټرفیس او چاپ شوي بلونه ورسره سم وي.'],
@@ -138,7 +139,8 @@ const PS_FAQ = [
 const faq = [
   ['Where is my data stored?', 'On this computer only, in a local database. Nothing is sent to the internet; the pharmacy keeps working when the connection is down.'],
   ['How do I back it up?', '<b>Settings</b> → <b>Backup</b> writes a copy of the database that you can keep on a USB stick. Do it every week.'],
-  ['How do I hand the database to the client?', '<b>Settings</b> → <b>Data</b> → <b>Save the database</b> writes the whole database into one file, checked before it is handed over, which can be sent to the client as it is. The same tab has <b>Reset all data</b>, which deletes every medicine, sale, purchase, expense, staff record and the activity history, and starts the numbers again at 1 — it writes a full backup first and asks you to type RESET, while your sign-in, settings and licence stay exactly as they are.'],
+  ['How do I hand the database to the client?', '<b>Settings</b> → <b>Data</b> has a separate delete button beside each section, or use <b>Reset all data</b>. Before each deletion, enter the saved question and answer from <b>Getting back in</b>; a full backup is written first, and a wrong answer deletes nothing. Medicines and batches still linked to old sales or purchases may be kept so those invoices remain intact. Your sign-in, settings and licence stay.'],
+
   ['The licence has run out — what now?', 'Ask the owner for a renewed licence. On the sign-in screen press <b>Renew Serial key</b>, paste the new licence and continue: the medicines, sales and customers stay exactly as they were.'],
   ['Can a customer buy 1 month and later move to 1 year?', 'Yes. In the License Generator press <b>✎ Edit</b> in the <b>Actions</b> column of that customer\'s row, choose the new duration and confirm. The generator asks the customer to press <b>Renew Serial key</b> with the new key; nothing is re-entered.'],
   ['Which language does it open in?', 'English, Pashto (پښتو) or Dari (دری) — switched from the top bar, or chosen in <b>Settings</b>. The whole interface and the printed invoices follow it.'],

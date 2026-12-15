@@ -443,6 +443,29 @@ export async function render(root,params={}){
 
   /* The last word before the books are emptied: the copy that was written, its
      path in full, and what stays. Nothing is removed until this is answered. */
+  const askDeleteChallenge = async () => {
+    const recovery = await api('recoveryStatus');
+    if (!recovery?.question) throw new Error(t('deleteRecoveryMissing'));
+    return new Promise(resolve => {
+      const dialog = modal(t('deleteChallengeTitle'), `
+        <div class="confirm-message"><p>${e(t('deleteChallengeHint'))}</p></div>
+        <div class="form-grid">
+          <label class="field"><span>${e(t('recoveryQuestionLabel'))}</span><input id="delete-question" type="text" autocomplete="off" placeholder="${e(recovery.question)}"></label>
+          <label class="field"><span>${e(t('recoveryAnswerLabel'))}</span><input id="delete-answer" type="password" autocomplete="off" placeholder="${e(t('deleteAnswerPlaceholder'))}"></label>
+        </div>
+        <div class="form-error" role="alert"></div>
+        <footer class="form-footer">${button(t('cancel'),'','secondary','data-cancel')}${button(t('confirm'),'shield','primary','id="delete-challenge-go"')}</footer>`);
+      const root = dialog.root;
+      const finish = value => { dialog.close(); resolve(value); };
+      root.querySelector('[data-cancel]').onclick = () => finish(null);
+      root.querySelector('#delete-challenge-go').onclick = () => finish({
+        question: root.querySelector('#delete-question').value,
+        answer: root.querySelector('#delete-answer').value
+      });
+      root.querySelector('#delete-question').focus();
+    });
+  };
+
   const confirmResetBackup = backup => new Promise(resolve => {
     const dialog = modal(t('emptyConfirmBackup'), `
       <div class="confirm-message">
@@ -512,6 +535,7 @@ export async function render(root,params={}){
       <div class="data-rows">
         ${BOOK_KEYS.map(key=>`<div class="data-row">
           <div class="data-copy"><strong>${e(bookLabel(key))}</strong><small id="book-count-${key}">${e(bookLine(key))}</small></div>
+          ${admin?button(t('deleteBook'),'trash','secondary',`data-empty-book="${key}"`):''}
         </div>`).join('')}
       </div>
       <p class="backup-last"><em>${e(t('emptyBackup'))}</em></p>
@@ -835,27 +859,36 @@ export async function render(root,params={}){
       body.querySelector('#restore-now')?.addEventListener('click',()=>run(async()=>{
         if(await confirmAction(t('restore'),t('restoreConfirm'))){const result=await api('restore');if(!result.cancelled)toast(t('success'));}
       }));
-      /* Empty the books. The shell writes a full copy first, so the day before is
-         always one Restore away. */
+      /* Each book can be removed on its own. The shell verifies the saved
+         Getting back in question and answer, writes a full backup, and only then
+         accepts the one-time ticket for the selected section. */
       loadBookCounts();
-      body.querySelector('#empty-books')?.addEventListener('click',()=>run(async()=>{
-        if(bookCounts && !Object.values(bookCounts).some(n=>Number(n)>0)){ toast(t('emptyNothing'),'error'); return; }
-        if(!await askReset()) return;
-        /* Two steps, in this order: the copy is written first and its path is put
-           in front of the customer; only when he presses the second button are
-           the rows removed. The service checks the ticket that second call
-           carries, so no path exists to an empty database without a copy. */
-        const first = await api('emptyBooks');
+      const deleteBook = async (book, challenge) => {
+        if(bookCounts && !Number(bookCounts[book]||0)){ toast(t('emptyNothing'),'error'); return; }
+        const first = await api('emptyBooks',{book,...challenge});
         if(first?.step==='empty'){ toast(t('emptyNothing'),'error'); return; }
         if(first?.step!=='backup')return;
         if(!await confirmResetBackup(first.backup)) return;
-        const result = await api('emptyBooks',{backup:first.backup});
+        const result = await api('emptyBooks',{book,backup:first.backup});
         if(result?.step!=='done')return;
-        toast(`${Number(result.total)||0} ${t('records')}`);
+        const removed=Number(result.total)||0;
+        toast(`${removed} ${t('records')}${result.preserved?` · ${t('deleteBookPreserved')}`:''}`);
         bookCounts = null;
         await loadBackupInfo();
         await paint();
+      };
+      body.querySelector('#empty-books')?.addEventListener('click',()=>run(async()=>{
+        if(bookCounts && !Object.values(bookCounts).some(n=>Number(n)>0)){ toast(t('emptyNothing'),'error'); return; }
+        if(!await askReset()) return;
+        const challenge=await askDeleteChallenge();
+        if(!challenge)return;
+        await deleteBook('all',challenge);
       }));
+      body.querySelectorAll('[data-empty-book]').forEach(buttonEl=>buttonEl.addEventListener('click',()=>run(async()=>{
+        const challenge=await askDeleteChallenge();
+        if(!challenge)return;
+        await deleteBook(buttonEl.dataset.emptyBook,challenge);
+      })));
       body.querySelector('#export-db')?.addEventListener('click',()=>run(async()=>{
         const result=await api('exportDatabase');
         if(result.cancelled)return;
