@@ -142,7 +142,7 @@ test('the screen and the shell are wired: counts, a button, a backup first, one 
   assert.doesNotMatch(service, /Paracetamol 500mg|Ahmad Karimi|Kabul Health Supplies/, 'no sample rows in the service');
   // The Data tab carries the button, its live counts and the export.
   assert.match(settings, /id="empty-books"/, 'the button is there');
-  assert.match(settings, /api\('emptyBooks'\)/, 'and calls the shell');
+  assert.match(settings, /api\('emptyBooks',/, 'and calls the shell');
   assert.match(settings, /api\('bookCounts'\)/, 'with a live count');
   assert.match(settings, /id="export-db"/, 'the client copy has its own button');
   assert.match(settings, /api\('exportDatabase'\)/, 'and its own channel');
@@ -159,12 +159,12 @@ test('the screen and the shell are wired: counts, a button, a backup first, one 
   const removal = main.indexOf('service.emptyBooks({...user', at);
   assert.ok(at > 0 && backup > at && firstAnswer > backup && removal > firstAnswer, 'backup, then a ticket, then removal');
   assert.match(main, /issueResetTicket\(/, 'the ticket comes from the written copy');
-  assert.match(main, /if\(!pending\|\|pending\.userId!==user\.id\|\|String\(pending\.path\)!==String\(p\.backup\)\)/, 'the second call has to name that copy, for the same administrator');
+  assert.match(main, /if\(!pending\|\|pending\.userId!==user\.id\|\|String\(pending\.path\)!==String\(p\.backup\)\|\|pending\.book!==book\)/, 'the second call has to name that copy and section, for the same administrator');
   assert.match(settings, /confirmResetBackup\(first\.backup\)/, 'the path is put in front of the customer first');
   assert.match(main, /c==='exportDatabase'/, 'the export is routed');
   assert.match(main, /backupDatabase\(db,target\)/, 'and checked before it is handed over');
   // Deleting every row is by table, in the order the schema asks for.
-  assert.match(service, /emptyOrder\(\)/);
+  assert.match(service, /emptyOrder\(selectedTables/);
   assert.match(service, /PRAGMA foreign_key_list/);
 });
 
@@ -223,7 +223,7 @@ test('the reset refuses to run when no backup could be taken', () => {
   // main.js takes the copy and stops there: nothing is deleted without a way back.
   const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
   const at = main.indexOf("c==='emptyBooks'");
-  const block = main.slice(at, at + 1200);
+  const block = main.slice(at, at + 2400);
   const backup = block.indexOf('autoBackup.run(');
   const failed = block.indexOf('throw new Error', backup);
   const removal = block.indexOf('service.emptyBooks(');
@@ -277,7 +277,7 @@ test('the shell answers in two steps and names the copy in between', () => {
   assert.match(block, /step:'done'/, 'and only then are the rows removed');
   // The page shows the path before asking the second question.
   assert.match(settings, /confirmResetBackup\(first\.backup\)/, 'the customer sees the copy');
-  assert.match(settings, /api\('emptyBooks',\{backup:first\.backup\}\)/, 'and the second call names it');
+  assert.match(settings, /api\('emptyBooks',\{book,backup:first\.backup\}\)/, 'and the second call names both section and copy');
   assert.match(settings, /emptyBackupWritten/, 'the dialog says a copy was written');
 });
 
@@ -349,4 +349,65 @@ test('a ticket the process forgot is honoured only when its copy is on disk', ()
     db2.close();
     fs.rmSync(empty, { recursive: true, force: true });
   }
+});
+
+test('selective deletion requires the saved Getting back in question and answer', (t) => {
+  const { s, admin } = shop(t);
+  tradingDay(s, admin);
+  assert.throws(() => s.verifyResetAnswer(admin, { question: 'Wrong question?', answer: 'Zarmina' }), /Getting back in/i, 'accounts without recovery setup cannot delete');
+  s.saveRecovery(admin, { question: 'What was my first school?', answer: 'Istiqlal' });
+  assert.throws(() => s.verifyResetAnswer(admin, { question: 'What was my first school?', answer: 'Wrong' }), /Your answer is incorrect\./i);
+  assert.throws(() => s.verifyResetAnswer(admin, { question: 'Wrong question?', answer: 'Istiqlal' }), /Your answer is incorrect\./i);
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM sales').n, 1, 'wrong answers do not remove data');
+  assert.equal(s.verifyResetAnswer(admin, { question: '  WHAT WAS MY FIRST SCHOOL? ', answer: ' istiqlal ' }), true);
+});
+
+test('a selected book clears its section, protects linked history, and leaves other books alone', (t) => {
+  const { s, admin } = shop(t);
+  tradingDay(s, admin);
+  s.saveRecovery(admin, { question: 'What was my first school?', answer: 'Istiqlal' });
+  s.verifyResetAnswer(admin, { question: 'What was my first school?', answer: 'Istiqlal' });
+  const ticket = issueResetTicket('/tmp/pharmacy-selective-backup.sqlite');
+  const result = s.emptyBooks({ ...admin, __resetTicket: ticket }, 'medicines');
+  assert.equal(result.book, 'medicines');
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM stock_movements').n, 0, 'stock movements are removed');
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM sales').n, 1, 'sales are untouched');
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM purchases').n, 1, 'purchases are untouched');
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM medicines').n, 1, 'medicine referenced by invoices is kept');
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM batches').n, 1, 'batch referenced by invoices is kept');
+  assert.ok(result.preserved >= 2, 'the UI can disclose that linked historical rows stayed');
+});
+
+test('a selected sales book clears sales and customers without clearing purchases or supplier payments', (t) => {
+  const { s, admin } = shop(t);
+  tradingDay(s, admin);
+  const purchaseId=s.get('SELECT id FROM purchases LIMIT 1').id;
+  const supplierId=s.get('SELECT id FROM suppliers LIMIT 1').id;
+  const payment=s.run("INSERT INTO payments(party_type,party_id,direction,amount,account_id,method) VALUES('supplier',?,'out',5,1,'cash')",supplierId);
+  s.run("INSERT INTO payment_allocations(payment_id,invoice_type,invoice_id,amount) VALUES(?,'purchase',?,5)",payment.lastInsertRowid,purchaseId);
+  const ticket = issueResetTicket('/tmp/pharmacy-sales-backup.sqlite');
+  s.emptyBooks({ ...admin, __resetTicket: ticket }, 'sales');
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM sales').n, 0);
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM customers').n, 0);
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM purchases').n, 1);
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM suppliers').n, 1);
+  assert.equal(s.get("SELECT COUNT(*) AS n FROM payments WHERE party_type='supplier'").n, 1, 'unselected supplier payments stay');
+  assert.equal(s.get("SELECT COUNT(*) AS n FROM payment_allocations WHERE invoice_type='purchase'").n, 1, 'their invoice allocation stays');
+});
+
+test('a selected purchases book clears supplier payments but preserves customer payments', (t) => {
+  const { s, admin } = shop(t);
+  tradingDay(s, admin);
+  const saleId=s.get('SELECT id FROM sales LIMIT 1').id;
+  const customerId=s.get('SELECT id FROM customers LIMIT 1').id;
+  const payment=s.run("INSERT INTO payments(party_type,party_id,direction,amount,account_id,method) VALUES('customer',?,'in',5,1,'cash')",customerId);
+  s.run("INSERT INTO payment_allocations(payment_id,invoice_type,invoice_id,amount) VALUES(?,'sale',?,5)",payment.lastInsertRowid,saleId);
+  const ticket = issueResetTicket('/tmp/pharmacy-purchases-backup.sqlite');
+  s.emptyBooks({ ...admin, __resetTicket: ticket }, 'purchases');
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM purchases').n, 0);
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM suppliers').n, 0);
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM sales').n, 1);
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM customers').n, 1);
+  assert.equal(s.get("SELECT COUNT(*) AS n FROM payments WHERE party_type='customer'").n, 1, 'unselected customer payments stay');
+  assert.equal(s.get("SELECT COUNT(*) AS n FROM payment_allocations WHERE invoice_type='sale'").n, 1, 'their invoice allocation stays');
 });

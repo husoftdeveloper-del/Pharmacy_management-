@@ -124,8 +124,16 @@ class PharmacyService {
     const counts = {};
     for (const book of BOOKS) {
       counts[book.key] = book.tables
+        .filter((table) => !['payments','payment_allocations'].includes(table))
         .filter((table) => this.get("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table))
         .reduce((total, table) => total + Number(this.get(`SELECT COUNT(*) AS n FROM ${table}`).n), 0);
+      if (book.key === 'sales') {
+        counts.sales += Number(this.get("SELECT COUNT(*) AS n FROM payments WHERE party_type='customer'").n);
+        counts.sales += Number(this.get("SELECT COUNT(*) AS n FROM payment_allocations WHERE invoice_type='sale' OR payment_id IN (SELECT id FROM payments WHERE party_type='customer')").n);
+      } else if (book.key === 'purchases') {
+        counts.purchases += Number(this.get("SELECT COUNT(*) AS n FROM payments WHERE party_type='supplier'").n);
+        counts.purchases += Number(this.get("SELECT COUNT(*) AS n FROM payment_allocations WHERE invoice_type='purchase' OR payment_id IN (SELECT id FROM payments WHERE party_type='supplier')").n);
+      }
     }
     counts.history = RESET_EXTRA
       .filter((table) => this.get("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table))
@@ -135,8 +143,8 @@ class PharmacyService {
   /* Delete order, read from the schema: a table is emptied before every table it
      points at. Written by hand this breaks the moment a column is added, and it
      has to stay right for years. */
-  emptyOrder() {
-    const tables = [...BOOKS.flatMap((book) => book.tables), ...RESET_EXTRA]
+  emptyOrder(selectedTables = [...BOOKS.flatMap((book) => book.tables), ...RESET_EXTRA]) {
+    const tables = [...new Set(selectedTables)]
       .filter((table) => this.get("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table));
     const children = new Map(tables.map((table) => [table, []]));
     for (const table of tables) {
@@ -174,9 +182,31 @@ class PharmacyService {
 
      A copy of the whole database is written first (main.js), so the day before is
      one Restore away. */
-  emptyBooks(user) {
+  verifyResetAnswer(user, input = {}) {
     this.require(user,'settings',true);
     if (user.role !== 'admin') fail('Only an administrator can reset the data.');
+    const row = this.get('SELECT recovery_question,recovery_hash FROM users WHERE id=?', user.id);
+    const normalize = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const question = normalize(input.question);
+    const answer = normalize(input.answer);
+    if (!row?.recovery_question || !row.recovery_hash) fail('Set a question under Getting back in before deleting records.');
+    if (question !== normalize(row.recovery_question) || !answer || !verifyPassword(answer, row.recovery_hash)) {
+      fail('Your answer is incorrect.');
+    }
+    return true;
+  }
+  emptyBooks(user, bookKey = 'all') {
+    this.require(user,'settings',true);
+    if (user.role !== 'admin') fail('Only an administrator can reset the data.');
+    const selected = bookKey === 'all' ? [...BOOKS, { key: 'history', tables: RESET_EXTRA }] :
+      bookKey === 'history' ? [{ key: 'history', tables: RESET_EXTRA }] :
+      BOOKS.filter(book => book.key === bookKey);
+    if (!selected.length) fail('Choose a valid data section.');
+    const selectedKeys = selected.map(book => book.key);
+    const tablesToEmpty = [...new Set([
+      ...selected.flatMap(book => book.tables),
+      ...(bookKey === 'purchases' ? ['payment_allocations','payments'] : [])
+    ])];
     /* A reset only makes sense after a copy has been written: the day before is
        then one Restore away. The copy is taken by the main process, and the
        proof that it exists arrives as this ticket, made in the same second from
@@ -194,7 +224,7 @@ class PharmacyService {
       if (!named || !require('node:fs').existsSync(named)) fail('A backup has to be written before the data can be reset. Try again.');
     }
     reset_tickets.delete(proof);
-    const order = this.emptyOrder();
+    const order = this.emptyOrder(tablesToEmpty);
     return transaction(this.db, () => {
       /* The activity log is write-once: triggers refuse every UPDATE and DELETE,
          which is what makes it trustworthy in ordinary use. A reset is the one
@@ -202,14 +232,38 @@ class PharmacyService {
          yesterday's sales - so the delete trigger is lifted for the length of the
          transaction and put back exactly as it was. If anything fails, the
          transaction rolls back and the triggers come back with it. */
-      const auditTriggers = this.all("SELECT name, sql FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_logs'");
+      const clearsHistory = tablesToEmpty.includes('audit_logs');
+      const auditTriggers = clearsHistory ? this.all("SELECT name, sql FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_logs'") : [];
       if (auditTriggers.length) {
         for (const trigger of auditTriggers) this.db.exec(`DROP TRIGGER IF EXISTS ${trigger.name}`);
       }
       const removed = {};
       let total = 0;
+      const knownTables = this.all("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").map(row => row.name);
+      const quote = name => `"${String(name).replaceAll('"', '""')}"`;
       for (const table of order) {
-        const changed = Number(this.run(`DELETE FROM ${table}`).changes) || 0;
+        // When another book still points at a medicine, batch, customer, etc.,
+        // retain only that referenced parent row rather than break its history.
+        const keepReferenced = [];
+        for (const child of knownTables) {
+          for (const key of this.all(`PRAGMA foreign_key_list(${quote(child)})`)) {
+            if (key.table !== table) continue;
+            let parentKey = key.to;
+            if (!parentKey) parentKey = this.all(`PRAGMA table_info(${quote(table)})`).find(column => column.pk)?.name;
+            if (!parentKey) continue;
+            const pairs = this.all(`PRAGMA foreign_key_list(${quote(child)})`).filter(item => item.id === key.id);
+            const match = pairs.map(item => `ref.${quote(item.from)} = ${quote(table)}.${quote(item.to || parentKey)}`).join(' AND ');
+            if (match) keepReferenced.push(`NOT EXISTS (SELECT 1 FROM ${quote(child)} AS ref WHERE ${match})`);
+          }
+        }
+        let scope = '';
+        if (bookKey === 'sales' && table === 'payments') scope = "party_type='customer'";
+        if (bookKey === 'purchases' && table === 'payments') scope = "party_type='supplier'";
+        if (bookKey === 'sales' && table === 'payment_allocations') scope = "invoice_type='sale' OR payment_id IN (SELECT id FROM payments WHERE party_type='customer')";
+        if (bookKey === 'purchases' && table === 'payment_allocations') scope = "invoice_type='purchase' OR payment_id IN (SELECT id FROM payments WHERE party_type='supplier')";
+        const conditions = [...(scope ? [`(${scope})`] : []), ...keepReferenced];
+        const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
+        const changed = Number(this.run(`DELETE FROM ${quote(table)}${where}`).changes) || 0;
         if (changed) { removed[table] = changed; total += changed; }
       }
       // Every guarantee comes back before anything else is written.
@@ -217,12 +271,20 @@ class PharmacyService {
       // AUTOINCREMENT tables count on in sqlite_sequence; a fresh start begins at
       // 1 again. Only the emptied tables are touched.
       const sequences = this.get("SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'")
-        ? order.filter((table) => this.run('DELETE FROM sqlite_sequence WHERE name=?', table).changes)
+        ? order.filter((table) => this.get(`SELECT COUNT(*) AS n FROM ${quote(table)}`).n === 0 && this.run('DELETE FROM sqlite_sequence WHERE name=?', table).changes)
         : [];
       // One line in the new, empty history: who did this, and when - the first
       // entry of the new start rather than a memory of the old one.
-      audit(this.db, user, 'reset_data', 'database', BOOKS.map((book) => book.key).join(','), { rows: total, sequences: sequences.length });
-      return { removed, total, sequences };
+      const preserved = order.reduce((sum, table) => {
+        let scope = '';
+        if (bookKey === 'sales' && table === 'payments') scope = " WHERE party_type='customer'";
+        if (bookKey === 'purchases' && table === 'payments') scope = " WHERE party_type='supplier'";
+        if (bookKey === 'sales' && table === 'payment_allocations') scope = " WHERE invoice_type='sale' OR payment_id IN (SELECT id FROM payments WHERE party_type='customer')";
+        if (bookKey === 'purchases' && table === 'payment_allocations') scope = " WHERE invoice_type='purchase' OR payment_id IN (SELECT id FROM payments WHERE party_type='supplier')";
+        return sum + Number(this.get(`SELECT COUNT(*) AS n FROM ${quote(table)}${scope}`).n);
+      }, 0);
+      audit(this.db, user, bookKey === 'all' ? 'reset_data' : 'delete_data_section', 'database', selectedKeys.join(','), { rows: total, sequences: sequences.length });
+      return { removed, total, preserved, book: bookKey, sequences };
     });
   }
   bootstrap() { return { initialized: !!this.get('SELECT id FROM users LIMIT 1'), pharmacyName: this.setting('pharmacy_name'), appName: this.setting('app_name'), appLogo: this.setting('app_logo') }; }
