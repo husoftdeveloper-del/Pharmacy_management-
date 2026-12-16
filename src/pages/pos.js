@@ -286,8 +286,7 @@ export async function render(root){
       await search();
       drawCart();
       try{
-        const pdf=await api('receipt',{id:result.id});
-        if(!pdf.cancelled)toast(pdf.path);
+        await api('receipt',{id:result.id});
       }catch(error){toast(`${t('saleSavedPdfFailed')}: ${error.message}`,'error');}
     }finally{busy=false;drawCart();}
   };

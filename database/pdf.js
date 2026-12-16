@@ -200,5 +200,27 @@ async function printReceipt(data,preferences){
   try{await win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html));return await win.webContents.printToPDF({printBackground:true,pageSize,margins});}
   finally{win.destroy();}
 }
-module.exports={renderPDF,receiptHTML};
+
+// Complete sale prints directly to the computer's default printer. Unlike
+// renderPDF(), this path never opens a file-save dialog or creates a PDF file.
+async function printReceiptToPrinter(data,preferences={}){
+  const paper=['80mm','58mm','A4'].includes(preferences.receipt_paper)?preferences.receipt_paper:'80mm';
+  const html=`<!doctype html><html><head><meta charset="utf-8"><style>${RECEIPT_CSS}</style></head><body>${receiptHTML(data,preferences)}</body></html>`;
+  const {BrowserWindow}=require('electron');
+  const win=new BrowserWindow({show:false,width:900,height:900,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,javascriptEnabled:true}});
+  try{
+    await win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html));
+    // Thermal receipt rolls should stop after the content instead of feeding a
+    // full A4-length page. Chromium reports CSS pixels; Electron expects microns.
+    const pageSize=paper==='A4'?'A4':{
+      width:paper==='58mm'?58000:80000,
+      height:Math.max(50000,Math.ceil(Number(await win.webContents.executeJavaScript('Math.max(document.body.scrollHeight,document.documentElement.scrollHeight)'))*25400/96)+8000)
+    };
+    await new Promise((resolve,reject)=>win.webContents.print({silent:true,printBackground:true,pageSize,marginsType:1},(success,failureReason)=>{
+      if(success)resolve();else reject(new Error(failureReason||'The receipt could not be sent to the printer.'));
+    }));
+    return {printed:true};
+  }finally{win.destroy();}
+}
+module.exports={renderPDF,receiptHTML,printReceiptToPrinter};
 
