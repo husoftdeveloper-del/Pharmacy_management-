@@ -180,15 +180,19 @@ $generatorVersion = '2.3.12'
 # and its minimum size - the cautious way.
 $setupSize = 0
 
-$versionFile = Join-Path $repoRoot 'src/scripts/version.js'
-if (Test-Path $versionFile) {
-  $text = Get-Content $versionFile -Raw
-  if ($text -match "APP_VERSION='([^']+)'") { $pharmacyVersion = $Matches[1] }
-  if ($text -match "APP_BUILD='(build\.\d+)'") { $buildLabel = $Matches[1] }
-}
-$generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json'
-if (Test-Path $generatorPackage) {
-  $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
+# A published GitHub release wins over a stale checkout. The checkout only
+# supplies numbers when the release lookup was unavailable.
+if (-not $found -or -not $found.Build) {
+  $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
+  if (Test-Path $versionFile) {
+    $text = Get-Content $versionFile -Raw
+    if ($text -match "APP_VERSION='([^']+)'") { $pharmacyVersion = $Matches[1] }
+    if ($text -match "APP_BUILD='(build\.\d+)'") { $buildLabel = $Matches[1] }
+  }
+  $generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json'
+  if (Test-Path $generatorPackage) {
+    $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
+  }
 }
 # build.152 -> 152, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')

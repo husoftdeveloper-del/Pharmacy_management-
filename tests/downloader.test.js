@@ -210,17 +210,16 @@ test('a slow line shows its progress instead of looking hung', () => {
   assert.match(embedded, /\[Net\.HttpWebRequest\]::Create\(\$Url\)/, 'it follows the release redirect to storage');
 });
 
-test('it asks GitHub which build is the newest, so a Desktop copy never goes stale', () => {
-  // The owner's copy knows build.85 / 2.3.9 only because it is old. A new copy
-  // must not depend on the numbers written inside it.
+test('it downloads the newest published build even when the checkout is older', () => {
   assert.match(embedded, /api\.github\.com\/repos\/\$repo\/releases/);
   assert.match(embedded, /Sort-Object \{ \[int\]\(\$_\.[^)]*build[^)]*', ''\) \} -Descending/);
   assert.match(embedded, /\$found\.Build = 'build\.'/, 'the newest published build wins');
   assert.match(embedded, /if \(\$generator\) \{ \$found\.Generator/, 'the newest generator wins');
-  // A network problem must not stop the download: the built-in numbers are used.
+  // A local checkout may only provide fallback numbers if GitHub cannot report a release.
+  assert.match(embedded, /if \(-not \$found -or -not \$found\.Build\) \{[\s\S]*?src\/scripts\/version\.js/);
   assert.ok(embedded.includes('$found = Get-NewestBuild') && embedded.includes('} catch {'), 'the lookup is guarded');
   assert.match(embedded, /using the numbers this copy was made with/);
-  assert.match(embedded, /\$env:GETLATEST_REPO/, 'a repository copy is the final answer when it is there');
+  assert.match(embedded, /\$env:GETLATEST_REPO/, 'local checkout path is used only for fallback');
 });
 
 test('the text it prints is plain ASCII, so the console never shows A-with-a-dot', () => {
