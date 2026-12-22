@@ -3,614 +3,614 @@
 > node --test tests/*.test.js
 
 TAP version 13
-# (node:7580) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:7828) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: the programme picture is kept with the settings, so a backup carries it
 ok 1 - the programme picture is kept with the settings, so a backup carries it
   ---
-  duration_ms: 1411.5194
+  duration_ms: 1978.8036
   type: 'test'
   ...
 # Subtest: nothing but a real picture can be used as the mark
 ok 2 - nothing but a real picture can be used as the mark
   ---
-  duration_ms: 1376.3558
+  duration_ms: 1780.5844
   type: 'test'
   ...
 # Subtest: the Pharmacy tab offers the picture beside the programme name
 ok 3 - the Pharmacy tab offers the picture beside the programme name
   ---
-  duration_ms: 1.3788
+  duration_ms: 1.0465
   type: 'test'
   ...
 # Subtest: the corner of the window draws the picture, and the fallback mark otherwise
 ok 4 - the corner of the window draws the picture, and the fallback mark otherwise
   ---
-  duration_ms: 2.6197
+  duration_ms: 1.9721
   type: 'test'
   ...
-# (node:3640) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:4272) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: the default folder sits inside the user Documents folder
 ok 5 - the default folder sits inside the user Documents folder
   ---
-  duration_ms: 0.874
+  duration_ms: 1.3043
   type: 'test'
   ...
 # Subtest: file names carry the day, and a close copy is unique to the second
 ok 6 - file names carry the day, and a close copy is unique to the second
   ---
-  duration_ms: 0.8253
+  duration_ms: 1.2048
   type: 'test'
   ...
 # Subtest: the daily copy runs once per calendar day
 ok 7 - the daily copy runs once per calendar day
   ---
-  duration_ms: 1633.5262
+  duration_ms: 1886.834
   type: 'test'
   ...
 # Subtest: closing and manual copies are always new files
 ok 8 - closing and manual copies are always new files
   ---
-  duration_ms: 1365.5345
+  duration_ms: 1849.2069
   type: 'test'
   ...
 # Subtest: old copies are pruned and foreign files are never touched
 ok 9 - old copies are pruned and foreign files are never touched
   ---
-  duration_ms: 4428.8714
+  duration_ms: 6486.4532
   type: 'test'
   ...
 # Subtest: copies to keep is clamped to a sane range
 ok 10 - copies to keep is clamped to a sane range
   ---
-  duration_ms: 0.5733
+  duration_ms: 0.5524
   type: 'test'
   ...
 # Subtest: a backup of the real database can be validated as a restore source
 ok 11 - a backup of the real database can be validated as a restore source
   ---
-  duration_ms: 1545.4593
+  duration_ms: 3438.6288
   type: 'test'
   ...
-# (node:2712) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:5012) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: the bill prints the time on a 12-hour clock
 ok 12 - the bill prints the time on a 12-hour clock
   ---
-  duration_ms: 2.4822
+  duration_ms: 2.6898
   type: 'test'
   ...
 # Subtest: the pharmacy name typed in Settings is the name printed on the bill
 ok 13 - the pharmacy name typed in Settings is the name printed on the bill
   ---
-  duration_ms: 1507.9422
+  duration_ms: 2073.6183
   type: 'test'
   ...
 # Subtest: the programme name can be changed, and the sidebar and sign-in screen follow it
 ok 14 - the programme name can be changed, and the sidebar and sign-in screen follow it
   ---
-  duration_ms: 1428.7397
+  duration_ms: 1726.0077
   type: 'test'
   ...
 # Subtest: the printed bill and the sales history show one time for one sale
 ok 15 - the printed bill and the sales history show one time for one sale
   ---
-  duration_ms: 66.9772
+  duration_ms: 68.4504
   type: 'test'
   ...
 # Subtest: a sale that happens after midnight in Kabul keeps the local day on the bill
 ok 16 - a sale that happens after midnight in Kabul keeps the local day on the bill
   ---
-  duration_ms: 135.482
+  duration_ms: 128.6598
   type: 'test'
   ...
 # Subtest: a day without a time is printed as it is
 ok 17 - a day without a time is printed as it is
   ---
-  duration_ms: 108.2606
+  duration_ms: 62.4368
   type: 'test'
   ...
-# (node:9904) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:1604) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: a refunded sale leaves Cash In at what stayed in the drawer
 ok 18 - a refunded sale leaves Cash In at what stayed in the drawer
   ---
-  duration_ms: 1565.8801
+  duration_ms: 1483.8224
   type: 'test'
   ...
 # Subtest: a credit return never touches Cash In, because no money crossed the counter
 ok 19 - a credit return never touches Cash In, because no money crossed the counter
   ---
-  duration_ms: 1843.8906
+  duration_ms: 2815.0234
   type: 'test'
   ...
 # Subtest: sales that were never returned are untouched by the change
 ok 20 - sales that were never returned are untouched by the change
   ---
-  duration_ms: 1652.0122
+  duration_ms: 3652.2005
   type: 'test'
   ...
 # Subtest: the page says why Cash In is smaller, and the spreadsheet shows both halves
 ok 21 - the page says why Cash In is smaller, and the spreadsheet shows both halves
   ---
-  duration_ms: 1.6472
+  duration_ms: 1.596
   type: 'test'
   ...
 # Subtest: ten days left on day one, then nine, eight ... the countdown the owner asked for
 ok 22 - ten days left on day one, then nine, eight ... the countdown the owner asked for
   ---
-  duration_ms: 4.0438
+  duration_ms: 4.3181
   type: 'test'
   ...
 # Subtest: the sentences are the ones a pharmacist reads
 ok 23 - the sentences are the ones a pharmacist reads
   ---
-  duration_ms: 1.124
+  duration_ms: 1.3747
   type: 'test'
   ...
 # Subtest: a lifetime licence and a licence ending at a time
 ok 24 - a lifetime licence and a licence ending at a time
   ---
-  duration_ms: 13.9135
+  duration_ms: 9.8753
   type: 'test'
   ...
 # Subtest: a machine with no licence says nothing rather than "0 days left"
 ok 25 - a machine with no licence says nothing rather than "0 days left"
   ---
-  duration_ms: 0.1545
+  duration_ms: 0.1891
   type: 'test'
   ...
 # Subtest: the days are counted by UTC day number, so a late evening is still that day
 ok 26 - the days are counted by UTC day number, so a late evening is still that day
   ---
-  duration_ms: 0.809
+  duration_ms: 0.9282
   type: 'test'
   ...
 # Subtest: the Settings page shows it, under the key, in every language
 ok 27 - the Settings page shows it, under the key, in every language
   ---
-  duration_ms: 3.2626
+  duration_ms: 3.4225
   type: 'test'
   ...
-# (node:9900) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:5628) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: 100 sale with 50 paid, 100 more on credit, then a return — the balance runs 50 → 150 → 110
 ok 28 - 100 sale with 50 paid, 100 more on credit, then a return — the balance runs 50 → 150 → 110
   ---
-  duration_ms: 1640.9496
+  duration_ms: 1662.4163
   type: 'test'
   ...
 # Subtest: a later payment and a cash refund land in the right totals
 ok 29 - a later payment and a cash refund land in the right totals
   ---
-  duration_ms: 1927.8307
+  duration_ms: 3843.3484
   type: 'test'
   ...
 # Subtest: an opening balance is part of the balance and the statement starts with it
 ok 30 - an opening balance is part of the balance and the statement starts with it
   ---
-  duration_ms: 1692.3276
+  duration_ms: 3842.0562
   type: 'test'
   ...
 # Subtest: the Customers page shows the four totals, the statement and its own IPC channel
 ok 31 - the Customers page shows the four totals, the statement and its own IPC channel
   ---
-  duration_ms: 0.5168
+  duration_ms: 0.5452
   type: 'test'
   ...
-# (node:7444) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:4636) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: inventory value is what the shelves cost, not what they sell for
 ok 32 - inventory value is what the shelves cost, not what they sell for
   ---
-  duration_ms: 1717.7498
+  duration_ms: 3794.1346
   type: 'test'
   ...
 # Subtest: estimated profit is what was kept on the goods that actually left
 ok 33 - estimated profit is what was kept on the goods that actually left
   ---
-  duration_ms: 1379.6235
+  duration_ms: 2269.7279
   type: 'test'
   ...
 # Subtest: the cost of a sale is the cost of that delivery, not of a later one
 ok 34 - the cost of a sale is the cost of that delivery, not of a later one
   ---
-  duration_ms: 1782.3442
+  duration_ms: 1814.6232
   type: 'test'
   ...
 # Subtest: the four boxes are drawn in the approved order and open their pages
 ok 35 - the four boxes are drawn in the approved order and open their pages
   ---
-  duration_ms: 1.4958
+  duration_ms: 1.5168
   type: 'test'
   ...
 # Subtest: Estimated Profit exists in the three languages
 ok 36 - Estimated Profit exists in the three languages
   ---
-  duration_ms: 1.1603
+  duration_ms: 1.1768
   type: 'test'
   ...
 # Subtest: the explanation of Inventory Value adds up to the figure in the box
 ok 37 - the explanation of Inventory Value adds up to the figure in the box
   ---
-  duration_ms: 1645.9422
+  duration_ms: 2005.7466
   type: 'test'
   ...
 # Subtest: what moved this month is the purchase, the sale and the restocked return
 ok 38 - what moved this month is the purchase, the sale and the restocked return
   ---
-  duration_ms: 1798.6517
+  duration_ms: 3518.3973
   type: 'test'
   ...
 # Subtest: the Inventory Value box opens the explanation, not the record list
 ok 39 - the Inventory Value box opens the explanation, not the record list
   ---
-  duration_ms: 0.5721
+  duration_ms: 0.5815
   type: 'test'
   ...
 # Subtest: nilai inventaris dijelaskan dengan angka yang sama di tiga bahasa pun tetap satu
 ok 40 - nilai inventaris dijelaskan dengan angka yang sama di tiga bahasa pun tetap satu
   ---
-  duration_ms: 4.0432
+  duration_ms: 4.0559
   type: 'test'
   ...
 # Subtest: every channel the explanation asks for is allowed through the preload
 ok 41 - every channel the explanation asks for is allowed through the preload
   ---
-  duration_ms: 0.6773
+  duration_ms: 0.6944
   type: 'test'
   ...
-# (node:9224) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:3388) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: first-run setup, salted password hashing, login and role permissions
 ok 42 - first-run setup, salted password hashing, login and role permissions
   ---
-  duration_ms: 2146.2986
+  duration_ms: 4159.0948
   type: 'test'
   ...
 # Subtest: purchase, FEFO sale, exact payment, stock ledger and balanced accounting
 ok 43 - purchase, FEFO sale, exact payment, stock ledger and balanced accounting
   ---
-  duration_ms: 1787.165
+  duration_ms: 1602.4822
   type: 'test'
   ...
 # Subtest: a walk-in sale is paid in full, a named customer may pay part on account
 ok 44 - a walk-in sale is paid in full, a named customer may pay part on account
   ---
-  duration_ms: 1710.0867
+  duration_ms: 2035.8596
   type: 'test'
   ...
 # Subtest: purchase book, supplier book and supplier accounts share one ledger
 ok 45 - purchase book, supplier book and supplier accounts share one ledger
   ---
-  duration_ms: 1804.7909
+  duration_ms: 2871.6858
   type: 'test'
   ...
 # Subtest: label book lists medicines and printing validates copies and barcodes
 ok 46 - label book lists medicines and printing validates copies and barcodes
   ---
-  duration_ms: 1779.4901
+  duration_ms: 3809.56
   type: 'test'
   ...
 # Subtest: price list shows shelf quantity, both prices and profit per medicine
 ok 47 - price list shows shelf quantity, both prices and profit per medicine
   ---
-  duration_ms: 1757.3662
+  duration_ms: 2909.7409
   type: 'test'
   ...
 # Subtest: editing a medicine updates the same row and never collides on its barcode
 ok 48 - editing a medicine updates the same row and never collides on its barcode
   ---
-  duration_ms: 1720.5109
+  duration_ms: 2384.004
   type: 'test'
   ...
 # Subtest: the edit form can add stock through a new batch, booked as an adjustment
 ok 49 - the edit form can add stock through a new batch, booked as an adjustment
   ---
-  duration_ms: 1643.6826
+  duration_ms: 4534.0358
   type: 'test'
   ...
 # Subtest: new medicine form saves the catalogue entry with its opening stock
 ok 50 - new medicine form saves the catalogue entry with its opening stock
   ---
-  duration_ms: 1611.3152
+  duration_ms: 3571.4792
   type: 'test'
   ...
 # Subtest: medicine catalogue and inventory stock are separate views of the same data
 ok 51 - medicine catalogue and inventory stock are separate views of the same data
   ---
-  duration_ms: 1891.2462
+  duration_ms: 3567.1529
   type: 'test'
   ...
 # Subtest: customer book lists email, status and ledger balance for every customer
 ok 52 - customer book lists email, status and ledger balance for every customer
   ---
-  duration_ms: 1689.6049
+  duration_ms: 2631.4659
   type: 'test'
   ...
 # Subtest: existing databases gain the customer email column without losing data
 ok 53 - existing databases gain the customer email column without losing data
   ---
-  duration_ms: 1349.2171
+  duration_ms: 1354.4255
   type: 'test'
   ...
 # Subtest: credit limits, customer payment allocation and receivable balance
 ok 54 - credit limits, customer payment allocation and receivable balance
   ---
-  duration_ms: 1672.5708
+  duration_ms: 1632.5958
   type: 'test'
   ...
 # Subtest: sales returns restore stock only when requested and respect original quantities
 ok 55 - sales returns restore stock only when requested and respect original quantities
   ---
-  duration_ms: 1838.389
+  duration_ms: 1922.6396
   type: 'test'
   ...
 # Subtest: purchase returns remove batch stock and reduce supplier payable
 ok 56 - purchase returns remove batch stock and reduce supplier payable
   ---
-  duration_ms: 1403.2689
+  duration_ms: 3194.9185
   type: 'test'
   ...
 # Subtest: supplier payment and operating expenses
 ok 57 - supplier payment and operating expenses
   ---
-  duration_ms: 1390.2847
+  duration_ms: 2636.7294
   type: 'test'
   ...
 # Subtest: salary advances are deducted once and monthly payroll is unique
 ok 58 - salary advances are deducted once and monthly payroll is unique
   ---
-  duration_ms: 1576.3488
+  duration_ms: 2468.1005
   type: 'test'
   ...
 # Subtest: transfer conserves stock; adjustment and physical count create audit trails
 ok 59 - transfer conserves stock; adjustment and physical count create audit trails
   ---
-  duration_ms: 1488.6961
+  duration_ms: 2734.0216
   type: 'test'
   ...
 # Subtest: offers are validated on the server and never trust a renderer total
 ok 60 - offers are validated on the server and never trust a renderer total
   ---
-  duration_ms: 1702.3685
+  duration_ms: 3045.329
   type: 'test'
   ...
 # Subtest: prescription attachment validation and Rx enforcement
 ok 61 - prescription attachment validation and Rx enforcement
   ---
-  duration_ms: 1232.4077
+  duration_ms: 7642.2243
   type: 'test'
   ...
 # Subtest: cash close reconciles counted cash and records over/short
 ok 62 - cash close reconciles counted cash and records over/short
   ---
-  duration_ms: 1199.0033
+  duration_ms: 4432.5589
   type: 'test'
   ...
 # Subtest: audit immutability, SQL search escaping and barcode checksum
 ok 63 - audit immutability, SQL search escaping and barcode checksum
   ---
-  duration_ms: 1253.5386
+  duration_ms: 456.5916
   type: 'test'
   ...
 # Subtest: online backup is consistent and validates before restore
 ok 64 - online backup is consistent and validates before restore
   ---
-  duration_ms: 967.6972
+  duration_ms: 853.95
   type: 'test'
   ...
 # Subtest: multiple medicines can omit optional barcodes
 ok 65 - multiple medicines can omit optional barcodes
   ---
-  duration_ms: 1531.6389
+  duration_ms: 1190.4232
   type: 'test'
   ...
 # Subtest: one-click barcode generation is unique, valid and not assigned until saved
 ok 66 - one-click barcode generation is unique, valid and not assigned until saved
   ---
-  duration_ms: 1757.6501
+  duration_ms: 1397.7285
   type: 'test'
   ...
 # Subtest: finance pages read expenses, the profit statement and the report overview
 ok 67 - finance pages read expenses, the profit statement and the report overview
   ---
-  duration_ms: 2784.0643
+  duration_ms: 3957.2057
   type: 'test'
   ...
 # Subtest: every report tab has its own filters, KPI boxes and rows
 ok 68 - every report tab has its own filters, KPI boxes and rows
   ---
-  duration_ms: 1706.0898
+  duration_ms: 2820.7488
   type: 'test'
   ...
 # Subtest: the staff section reads employees, monthly salaries and advances
 ok 69 - the staff section reads employees, monthly salaries and advances
   ---
-  duration_ms: 1326.5464
+  duration_ms: 2864.2501
   type: 'test'
   ...
 # Subtest: a saved permission set can never lock the administrator out of the app
 ok 70 - a saved permission set can never lock the administrator out of the app
   ---
-  duration_ms: 1828.3169
+  duration_ms: 1713.2447
   type: 'test'
   ...
 # Subtest: settings: profile, password and notification preferences
 ok 71 - settings: profile, password and notification preferences
   ---
-  duration_ms: 3358.8185
+  duration_ms: 3675.4601
   type: 'test'
   ...
 # Subtest: receipt renderer: the printed bill, templates, paper and copies
 ok 72 - receipt renderer: the printed bill, templates, paper and copies
   ---
-  duration_ms: 3.4955
+  duration_ms: 2.8313
   type: 'test'
   ...
 # Subtest: the License tab of Settings shows the developer once, clearly
 ok 73 - the License tab of Settings shows the developer once, clearly
   ---
-  duration_ms: 0.9796
+  duration_ms: 0.9898
   type: 'test'
   ...
 # Subtest: the number and the email are exactly what the owner wrote, and can be used at once
 ok 74 - the number and the email are exactly what the owner wrote, and can be used at once
   ---
-  duration_ms: 0.203
+  duration_ms: 0.2181
   type: 'test'
   ...
 # Subtest: the developer box speaks all three languages
 ok 75 - the developer box speaks all three languages
   ---
-  duration_ms: 0.4471
+  duration_ms: 0.4414
   type: 'test'
   ...
 # Subtest: the box does not disturb the licence facts above it
 ok 76 - the box does not disturb the licence facts above it
   ---
-  duration_ms: 0.2
+  duration_ms: 0.1589
   type: 'test'
   ...
 # Subtest: the .bat is one file that works on its own, on the Desktop
 ok 77 - the .bat is one file that works on its own, on the Desktop
   ---
-  duration_ms: 2.8585
+  duration_ms: 2.9481
   type: 'test'
   ...
 # Subtest: the program it runs names the newest build and generator, read from the repository
 ok 78 - the program it runs names the newest build and generator, read from the repository
   ---
-  duration_ms: 0.2247
+  duration_ms: 0.2724
   type: 'test'
   ...
 # Subtest: older copies go to old\\ and nothing is deleted
 ok 79 - older copies go to old\\ and nothing is deleted
   ---
-  duration_ms: 0.2302
+  duration_ms: 0.2335
   type: 'test'
   ...
 # Subtest: the downloader files already carry the newest build number
 ok 80 - the downloader files already carry the newest build number
   ---
-  duration_ms: 0.1736
+  duration_ms: 0.1784
   type: 'test'
   ...
 # Subtest: a window that closes too fast still leaves a readable report
 ok 81 - a window that closes too fast still leaves a readable report
   ---
-  duration_ms: 0.204
+  duration_ms: 0.2046
   type: 'test'
   ...
 # Subtest: the notes do not send the owner to a clone he does not need
 ok 82 - the notes do not send the owner to a clone he does not need
   ---
-  duration_ms: 0.5251
+  duration_ms: 0.5332
   type: 'test'
   ...
 # Subtest: one double-click also updates the git checkout it sits in
 ok 83 - one double-click also updates the git checkout it sits in
   ---
-  duration_ms: 0.3341
+  duration_ms: 0.3142
   type: 'test'
   ...
 # Subtest: -Check reports the build without downloading anything
 ok 84 - -Check reports the build without downloading anything
   ---
-  duration_ms: 0.1395
+  duration_ms: 0.189
   type: 'test'
   ...
 # Subtest: the build that is already here, complete, is kept instead of fetched again
 ok 85 - the build that is already here, complete, is kept instead of fetched again
   ---
-  duration_ms: 0.3874
+  duration_ms: 0.4003
   type: 'test'
   ...
 # Subtest: the guide and the generator are small, so they are always kept fresh
 ok 86 - the guide and the generator are small, so they are always kept fresh
   ---
-  duration_ms: 0.4241
+  duration_ms: 0.4228
   type: 'test'
   ...
 # Subtest: a slow line shows its progress instead of looking hung
 ok 87 - a slow line shows its progress instead of looking hung
   ---
-  duration_ms: 0.2184
+  duration_ms: 0.189
   type: 'test'
   ...
 # Subtest: it downloads the newest published build even when the checkout is older
 ok 88 - it downloads the newest published build even when the checkout is older
   ---
-  duration_ms: 0.1981
+  duration_ms: 0.1964
   type: 'test'
   ...
 # Subtest: the text it prints is plain ASCII, so the console never shows A-with-a-dot
 ok 89 - the text it prints is plain ASCII, so the console never shows A-with-a-dot
   ---
-  duration_ms: 2.2634
+  duration_ms: 2.3066
   type: 'test'
   ...
 # Subtest: the .ps1 tells the same story, and keeps its own switches
 ok 90 - the .ps1 tells the same story, and keeps its own switches
   ---
-  duration_ms: 0.15
+  duration_ms: 0.1597
   type: 'test'
   ...
 # Subtest: the customer guide is downloaded beside the setups, and may be missing
 ok 91 - the customer guide is downloaded beside the setups, and may be missing
   ---
-  duration_ms: 0.1177
+  duration_ms: 0.1785
   type: 'test'
   ...
 # Subtest: the Windows scripts are stored with Windows line endings
 ok 92 - the Windows scripts are stored with Windows line endings
   ---
-  duration_ms: 0.4732
+  duration_ms: 0.5649
   type: 'test'
   ...
 # Subtest: the downloader really fetches both files for the newest build
 ok 93 - the downloader really fetches both files for the newest build
   ---
-  duration_ms: 0.3429
+  duration_ms: 0.4944
   type: 'test'
   ...
 # Subtest: the 103 MB setup is never committed, so git pull stays small
 ok 94 - the 103 MB setup is never committed, so git pull stays small
   ---
-  duration_ms: 0.4336
+  duration_ms: 0.4291
   type: 'test'
   ...
 # Subtest: publishing a build that is already released does not fail the run
 ok 95 - publishing a build that is already released does not fail the run
   ---
-  duration_ms: 0.7453
+  duration_ms: 1.1703
   type: 'test'
   ...
 # Subtest: a published build is offered as a normal download, not a pre-release
 ok 96 - a published build is offered as a normal download, not a pre-release
   ---
-  duration_ms: 0.3929
+  duration_ms: 0.3885
   type: 'test'
   ...
 # Subtest: the report lines are plain PowerShell that Windows PowerShell 5.1 can run
 ok 97 - the report lines are plain PowerShell that Windows PowerShell 5.1 can run
   ---
-  duration_ms: 0.3819
+  duration_ms: 0.3881
   type: 'test'
   ...
 # Subtest: the Windows check proves a second double-click is quick
 ok 98 - the Windows check proves a second double-click is quick
   ---
-  duration_ms: 0.2847
+  duration_ms: 0.7085
   type: 'test'
   ...
-# (node:1992) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:3448) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: a batch written in wrong can be corrected, and the catalogue follows
 not ok 99 - a batch written in wrong can be corrected, and the catalogue follows
   ---
-  duration_ms: 1467.1313
+  duration_ms: 3419.5514
   type: 'test'
   location: 'D:\\a\\Pharmacy_management-\\Pharmacy_management-\\tests\\edit-expiry-date.test.js:40:1'
   failureType: 'testCodeFailure'
@@ -631,7 +631,7 @@ not ok 99 - a batch written in wrong can be corrected, and the catalogue follows
 # Subtest: only what was written wrong changes, and nonsense is refused
 not ok 100 - only what was written wrong changes, and nonsense is refused
   ---
-  duration_ms: 1485.6961
+  duration_ms: 1089.4184
   type: 'test'
   location: 'D:\\a\\Pharmacy_management-\\Pharmacy_management-\\tests\\edit-expiry-date.test.js:61:1'
   failureType: 'testCodeFailure'
@@ -652,7 +652,7 @@ not ok 100 - only what was written wrong changes, and nonsense is refused
 # Subtest: a cashier without the inventory permission cannot correct a date
 not ok 101 - a cashier without the inventory permission cannot correct a date
   ---
-  duration_ms: 1453.939
+  duration_ms: 1558.902
   type: 'test'
   location: 'D:\\a\\Pharmacy_management-\\Pharmacy_management-\\tests\\edit-expiry-date.test.js:77:1'
   failureType: 'testCodeFailure'
@@ -673,1051 +673,1051 @@ not ok 101 - a cashier without the inventory permission cannot correct a date
 # Subtest: the Medicines page offers the correction, and the main process routes it
 ok 102 - the Medicines page offers the correction, and the main process routes it
   ---
-  duration_ms: 2.1568
+  duration_ms: 2.2993
   type: 'test'
   ...
-# (node:8388) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:2208) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: editing an employee updates the same row instead of adding a duplicate
 ok 103 - editing an employee updates the same row instead of adding a duplicate
   ---
-  duration_ms: 1538.9612
+  duration_ms: 1692.6248
   type: 'test'
   ...
 # Subtest: removing an employee hides the row from the payroll but keeps paid history
 ok 104 - removing an employee hides the row from the payroll but keeps paid history
   ---
-  duration_ms: 1667.0113
+  duration_ms: 3751.9592
   type: 'test'
   ...
 # Subtest: the page sends the edit id inside the record and offers a delete icon
 ok 105 - the page sends the edit id inside the record and offers a delete icon
   ---
-  duration_ms: 0.7415
+  duration_ms: 0.7536
   type: 'test'
   ...
 # Subtest: the new employee strings exist in English, Pashto and Dari
 ok 106 - the new employee strings exist in English, Pashto and Dari
   ---
-  duration_ms: 0.2792
+  duration_ms: 0.2865
   type: 'test'
   ...
-# (node:9104) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:3096) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: a brand-new pharmacy starts with no sample medicines, customers or sales
 ok 107 - a brand-new pharmacy starts with no sample medicines, customers or sales
   ---
-  duration_ms: 1540.2918
+  duration_ms: 2741.5523
   type: 'test'
   ...
 # Subtest: the counts the card shows are the rows that are really there
 ok 108 - the counts the card shows are the rows that are really there
   ---
-  duration_ms: 1614.6889
+  duration_ms: 2969.9374
   type: 'test'
   ...
 # Subtest: emptying the books leaves no row behind anywhere, and no broken link
 ok 109 - emptying the books leaves no row behind anywhere, and no broken link
   ---
-  duration_ms: 1846.0636
+  duration_ms: 2909.8356
   type: 'test'
   ...
 # Subtest: the reset is the first entry of the new history, never a silent act
 ok 110 - the reset is the first entry of the new history, never a silent act
   ---
-  duration_ms: 1770.6653
+  duration_ms: 5040.488
   type: 'test'
   ...
 # Subtest: only an administrator may empty the books
 ok 111 - only an administrator may empty the books
   ---
-  duration_ms: 1572.1337
+  duration_ms: 2543.7652
   type: 'test'
   ...
 # Subtest: the copy taken before emptying is a real, complete backup
 ok 112 - the copy taken before emptying is a real, complete backup
   ---
-  duration_ms: 1993.5497
+  duration_ms: 3824.309
   type: 'test'
   ...
 # Subtest: the screen and the shell are wired: counts, a button, a backup first, one export
 ok 113 - the screen and the shell are wired: counts, a button, a backup first, one export
   ---
-  duration_ms: 1.7524
+  duration_ms: 1.7748
   type: 'test'
   ...
 # Subtest: ids start again at 1, and rows that were kept are never renumbered
 ok 114 - ids start again at 1, and rows that were kept are never renumbered
   ---
-  duration_ms: 1880.9911
+  duration_ms: 2781.9036
   type: 'test'
   ...
 # Subtest: the activity log is write-once again after the reset
 ok 115 - the activity log is write-once again after the reset
   ---
-  duration_ms: 1850.7076
+  duration_ms: 1675.438
   type: 'test'
   ...
 # Subtest: a reset keeps the password, the pharmacy name and the chosen language
 ok 116 - a reset keeps the password, the pharmacy name and the chosen language
   ---
-  duration_ms: 1974.8391
+  duration_ms: 3220.1329
   type: 'test'
   ...
 # Subtest: the reset refuses to run when no backup could be taken
 ok 117 - the reset refuses to run when no backup could be taken
   ---
-  duration_ms: 0.5439
+  duration_ms: 0.5969
   type: 'test'
   ...
 # Subtest: a reset without the ticket from a written backup is refused
 ok 118 - a reset without the ticket from a written backup is refused
   ---
-  duration_ms: 1610.2112
+  duration_ms: 2739.7823
   type: 'test'
   ...
 # Subtest: the shell answers in two steps and names the copy in between
 ok 119 - the shell answers in two steps and names the copy in between
   ---
-  duration_ms: 0.8358
+  duration_ms: 0.8564
   type: 'test'
   ...
 # Subtest: the shell takes the ticket from the module, never from a service instance
 ok 120 - the shell takes the ticket from the module, never from a service instance
   ---
-  duration_ms: 1.0949
+  duration_ms: 0.4802
   type: 'test'
   ...
 # Subtest: every service method the shell calls actually exists
 ok 121 - every service method the shell calls actually exists
   ---
-  duration_ms: 0.669
+  duration_ms: 0.4381
   type: 'test'
   ...
 # Subtest: a ticket the process forgot is honoured only when its copy is on disk
 ok 122 - a ticket the process forgot is honoured only when its copy is on disk
   ---
-  duration_ms: 2986.3421
+  duration_ms: 4953.7973
   type: 'test'
   ...
 # Subtest: selective deletion requires the saved Getting back in question and answer
 ok 123 - selective deletion requires the saved Getting back in question and answer
   ---
-  duration_ms: 1839.8984
+  duration_ms: 3004.4866
   type: 'test'
   ...
 # Subtest: a selected book clears its section, protects linked history, and leaves other books alone
 ok 124 - a selected book clears its section, protects linked history, and leaves other books alone
   ---
-  duration_ms: 2023.5642
+  duration_ms: 4002.0734
   type: 'test'
   ...
 # Subtest: a selected sales book clears sales and customers without clearing purchases or supplier payments
 ok 125 - a selected sales book clears sales and customers without clearing purchases or supplier payments
   ---
-  duration_ms: 1724.4439
+  duration_ms: 8483.4837
   type: 'test'
   ...
 # Subtest: a selected purchases book clears supplier payments but preserves customer payments
 ok 126 - a selected purchases book clears supplier payments but preserves customer payments
   ---
-  duration_ms: 1710.459
+  duration_ms: 2621.5765
   type: 'test'
   ...
-# (node:6848) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:7380) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: the catalogue already carries the nearest expiry of each medicine
 ok 127 - the catalogue already carries the nearest expiry of each medicine
   ---
-  duration_ms: 1568.8188
+  duration_ms: 2615.0058
   type: 'test'
   ...
 # Subtest: expired and expiring are decided by the same warning window the program uses
 ok 128 - expired and expiring are decided by the same warning window the program uses
   ---
-  duration_ms: 0.3276
+  duration_ms: 0.3667
   type: 'test'
   ...
 # Subtest: the filters live on the Medicines page, next to the search box
 ok 129 - the filters live on the Medicines page, next to the search box
   ---
-  duration_ms: 0.2813
+  duration_ms: 0.2773
   type: 'test'
   ...
 # Subtest: typing "expired" in the top search box opens the list
 ok 130 - typing "expired" in the top search box opens the list
   ---
-  duration_ms: 0.4834
+  duration_ms: 0.5276
   type: 'test'
   ...
 # Subtest: the chips show how many medicines each would list
 ok 131 - the chips show how many medicines each would list
   ---
-  duration_ms: 0.975
+  duration_ms: 1.0638
   type: 'test'
   ...
 # Subtest: the export asks the main process to save the file
 ok 132 - the export asks the main process to save the file
   ---
-  duration_ms: 1.116
+  duration_ms: 1.1557
   type: 'test'
   ...
 # Subtest: the main process writes the file where the customer chooses
 ok 133 - the main process writes the file where the customer chooses
   ---
-  duration_ms: 0.3754
+  duration_ms: 0.402
   type: 'test'
   ...
 # Subtest: both pages that offer an export use it
 ok 134 - both pages that offer an export use it
   ---
-  duration_ms: 1.1001
+  duration_ms: 1.1962
   type: 'test'
   ...
 # Subtest: the CSV the page sends is a real spreadsheet
 ok 135 - the CSV the page sends is a real spreadsheet
   ---
-  duration_ms: 0.4398
+  duration_ms: 0.3812
   type: 'test'
   ...
 # Subtest: the shared card clips, and that is why a dropdown needs an escape
 ok 136 - the shared card clips, and that is why a dropdown needs an escape
   ---
-  duration_ms: 1.0783
+  duration_ms: 1.2655
   type: 'test'
   ...
 # Subtest: the Reports filter row lets the Export menu out
 ok 137 - the Reports filter row lets the Export menu out
   ---
-  duration_ms: 2.7362
+  duration_ms: 2.8156
   type: 'test'
   ...
 # Subtest: no dropdown is trapped inside a clipping card
 ok 138 - no dropdown is trapped inside a clipping card
   ---
-  duration_ms: 4.2407
+  duration_ms: 3.9242
   type: 'test'
   ...
 # Subtest: the smoke run proves the menu is really drawn under the button
 ok 139 - the smoke run proves the menu is really drawn under the button
   ---
-  duration_ms: 0.7667
+  duration_ms: 0.8327
   type: 'test'
   ...
-# (node:1436) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:5208) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
-# (node:1436) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/a/Pharmacy_management-/Pharmacy_management-/src/scripts/payloads.js is not specified and it doesn't parse as CommonJS.
+# (node:5208) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/a/Pharmacy_management-/Pharmacy_management-/src/scripts/payloads.js is not specified and it doesn't parse as CommonJS.
 # Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 # To eliminate this warning, add "type": "module" to D:\\a\\Pharmacy_management-\\Pharmacy_management-\\package.json.
 # Subtest: purchase form names are translated to the secure IPC contract and saved
 ok 140 - purchase form names are translated to the secure IPC contract and saved
   ---
-  duration_ms: 1622.0046
+  duration_ms: 2459.3144
   type: 'test'
   ...
 # Subtest: transaction form helpers preserve IDs, accounts and optional salary gross
 ok 141 - transaction form helpers preserve IDs, accounts and optional salary gross
   ---
-  duration_ms: 0.878
+  duration_ms: 0.8304
   type: 'test'
   ...
-# (node:9100) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:8396) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: one and a half pieces is a real sale
 ok 142 - one and a half pieces is a real sale
   ---
-  duration_ms: 1505.8524
+  duration_ms: 2540.9306
   type: 'test'
   ...
 # Subtest: whole numbers still work, and a quarter is refused
 ok 143 - whole numbers still work, and a quarter is refused
   ---
-  duration_ms: 1512.8829
+  duration_ms: 4994.119
   type: 'test'
   ...
 # Subtest: a half piece can be returned as well
 ok 144 - a half piece can be returned as well
   ---
-  duration_ms: 1577.4918
+  duration_ms: 2149.4177
   type: 'test'
   ...
 # Subtest: the cart moves by half and the quantity can be typed
 ok 145 - the cart moves by half and the quantity can be typed
   ---
-  duration_ms: 1.5778
+  duration_ms: 2.0454
   type: 'test'
   ...
 # Subtest: the icon file holds every Windows resolution the logo needs
 ok 146 - the icon file holds every Windows resolution the logo needs
   ---
-  duration_ms: 1.3009
+  duration_ms: 1.3893
   type: 'test'
   ...
 # Subtest: every frame of the icon is drawn from the uploaded logo, not a placeholder
 ok 147 - every frame of the icon is drawn from the uploaded logo, not a placeholder
   ---
-  duration_ms: 4.5021
+  duration_ms: 4.6661
   type: 'test'
   ...
 # Subtest: the window, the setup, the uninstaller and the shortcuts all use that icon
 ok 148 - the window, the setup, the uninstaller and the shortcuts all use that icon
   ---
-  duration_ms: 0.4922
+  duration_ms: 0.4853
   type: 'test'
   ...
 # Subtest: the fold is called with a length the macro cannot overwrite
 ok 149 - the fold is called with a length the macro cannot overwrite
   ---
-  duration_ms: 1.5249
+  duration_ms: 1.5161
   type: 'test'
   ...
 # Subtest: the setup wizard asks for the serial key before anything is installed
 ok 150 - the setup wizard asks for the serial key before anything is installed
   ---
-  duration_ms: 0.4595
+  duration_ms: 0.4646
   type: 'test'
   ...
 # Subtest: the installer and the generator run the same arithmetic
 ok 151 - the installer and the generator run the same arithmetic
   ---
-  duration_ms: 0.2921
+  duration_ms: 0.2562
   type: 'test'
   ...
 # Subtest: a 10-minute key is accepted and carries its exact minute
 ok 152 - a 10-minute key is accepted and carries its exact minute
   ---
-  duration_ms: 3.8868
+  duration_ms: 4.1441
   type: 'test'
   ...
 # Subtest: every key the owner generates is accepted by the wizard
 ok 153 - every key the owner generates is accepted by the wizard
   ---
-  duration_ms: 1.1054
+  duration_ms: 1.019
   type: 'test'
   ...
 # Subtest: a mistyped or invented key is refused
 ok 154 - a mistyped or invented key is refused
   ---
-  duration_ms: 20.211
+  duration_ms: 20.1694
   type: 'test'
   ...
 # Subtest: a key printed by the older generator (16 characters) still installs
 ok 155 - a key printed by the older generator (16 characters) still installs
   ---
-  duration_ms: 1.0752
+  duration_ms: 1.4692
   type: 'test'
   ...
 # Subtest: a pasted serial gets a hint about the short key
 ok 156 - a pasted serial gets a hint about the short key
   ---
-  duration_ms: 0.1697
+  duration_ms: 0.1909
   type: 'test'
   ...
 # Subtest: every run asks for the key and no earlier install can skip it
 ok 157 - every run asks for the key and no earlier install can skip it
   ---
-  duration_ms: 0.9272
+  duration_ms: 0.8956
   type: 'test'
   ...
 # Subtest: the application never asks for a key, it only reads the licence
 ok 158 - the application never asks for a key, it only reads the licence
   ---
-  duration_ms: 1.9755
+  duration_ms: 1.9807
   type: 'test'
   ...
 # Subtest: the wizard still owns the shortcuts and files
 ok 159 - the wizard still owns the shortcuts and files
   ---
-  duration_ms: 0.2318
+  duration_ms: 0.2307
   type: 'test'
   ...
-# (node:9284) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:7448) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: a sale is numbered 1001, then 1002, then 1003 - four digits, in order
 ok 160 - a sale is numbered 1001, then 1002, then 1003 - four digits, in order
   ---
-  duration_ms: 1492.0072
+  duration_ms: 3559.7839
   type: 'test'
   ...
 # Subtest: the counter survives a deleted setting and a restored backup
 ok 161 - the counter survives a deleted setting and a restored backup
   ---
-  duration_ms: 1635.7365
+  duration_ms: 3183.2527
   type: 'test'
   ...
 # Subtest: more than 9999 bills still get a number, and the sale number is the only one
 ok 162 - more than 9999 bills still get a number, and the sale number is the only one
   ---
-  duration_ms: 1767.9121
+  duration_ms: 1604.7318
   type: 'test'
   ...
 # Subtest: the receipt, the list and the dialog show the new number, and nothing builds INV- from a clock
 ok 163 - the receipt, the list and the dialog show the new number, and nothing builds INV- from a clock
   ---
-  duration_ms: 1.4342
+  duration_ms: 1.6116
   type: 'test'
   ...
 # Subtest: a lifetime key never stops the application
 ok 164 - a lifetime key never stops the application
   ---
-  duration_ms: 2.4418
+  duration_ms: 3.1348
   type: 'test'
   ...
 # Subtest: a 10-day key works on its last day and is refused the day after
 ok 165 - a 10-day key works on its last day and is refused the day after
   ---
-  duration_ms: 1.617
+  duration_ms: 1.8305
   type: 'test'
   ...
 # Subtest: the key decides the date, not the number in the file
 ok 166 - the key decides the date, not the number in the file
   ---
-  duration_ms: 25.902
+  duration_ms: 38.5805
   type: 'test'
   ...
 # Subtest: an older key without an expiry keeps working
 ok 167 - an older key without an expiry keeps working
   ---
-  duration_ms: 0.7986
+  duration_ms: 0.9813
   type: 'test'
   ...
 # Subtest: the six-character key carries the same expiry as the nine-character one
 ok 168 - the six-character key carries the same expiry as the nine-character one
   ---
-  duration_ms: 0.6815
+  duration_ms: 0.9605
   type: 'test'
   ...
 # Subtest: the pharmacy name the customer typed into the setup is offered to the app
 ok 169 - the pharmacy name the customer typed into the setup is offered to the app
   ---
-  duration_ms: 2.2056
+  duration_ms: 2.5458
   type: 'test'
   ...
 # Subtest: no licence file means business as usual
 ok 170 - no licence file means business as usual
   ---
-  duration_ms: 0.2666
+  duration_ms: 0.2861
   type: 'test'
   ...
 # Subtest: a damaged or hand-written file is ignored, not fatal
 ok 171 - a damaged or hand-written file is ignored, not fatal
   ---
-  duration_ms: 1.2404
+  duration_ms: 1.2649
   type: 'test'
   ...
 # Subtest: the arithmetic is the same in the app, the setup and the generator
 ok 172 - the arithmetic is the same in the app, the setup and the generator
   ---
-  duration_ms: 0.8254
+  duration_ms: 0.7924
   type: 'test'
   ...
 # Subtest: the day counter starts on 2025-01-01
 ok 173 - the day counter starts on 2025-01-01
   ---
-  duration_ms: 0.3745
+  duration_ms: 0.3815
   type: 'test'
   ...
 # Subtest: the setup writes the licence where the app looks for it
 ok 174 - the setup writes the licence where the app looks for it
   ---
-  duration_ms: 0.5297
+  duration_ms: 0.6421
   type: 'test'
   ...
 # Subtest: the first-run screen opens with the name typed into the setup
 ok 175 - the first-run screen opens with the name typed into the setup
   ---
-  duration_ms: 0.4341
+  duration_ms: 0.4486
   type: 'test'
   ...
 # Subtest: the sign-in screen shows the expiry message and nothing else
 ok 176 - the sign-in screen shows the expiry message and nothing else
   ---
-  duration_ms: 2.2165
+  duration_ms: 2.2877
   type: 'test'
   ...
 # Subtest: ten days of use, then the sign-in is refused on the eleventh
 ok 177 - ten days of use, then the sign-in is refused on the eleventh
   ---
-  duration_ms: 2.2464
+  duration_ms: 2.2052
   type: 'test'
   ...
 # Subtest: deleting license.json does not restart a finished licence
 ok 178 - deleting license.json does not restart a finished licence
   ---
-  duration_ms: 0.6898
+  duration_ms: 1.221
   type: 'test'
   ...
 # Subtest: the application writes the day down and reads it back
 ok 179 - the application writes the day down and reads it back
   ---
-  duration_ms: 0.7314
+  duration_ms: 0.4114
   type: 'test'
   ...
 # Subtest: a 10-minute key lasts exactly ten minutes
 ok 180 - a 10-minute key lasts exactly ten minutes
   ---
-  duration_ms: 4.6687
+  duration_ms: 1.8349
   type: 'test'
   ...
 # Subtest: the ten-minute licence is remembered to the minute as well
 ok 181 - the ten-minute licence is remembered to the minute as well
   ---
-  duration_ms: 0.7577
+  duration_ms: 0.9146
   type: 'test'
   ...
 # Subtest: the whole-day keys keep their meaning
 ok 182 - the whole-day keys keep their meaning
   ---
-  duration_ms: 0.6498
+  duration_ms: 2.4224
   type: 'test'
   ...
 # Subtest: a renewed key beats an exhausted copy, in any file order
 ok 183 - a renewed key beats an exhausted copy, in any file order
   ---
-  duration_ms: 37.2421
+  duration_ms: 28.18
   type: 'test'
   ...
 # Subtest: the useful sentence stays first, the detail comes second
 ok 184 - the useful sentence stays first, the detail comes second
   ---
-  duration_ms: 2.3347
+  duration_ms: 2.315
   type: 'test'
   ...
 # Subtest: the guide is one file that opens with no internet connection
 ok 185 - the guide is one file that opens with no internet connection
   ---
-  duration_ms: 7.753
+  duration_ms: 7.8991
   type: 'test'
   ...
 # Subtest: it describes every page of the application, in the menu order
 ok 186 - it describes every page of the application, in the menu order
   ---
-  duration_ms: 9.6435
+  duration_ms: 9.9231
   type: 'test'
   ...
 # Subtest: the setup steps match the real versions and the real key flow
 ok 187 - the setup steps match the real versions and the real key flow
   ---
-  duration_ms: 0.1794
+  duration_ms: 0.1944
   type: 'test'
   ...
 # Subtest: a screenshot that was not captured says so instead of pretending
 ok 188 - a screenshot that was not captured says so instead of pretending
   ---
-  duration_ms: 2.144
+  duration_ms: 2.1605
   type: 'test'
   ...
 # Subtest: the guide is written with the same line endings on every machine
 ok 189 - the guide is written with the same line endings on every machine
   ---
-  duration_ms: 0.7085
+  duration_ms: 0.8218
   type: 'test'
   ...
 # Subtest: the guide is also offered as a printable PDF
 ok 190 - the guide is also offered as a printable PDF
   ---
-  duration_ms: 0.3138
+  duration_ms: 0.3286
   type: 'test'
   ...
 # Subtest: the guide is rebuilt with the application, not by hand
 ok 191 - the guide is rebuilt with the application, not by hand
   ---
-  duration_ms: 19.1226
+  duration_ms: 16.2041
   type: 'test'
   ...
 # Subtest: a dialog is always used through the object modal() returns
 ok 192 - a dialog is always used through the object modal() returns
   ---
-  duration_ms: 8.0432
+  duration_ms: 8.9442
   type: 'test'
   ...
 # Subtest: modal() still answers with a root and a close
 ok 193 - modal() still answers with a root and a close
   ---
-  duration_ms: 0.3065
+  duration_ms: 0.3307
   type: 'test'
   ...
 # Subtest: the two reset dialogs are wired to their own root
 ok 194 - the two reset dialogs are wired to their own root
   ---
-  duration_ms: 0.4755
+  duration_ms: 0.6754
   type: 'test'
   ...
 # Subtest: no handler empties the shared modal root by hand
 ok 195 - no handler empties the shared modal root by hand
   ---
-  duration_ms: 3.0368
+  duration_ms: 3.182
   type: 'test'
   ...
-# (node:4336) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:5492) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
-# (node:4336) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/a/Pharmacy_management-/Pharmacy_management-/src/scripts/payloads.js is not specified and it doesn't parse as CommonJS.
+# (node:5492) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/a/Pharmacy_management-/Pharmacy_management-/src/scripts/payloads.js is not specified and it doesn't parse as CommonJS.
 # Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 # To eliminate this warning, add "type": "module" to D:\\a\\Pharmacy_management-\\Pharmacy_management-\\package.json.
 # Subtest: the dialog lays out the approved screen, and keeps the fields the database needs
 ok 196 - the dialog lays out the approved screen, and keeps the fields the database needs
   ---
-  duration_ms: 1.8804
+  duration_ms: 2.093
   type: 'test'
   ...
 # Subtest: a blank invoice number becomes the next four-digit number
 ok 197 - a blank invoice number becomes the next four-digit number
   ---
-  duration_ms: 1837.5194
+  duration_ms: 2576.4459
   type: 'test'
   ...
 # Subtest: the selling price typed on the delivery becomes the shelf price
 ok 198 - the selling price typed on the delivery becomes the shelf price
   ---
-  duration_ms: 1690.0442
+  duration_ms: 3252.4718
   type: 'test'
   ...
 # Subtest: a part payment leaves a balance due on the bill, and credit pays nothing
 ok 199 - a part payment leaves a balance due on the bill, and credit pays nothing
   ---
-  duration_ms: 1695.6088
+  duration_ms: 2048.3064
   type: 'test'
   ...
 # Subtest: every string in the dialog exists in all three languages
 ok 200 - every string in the dialog exists in all three languages
   ---
-  duration_ms: 3.7014
+  duration_ms: 3.7059
   type: 'test'
   ...
 # Subtest: every file the dialog imports exists, from where it lives
 ok 201 - every file the dialog imports exists, from where it lives
   ---
-  duration_ms: 0.7763
+  duration_ms: 0.7029
   type: 'test'
   ...
 # Subtest: a credit bill sent with paid 0 is still credit, not a part payment
 ok 202 - a credit bill sent with paid 0 is still credit, not a part payment
   ---
-  duration_ms: 1642.9389
+  duration_ms: 3095.1617
   type: 'test'
   ...
 # Subtest: the row labels reach the service under the names it validates
 ok 203 - the row labels reach the service under the names it validates
   ---
-  duration_ms: 4.717
+  duration_ms: 4.6972
   type: 'test'
   ...
 # Subtest: the account picker is the shared one, so bank and cash pick the right account
 ok 204 - the account picker is the shared one, so bank and cash pick the right account
   ---
-  duration_ms: 0.4035
+  duration_ms: 0.4164
   type: 'test'
   ...
 # Subtest: the dialog is wide enough for one row of five figures
 ok 205 - the dialog is wide enough for one row of five figures
   ---
-  duration_ms: 0.4362
+  duration_ms: 0.4401
   type: 'test'
   ...
 # Subtest: a medicine can be added from the purchase row itself
 ok 206 - a medicine can be added from the purchase row itself
   ---
-  duration_ms: 0.3675
+  duration_ms: 0.3649
   type: 'test'
   ...
 # Subtest: the medicine added from the row is saved and its stock comes from the delivery
 ok 207 - the medicine added from the row is saved and its stock comes from the delivery
   ---
-  duration_ms: 1662.475
+  duration_ms: 2405.0218
   type: 'test'
   ...
 # Subtest: every module the main process requires is packed into the installer
 ok 208 - every module the main process requires is packed into the installer
   ---
-  duration_ms: 7.546
+  duration_ms: 8.344
   type: 'test'
   ...
 # Subtest: the licence module that the sign-in gate lives in is packed
 ok 209 - the licence module that the sign-in gate lives in is packed
   ---
-  duration_ms: 1.0837
+  duration_ms: 1.3066
   type: 'test'
   ...
 # Subtest: the installer still leaves the setup executable out of the payload
 ok 210 - the installer still leaves the setup executable out of the payload
   ---
-  duration_ms: 0.1544
+  duration_ms: 0.1702
   type: 'test'
   ...
 # Subtest: a missing module shows a sentence, not Electron’s error box
 ok 211 - a missing module shows a sentence, not Electron’s error box
   ---
-  duration_ms: 0.337
+  duration_ms: 0.3294
   type: 'test'
   ...
 # Subtest: the payload checker reads a real asar and names a missing module
 ok 212 - the payload checker reads a real asar and names a missing module
   ---
-  duration_ms: 2.9309
+  duration_ms: 3.0635
   type: 'test'
   ...
-# (node:9524) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:7976) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: the question is stored hashed, never as the words that were typed
 ok 213 - the question is stored hashed, never as the words that were typed
   ---
-  duration_ms: 1618.8721
+  duration_ms: 3205.5121
   type: 'test'
   ...
 # Subtest: the account can be found by username, and shows only its own question
 ok 214 - the account can be found by username, and shows only its own question
   ---
-  duration_ms: 1676.1036
+  duration_ms: 7629.0222
   type: 'test'
   ...
 # Subtest: the right answer sets a new password, the wrong one changes nothing
 ok 215 - the right answer sets a new password, the wrong one changes nothing
   ---
-  duration_ms: 2396.8851
+  duration_ms: 5484.001
   type: 'test'
   ...
 # Subtest: a reset touches the password and nothing else
 ok 216 - a reset touches the password and nothing else
   ---
-  duration_ms: 1864.8968
+  duration_ms: 1586.2591
   type: 'test'
   ...
 # Subtest: the password rules are the same as everywhere else
 ok 217 - the password rules are the same as everywhere else
   ---
-  duration_ms: 1627.8803
+  duration_ms: 1266.5353
   type: 'test'
   ...
 # Subtest: an account with no question can only be opened by the pharmacy key
 ok 218 - an account with no question can only be opened by the pharmacy key
   ---
-  duration_ms: 1651.8251
+  duration_ms: 2460.1049
   type: 'test'
   ...
 # Subtest: a switched-off account cannot be taken over
 ok 219 - a switched-off account cannot be taken over
   ---
-  duration_ms: 2064.5306
+  duration_ms: 1368.553
   type: 'test'
   ...
 # Subtest: every attempt is written to the audit log
 ok 220 - every attempt is written to the audit log
   ---
-  duration_ms: 1994.5314
+  duration_ms: 3513.8423
   type: 'test'
   ...
 # Subtest: the signed-in account can set its own question later
 ok 221 - the signed-in account can set its own question later
   ---
-  duration_ms: 2106.8063
+  duration_ms: 2764.5441
   type: 'test'
   ...
 # Subtest: the sign-in screen carries the way back in, in all three languages
 ok 222 - the sign-in screen carries the way back in, in all three languages
   ---
-  duration_ms: 3.4476
+  duration_ms: 3.6538
   type: 'test'
   ...
 # Subtest: every module the sign-in screen imports really exists where it says
 ok 223 - every module the sign-in screen imports really exists where it says
   ---
-  duration_ms: 1.7304
+  duration_ms: 1.9075
   type: 'test'
   ...
 # Subtest: the preview is built from the real sign-in screen, not a copy
 ok 224 - the preview is built from the real sign-in screen, not a copy
   ---
-  duration_ms: 147.5442
+  duration_ms: 156.5492
   type: 'test'
   ...
 # Subtest: the preview is offline, and only looks at the workspace
 ok 225 - the preview is offline, and only looks at the workspace
   ---
-  duration_ms: 68.0594
+  duration_ms: 88.2658
   type: 'test'
   ...
 # Subtest: the preview never writes to the application or the database
 ok 226 - the preview never writes to the application or the database
   ---
-  duration_ms: 80.1665
+  duration_ms: 79.9547
   type: 'test'
   ...
 # Subtest: the application still runs in Electron: the preview is an extra, not a switch
 ok 227 - the application still runs in Electron: the preview is an extra, not a switch
   ---
-  duration_ms: 0.4951
+  duration_ms: 0.4536
   type: 'test'
   ...
-# (node:2756) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:9128) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: the logo is stored with the pharmacy details, so a backup carries it
 ok 228 - the logo is stored with the pharmacy details, so a backup carries it
   ---
-  duration_ms: 1445.2445
+  duration_ms: 1375.0214
   type: 'test'
   ...
 # Subtest: the bill prints the logo above the pharmacy name
 ok 229 - the bill prints the logo above the pharmacy name
   ---
-  duration_ms: 1420.0917
+  duration_ms: 618.712
   type: 'test'
   ...
 # Subtest: a pharmacy without a logo prints exactly as before
 ok 230 - a pharmacy without a logo prints exactly as before
   ---
-  duration_ms: 1281.9089
+  duration_ms: 1049.9856
   type: 'test'
   ...
 # Subtest: the logo sits at the left end of the head and the name at the right
 ok 231 - the logo sits at the left end of the head and the name at the right
   ---
-  duration_ms: 1234.2021
+  duration_ms: 1889.4156
   type: 'test'
   ...
 # Subtest: nothing but a real picture can be stored, and it can be removed
 ok 232 - nothing but a real picture can be stored, and it can be removed
   ---
-  duration_ms: 1914.8666
+  duration_ms: 1238.535
   type: 'test'
   ...
 # Subtest: the settings page offers the picture input, and the preview shows it
 ok 233 - the settings page offers the picture input, and the preview shows it
   ---
-  duration_ms: 1.9354
+  duration_ms: 2.944
   type: 'test'
   ...
-# (node:8216) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:6620) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: a cash refund is taken off revenue, profit and cash in the Ledger
 ok 234 - a cash refund is taken off revenue, profit and cash in the Ledger
   ---
-  duration_ms: 1616.9117
+  duration_ms: 2343.7024
   type: 'test'
   ...
 # Subtest: a return on a credit bill lowers the debt, not the cash
 ok 235 - a return on a credit bill lowers the debt, not the cash
   ---
-  duration_ms: 1407.6945
+  duration_ms: 2417.9653
   type: 'test'
   ...
 # Subtest: two returns on the same day add up in the statement
 ok 236 - two returns on the same day add up in the statement
   ---
-  duration_ms: 1145.431
+  duration_ms: 1869.6724
   type: 'test'
   ...
 # Subtest: the Ledger page shows the refund line and lists the returns
 ok 237 - the Ledger page shows the refund line and lists the returns
   ---
-  duration_ms: 0.453
+  duration_ms: 0.5656
   type: 'test'
   ...
 # Subtest: every string the Ledger page asks for exists in all three languages
 ok 238 - every string the Ledger page asks for exists in all three languages
   ---
-  duration_ms: 1.9634
+  duration_ms: 2.0396
   type: 'test'
   ...
 # Subtest: a cash refund is no longer held back by a cash register that does not exist
 ok 239 - a cash refund is no longer held back by a cash register that does not exist
   ---
-  duration_ms: 1512.3591
+  duration_ms: 1457.7057
   type: 'test'
   ...
 # Subtest: a renewal reads the serial the owner printed
 ok 240 - a renewal reads the serial the owner printed
   ---
-  duration_ms: 4.5916
+  duration_ms: 4.6861
   type: 'test'
   ...
 # Subtest: a serial that is not a serial is refused with a reason the screen can show
 ok 241 - a serial that is not a serial is refused with a reason the screen can show
   ---
-  duration_ms: 1.1628
+  duration_ms: 1.4182
   type: 'test'
   ...
 # Subtest: an edited serial and a foreign serial do not pass signature checking
 ok 242 - an edited serial and a foreign serial do not pass signature checking
   ---
-  duration_ms: 1.6067
+  duration_ms: 2.3076
   type: 'test'
   ...
 # Subtest: without the public key file a renewal still works, and says it was unchecked
 ok 243 - without the public key file a renewal still works, and says it was unchecked
   ---
-  duration_ms: 1.4633
+  duration_ms: 1.9966
   type: 'test'
   ...
 # Subtest: the renewal produces the licence the sign-in screen and the License tab read
 ok 244 - the renewal produces the licence the sign-in screen and the License tab read
   ---
-  duration_ms: 3.41
+  duration_ms: 4.5422
   type: 'test'
   ...
 # Subtest: a lifetime serial needs no date, and a short one keeps its minute
 ok 245 - a lifetime serial needs no date, and a short one keeps its minute
   ---
-  duration_ms: 2.7598
+  duration_ms: 3.7358
   type: 'test'
   ...
 # Subtest: an ended serial cannot renew, and a renewal never shortens a licence
 ok 246 - an ended serial cannot renew, and a renewal never shortens a licence
   ---
-  duration_ms: 3.6259
+  duration_ms: 5.6648
   type: 'test'
   ...
 # Subtest: a renewal after the expiry date is the one the customer needs
 ok 247 - a renewal after the expiry date is the one the customer needs
   ---
-  duration_ms: 2.8884
+  duration_ms: 2.5362
   type: 'test'
   ...
 # Subtest: the sign-in screen offers the button, the form, the message and the dashboard
 ok 248 - the sign-in screen offers the button, the form, the message and the dashboard
   ---
-  duration_ms: 7.4384
+  duration_ms: 32.5736
   type: 'test'
   ...
 # Subtest: the main process renews without touching the pharmacy data
 ok 249 - the main process renews without touching the pharmacy data
   ---
-  duration_ms: 0.9443
+  duration_ms: 1.1058
   type: 'test'
   ...
 # Subtest: the flow works with the app as installed: pick a serial, type it, sign in
 ok 250 - the flow works with the app as installed: pick a serial, type it, sign in
   ---
-  duration_ms: 2.8122
+  duration_ms: 42.966
   type: 'test'
   ...
-# (node:7376) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:3544) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: a return lowers Revenue by its value and Gross Profit only by its profit
 ok 251 - a return lowers Revenue by its value and Gross Profit only by its profit
   ---
-  duration_ms: 1552.4951
+  duration_ms: 1151.8737
   type: 'test'
   ...
 # Subtest: a full return leaves no revenue and no profit
 ok 252 - a full return leaves no revenue and no profit
   ---
-  duration_ms: 1764.5281
+  duration_ms: 1687.7139
   type: 'test'
   ...
 # Subtest: goods returned damaged are not restocked, so their cost stays in the profit
 ok 253 - goods returned damaged are not restocked, so their cost stays in the profit
   ---
-  duration_ms: 1811.5366
+  duration_ms: 1795.9429
   type: 'test'
   ...
 # Subtest: the Reports page reads Revenue and Gross Profit from the fixed totals
 ok 254 - the Reports page reads Revenue and Gross Profit from the fixed totals
   ---
-  duration_ms: 1.2258
+  duration_ms: 1.187
   type: 'test'
   ...
-# (node:2344) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:3412) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: money handed back comes off today’s and this month’s sales
 ok 255 - money handed back comes off today’s and this month’s sales
   ---
-  duration_ms: 1802.139
+  duration_ms: 785.2701
   type: 'test'
   ...
 # Subtest: the invoice list and the invoice show what came back, not a settled 100
 ok 256 - the invoice list and the invoice show what came back, not a settled 100
   ---
-  duration_ms: 1716.6873
+  duration_ms: 1173.0128
   type: 'test'
   ...
 # Subtest: a return left on the customer’s account is not counted as cash out
 ok 257 - a return left on the customer’s account is not counted as cash out
   ---
-  duration_ms: 579.4847
+  duration_ms: 1763.968
   type: 'test'
   ...
 # Subtest: the screens are wired to those figures
 ok 258 - the screens are wired to those figures
   ---
-  duration_ms: 2.5571
+  duration_ms: 2.7898
   type: 'test'
   ...
 # Subtest: no idle timer exists behind a signed-in window
 ok 259 - no idle timer exists behind a signed-in window
   ---
-  duration_ms: 1.1431
+  duration_ms: 1.5829
   type: 'test'
   ...
 # Subtest: signing in creates a session that only sign-out removes
 ok 260 - signing in creates a session that only sign-out removes
   ---
-  duration_ms: 1.035
+  duration_ms: 1.2661
   type: 'test'
   ...
 # Subtest: the appearance tab no longer offers a sign-out timer
 ok 261 - the appearance tab no longer offers a sign-out timer
   ---
-  duration_ms: 0.5624
+  duration_ms: 0.7768
   type: 'test'
   ...
 # Subtest: no page, style or translation keeps a lock leftover
 ok 262 - no page, style or translation keeps a lock leftover
   ---
-  duration_ms: 2.3935
+  duration_ms: 2.5354
   type: 'test'
   ...
 # Subtest: one line at the bottom of the window carries the developers and both phones
 ok 263 - one line at the bottom of the window carries the developers and both phones
   ---
-  duration_ms: 0.9695
+  duration_ms: 1.1759
   type: 'test'
   ...
 # Subtest: the right end shows the session, the language, offline, the day and the clock
 ok 264 - the right end shows the session, the language, offline, the day and the clock
   ---
-  duration_ms: 0.2826
+  duration_ms: 0.3495
   type: 'test'
   ...
 # Subtest: the clock ticks on its own and stops when the window is closed
 ok 265 - the clock ticks on its own and stops when the window is closed
   ---
-  duration_ms: 0.1514
+  duration_ms: 0.1928
   type: 'test'
   ...
 # Subtest: the line looks like the picture: slimmer, coloured, edge to edge
 ok 266 - the line looks like the picture: slimmer, coloured, edge to edge
   ---
-  duration_ms: 0.4235
+  duration_ms: 0.5164
   type: 'test'
   ...
 # Subtest: the words on the line exist in all three languages
 ok 267 - the words on the line exist in all three languages
   ---
-  duration_ms: 1.267
+  duration_ms: 1.588
   type: 'test'
   ...
 # Subtest: the sign-in screen no longer carries the look-inside strip
 ok 268 - the sign-in screen no longer carries the look-inside strip
   ---
-  duration_ms: 0.736
+  duration_ms: 0.9153
   type: 'test'
   ...
 # Subtest: what was on the sign-in screen before the strip is still there
 ok 269 - what was on the sign-in screen before the strip is still there
   ---
-  duration_ms: 0.3228
+  duration_ms: 0.3004
   type: 'test'
   ...
 # Subtest: the picture stays in the application for the places that use it
 ok 270 - the picture stays in the application for the places that use it
   ---
-  duration_ms: 0.1812
+  duration_ms: 0.1872
   type: 'test'
   ...
 # Subtest: the PDF keeps the dashboard picture, and the guide keeps every screen
 ok 271 - the PDF keeps the dashboard picture, and the guide keeps every screen
   ---
-  duration_ms: 13.3584
+  duration_ms: 13.8911
   type: 'test'
   ...
 1..271
@@ -1728,4 +1728,4 @@ ok 271 - the PDF keeps the dashboard picture, and the guide keeps every screen
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 62248.1087
+# duration_ms 97832.0263
