@@ -99,7 +99,7 @@ function program() {
     "  if ($app.tag_name -notmatch '^v\\d+\\.\\d+\\.\\d+-build\\.\\d+$') { throw 'GitHub latest release is not a Pharmacy build.' }",
     '  $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=100" -UseBasicParsing -Headers $headers',
     '  $generator = $releases |',
-    "    Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -match '^generator-v\\d+\\.\\d+\\.\\d+$' } |",
+    "    Where-Object { -not $_.draft -and $_.tag_name -match '^generator-v\\d+\\.\\d+\\.\\d+$' } |",
     "    Sort-Object { [version]($_.tag_name -replace '^generator-v', '') } -Descending |",
     '    Select-Object -First 1',
     '  $found = @{ }',

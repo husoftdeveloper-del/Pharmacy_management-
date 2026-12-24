@@ -282,6 +282,20 @@ if ($Check) {
   exit 0
 }
 
+# Use .NET directly for Windows PowerShell compatibility: Get-FileHash is not
+# available in every stripped-down Windows installation.
+function Get-Sha256 {
+  param([string]$Path)
+  $algorithm = [Security.Cryptography.SHA256]::Create()
+  $stream = [IO.File]::OpenRead($Path)
+  try {
+    return ([BitConverter]::ToString($algorithm.ComputeHash($stream))).Replace('-', '').ToLowerInvariant()
+  } finally {
+    $stream.Dispose()
+    $algorithm.Dispose()
+  }
+}
+
 $failed = 0
 $downloaded = @()
 
@@ -294,7 +308,7 @@ foreach ($file in $files) {
   if (-not $Force -and $file.ExpectDigest -and (Test-Path $target)) {
     try {
       $existing = Get-Item $target
-      $existingDigest = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+      $existingDigest = (Get-Sha256 -Path $target)
       if (($file.ExpectSize -le 0 -or $existing.Length -eq $file.ExpectSize) -and $existingDigest -eq $file.ExpectDigest) {
         Write-Report "ok      $($file.Name)  (already here, verified SHA-256: $([math]::Round($existing.Length / 1MB)) MB)"
         $downloaded += $target
@@ -339,7 +353,7 @@ foreach ($file in $files) {
   $size = (Get-Item $part).Length
   $downloadDigest = ''
   if ($file.ExpectDigest) {
-    try { $downloadDigest = (Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash.ToLowerInvariant() }
+    try { $downloadDigest = (Get-Sha256 -Path $part) }
     catch { Write-Report "could not verify downloaded $($file.Name): $($_.Exception.Message)" }
   }
   # A real setup is tens of megabytes. A tiny file means the download broke, or

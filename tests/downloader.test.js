@@ -171,7 +171,9 @@ test('the newest published asset is downloaded when its bytes changed, even unde
   assert.match(embedded, /\$found\.SetupDigest = \[string\]\$setupAsset\.digest/);
   assert.match(embedded, /ExpectSize = \$setupSize/);
   assert.match(embedded, /ExpectDigest = \$setupDigest/);
-  assert.match(embedded, /Get-FileHash -LiteralPath \$target -Algorithm SHA256/);
+  assert.match(embedded, /function Get-Sha256 \{/);
+  assert.match(embedded, /\[Security\.Cryptography\.SHA256\]::Create\(\)/);
+  assert.match(embedded, /Get-Sha256 -Path \$target/);
   assert.match(embedded, /\$existingDigest -eq \$file\.ExpectDigest/);
   assert.match(embedded, /already here, verified SHA-256/);
   assert.match(embedded, /SHA-256 does not match the GitHub release asset/);
