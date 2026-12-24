@@ -219,17 +219,17 @@ $files = @(
     Kind = 'setup'
     MinSize = 10MB
     ExpectSize = $setupSize
+    ExpectDigest = $setupDigest
   },
-  # The generator never changes without a new version number, so a copy of the
-  # same version that is already in this folder is kept: it is 44 MB, and fetching
-  # it again on every double-click only makes the wait longer. A new version is
-  # always fetched, and -Clean still forces everything.
+  # The generator is checked by its release asset digest as well, so republishing
+  # the same version with changes is detected without another needless download.
   @{
     Name = "Generator-Setup-$generatorVersion.exe"
     Url  = "$base/generator-v$generatorVersion/Top-In-Tech-License-Generator-Setup-$generatorVersion.exe"
     Kind = 'generator'
     MinSize = 10MB
-    KeepIfSame = $true
+    ExpectSize = $generatorSize
+    ExpectDigest = $generatorDigest
   },
   # The picture guide for the customer, as a web page and as a printable PDF.
   # They are small, so a smaller minimum, and a release made before the guide
@@ -287,21 +287,22 @@ $downloaded = @()
 
 foreach ($file in $files) {
   $target = Join-Path $folder $file.Name
-  # Already here, same version, right size: nothing to fetch. This is what keeps a
-  # second double-click short - it finds the new build and stops instead of
-  # pulling tens of megabytes down the line again.
-  # The same build, already complete in this folder: fetching 103 MB again only
-  # makes a second double-click slow, and the byte count from GitHub proves it is
-  # the right file and not a half download. -Force overrules this.
-  if (-not $Force -and $file.ExpectSize -gt 0 -and (Test-Path $target) -and ((Get-Item $target).Length -eq $file.ExpectSize)) {
-    Write-Report "ok      $($file.Name)  (already here, complete: $([math]::Round($file.ExpectSize / 1MB)) MB)"
-    $downloaded += $target
-    continue
-  }
-  if ($file.KeepIfSame -and (Test-Path $target) -and ((Get-Item $target).Length -ge $file.MinSize)) {
-    Write-Report "ok      $($file.Name)  (already here, same version)"
-    $downloaded += $target
-    continue
+  # Reuse a complete copy only when its SHA-256 matches GitHub's current asset.
+  # This catches a same-tag, same-size rebuild after code changes; if GitHub has
+  # no digest, download rather than risk keeping an older binary. -Force always
+  # downloads again.
+  if (-not $Force -and $file.ExpectDigest -and (Test-Path $target)) {
+    try {
+      $existing = Get-Item $target
+      $existingDigest = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+      if (($file.ExpectSize -le 0 -or $existing.Length -eq $file.ExpectSize) -and $existingDigest -eq $file.ExpectDigest) {
+        Write-Report "ok      $($file.Name)  (already here, verified SHA-256: $([math]::Round($existing.Length / 1MB)) MB)"
+        $downloaded += $target
+        continue
+      }
+    } catch {
+      Write-Report "could not verify local $($file.Name); downloading the latest copy"
+    }
   }
   Write-Report "downloading $($file.Name) ..."
   # The file is always fetched again: a copy already in the folder may be an old
@@ -336,10 +337,19 @@ foreach ($file in $files) {
     continue
   }
   $size = (Get-Item $part).Length
+  $downloadDigest = ''
+  if ($file.ExpectDigest) {
+    try { $downloadDigest = (Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash.ToLowerInvariant() }
+    catch { Write-Report "could not verify downloaded $($file.Name): $($_.Exception.Message)" }
+  }
   # A real setup is tens of megabytes. A tiny file means the download broke, or
   # (the usual mistake) a browser saved the release page instead of the program.
   if ($size -lt $file.MinSize) {
     Write-Report "FAILED  $($file.Name): only $size bytes, the download is incomplete"
+    Remove-Item $part -Force -ErrorAction SilentlyContinue
+    $failed += 1
+  } elseif ($file.ExpectDigest -and $downloadDigest -ne $file.ExpectDigest) {
+    Write-Report "FAILED  $($file.Name): SHA-256 does not match the GitHub release asset"
     Remove-Item $part -Force -ErrorAction SilentlyContinue
     $failed += 1
   } else {

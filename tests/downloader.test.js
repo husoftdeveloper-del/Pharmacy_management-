@@ -163,38 +163,34 @@ test('-Check reports the build without downloading anything', () => {
   assert.doesNotMatch(checkBlock, /Invoke-WebRequest/, 'no download in check mode');
 });
 
-test('the build that is already here, complete, is kept instead of fetched again', () => {
-  // The owner: a second double-click sat there for a long time downloading a
-  // build he already had. A build he already has *completely* is now kept - but
-  // only when GitHub has said how many bytes that build is, and the file in the
-  // folder has exactly those bytes. A half download or an older build has a
-  // different size, so it is still fetched through a .part file.
-  assert.match(embedded, /\$setupSize = 0/, 'the number starts unknown');
-  assert.match(embedded, /releases\/tags\/\$tag/, 'and is read from the release when GitHub answers');
-  assert.match(embedded, /\$file\.ExpectSize -gt 0/, 'the skip needs a real size to compare against');
-  assert.match(embedded, /\(Get-Item \$target\)\.Length -eq \$file\.ExpectSize/, 'the bytes must match exactly');
-  assert.match(embedded, /already here, complete/, 'the report says why it is quick');
-  // The size comes from the same answer the newest build came from.
-  assert.match(embedded, /\$app\.assets/, 'the release answer carries its assets');
-  assert.match(embedded, /ExpectSize = \$setupSize/, 'the plan carries the size');
-  // -Force overrules it, for a copy somebody doubts.
+test('the newest published asset is downloaded when its bytes changed, even under the same build tag', () => {
+  // GitHub can republish an existing tag after code changes, and the new EXE may
+  // even have the same byte count. Only the asset SHA-256 proves the local file
+  // is still current; missing digest means download, not a risky size-only skip.
+  assert.match(embedded, /releases\/latest/, 'the exact normal release marked latest is used');
+  assert.match(embedded, /\$found\.SetupDigest = \[string\]\$setupAsset\.digest/);
+  assert.match(embedded, /ExpectSize = \$setupSize/);
+  assert.match(embedded, /ExpectDigest = \$setupDigest/);
+  assert.match(embedded, /Get-FileHash -LiteralPath \$target -Algorithm SHA256/);
+  assert.match(embedded, /\$existingDigest -eq \$file\.ExpectDigest/);
+  assert.match(embedded, /already here, verified SHA-256/);
+  assert.match(embedded, /SHA-256 does not match the GitHub release asset/);
+  // -Force means download again even when the digest matches.
   assert.match(bat, /if \/I "%%~A"=="-Force" set "FORCE=1"/);
   assert.match(embedded, /\$Force = \$env:GETLATEST_FORCE -eq '1'/);
-  assert.match(embedded, /if \(-not \$Force -and \$file\.ExpectSize -gt 0/, 'the switch is honoured');
-  // Anything else is still downloaded, through the .part file, never deleted first.
+  assert.match(embedded, /if \(-not \$Force -and \$file\.ExpectDigest/);
+  // A changed or unverified asset is downloaded through .part, then validated before replacement.
   assert.match(embedded, /\$part = Join-Path \$folder \(\$file\.Name \+ '\.part'\)/);
   assert.match(embedded, /Get-RemoteFile -Url \$file\.Url -OutFile \$part/);
-  assert.match(embedded, /function Get-RemoteFile \{/, 'the chunked reader travels inside the .bat');
-  assert.match(embedded, /\[IO\.File\]::Create\(\$OutFile\)/, 'and writes the same bytes to the .part file');
-  assert.match(embedded, /Move-Item \$part \$target/, 'the checked download replaces the old file');
-  assert.equal((embedded.match(/Remove-Item \$part -Force -ErrorAction SilentlyContinue/g) || []).length, 2);
+  assert.match(embedded, /function Get-RemoteFile \{/);
+  assert.match(embedded, /\[IO\.File\]::Create\(\$OutFile\)/);
+  assert.match(embedded, /Move-Item \$part \$target/);
+  assert.equal((embedded.match(/Remove-Item \$part -Force -ErrorAction SilentlyContinue/g) || []).length, 3);
 });
 
-test('the guide and the generator are small, so they are always kept fresh', () => {
-  // Only the 103 MB setup is skipped. The guide is a few megabytes and is what the
-  // customer is sent, so a new one must arrive; the generator keeps its own rule
-  // (a same-version copy is enough, a new version is always fetched).
-  assert.match(embedded, /Generator-Setup-\$generatorVersion\.exe[\s\S]{0,200}KeepIfSame = \$true/);
+test('the guide is always refreshed and the generator also detects same-version rebuilds', () => {
+  assert.match(embedded, /\$found\.GeneratorDigest = \[string\]\$generatorAsset\.digest/);
+  assert.match(embedded, /Generator-Setup-\$generatorVersion\.exe[\s\S]{0,250}ExpectDigest = \$generatorDigest/);
   assert.doesNotMatch(embedded, /Pharmacy-Guide-build\$buildNumber\.html[\s\S]{0,300}ExpectSize/, 'the guide is not skipped by size');
 });
 
@@ -210,15 +206,15 @@ test('a slow line shows its progress instead of looking hung', () => {
   assert.match(embedded, /\[Net\.HttpWebRequest\]::Create\(\$Url\)/, 'it follows the release redirect to storage');
 });
 
-test('it downloads the newest published build even when the checkout is older', () => {
-  assert.match(embedded, /api\.github\.com\/repos\/\$repo\/releases/);
-  assert.match(embedded, /Sort-Object \{ \[int\]\(\$_\.[^)]*build[^)]*', ''\) \} -Descending/);
-  assert.match(embedded, /\$found\.Build = 'build\.'/, 'the newest published build wins');
-  assert.match(embedded, /if \(\$generator\) \{ \$found\.Generator/, 'the newest generator wins');
-  // A stale local checkout can never silently substitute its own old build.
+test('it follows GitHub latest even if a build tag is republished after code changes', () => {
+  assert.match(embedded, /api\.github\.com\/repos\/\$repo\/releases\/latest/);
+  assert.match(embedded, /\$app\.tag_name -notmatch '\^v/,'the latest endpoint must return a Pharmacy build');
+  assert.match(embedded, /\$found\.Build = 'build\.'/);
+  assert.match(embedded, /Sort-Object \{ \[version\]\(\$_.tag_name -replace '\^generator-v'/, 'generator version still uses the greatest stable version');
+  // A stale local checkout or lookup failure can never silently substitute an old build.
   assert.match(embedded, /if \(-not \$found -or -not \$found\.Build\) \{[\s\S]*?Stopping so an older setup is not downloaded[\s\S]*?exit 1/);
   assert.ok(embedded.includes('$found = Get-NewestBuild') && embedded.includes('} catch {'), 'the lookup is guarded');
-  assert.match(embedded, /\$env:GETLATEST_REPO/, 'a local checkout is available only as a fallback in the standalone PowerShell script');
+  assert.match(embedded, /\$env:GETLATEST_REPO/, 'the checkout is not required to choose the release');
 });
 
 test('the text it prints is plain ASCII, so the console never shows A-with-a-dot', () => {
@@ -357,12 +353,12 @@ test('the report lines are plain PowerShell that Windows PowerShell 5.1 can run'
 });
 
 test('the Windows check proves a second double-click is quick', () => {
-  // The size comparison is only worth having if it is exercised on a real
-  // Windows machine with a real 103 MB setup. The workflow runs the downloader
-  // twice: the second run has to keep the file and say so.
+  // The digest comparison is only worth having if it is exercised on Windows
+  // with a real setup. The workflow runs the downloader twice: the second run
+  // has to verify and keep the exact release asset.
   const workflow = read('.github/workflows/windows.yml');
   assert.match(workflow, /second double-click: \$seconds seconds/, 'the run is timed');
-  assert.match(workflow, /already here, complete/, 'the report must say the build was already there');
+  assert.match(workflow, /already here, verified SHA-256/, 'the report must verify that the exact release asset is already here');
   assert.match(workflow, /the setup file was written again/, 'and the file must not be rewritten');
   assert.match(workflow, /\$seconds -gt 25/, 'and it must be quick');
 });

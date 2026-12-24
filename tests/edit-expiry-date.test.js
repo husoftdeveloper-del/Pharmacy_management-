@@ -19,6 +19,14 @@ const { PharmacyService } = require('../database/service');
 
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const daysFromToday = days => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+const openingExpiry = daysFromToday(90);
+const correctedExpiry = daysFromToday(730);
+const secondBatchExpiry = daysFromToday(120);
 
 function shop(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pharmacy-batch-'));
@@ -28,7 +36,7 @@ function shop(t) {
   const admin = service.get('SELECT * FROM users WHERE id=1');
   const medicine = service.saveMedicine(admin, {
     name: 'Jelew', unit: 'piece', cost: 90, price: 110, reorder_level: 1,
-    opening_stock: { quantity: 4, expiry: '2026-12-18', cost: 90 }
+    opening_stock: { quantity: 4, expiry: openingExpiry, cost: 90 }
   });
   t.after(() => { db.close(); fs.rmSync(directory, { recursive: true, force: true }); });
   return { service, admin, medicine };
@@ -43,19 +51,19 @@ test('a batch written in wrong can be corrected, and the catalogue follows', (t)
   assert.equal(list.batches.length, 1, 'the opening batch is listed');
   assert.equal(list.batches[0].batch_no, 'OPEN-1');
   assert.equal(list.nearest, 'OPEN-1', 'the form opens on the batch the row shows');
-  assert.equal(rowExpiry(service, admin, medicine.id), '2026-12-18');
+  assert.equal(rowExpiry(service, admin, medicine.id), openingExpiry);
 
   const batch = list.batches[0];
-  service.updateBatch(admin, { id: batch.id, expiry: '2028-06-30', batch_no: 'B-77', location_id: 1 });
+  service.updateBatch(admin, { id: batch.id, expiry: correctedExpiry, batch_no: 'B-77', location_id: 1 });
 
-  assert.equal(rowExpiry(service, admin, medicine.id), '2028-06-30', 'the medicines page shows the corrected date');
+  assert.equal(rowExpiry(service, admin, medicine.id), correctedExpiry, 'the medicines page shows the corrected date');
   const after = service.batches(admin, medicine.id).batches[0];
-  assert.equal(after.expiry, '2028-06-30');
+  assert.equal(after.expiry, correctedExpiry);
   assert.equal(after.batch_no, 'B-77');
   assert.equal(Number(after.quantity), 4, 'the quantity is untouched');
   const audit = service.get("SELECT * FROM audit_logs WHERE action='update_batch' ORDER BY id DESC LIMIT 1");
   assert.ok(audit, 'the correction is in the audit log');
-  assert.match(String(audit.details), /2026-12-18/, 'with the date it replaced');
+  assert.ok(String(audit.details).includes(openingExpiry), 'with the date it replaced');
 });
 
 test('only what was written wrong changes, and nonsense is refused', (t) => {
@@ -63,14 +71,14 @@ test('only what was written wrong changes, and nonsense is refused', (t) => {
   const batch = service.batches(admin, medicine.id).batches[0];
 
   // A duplicate of another batch of the same medicine is refused.
-  service.addStock(admin, medicine.id, { quantity: 2, expiry: '2027-01-31', batch_no: 'B-2' });
-  assert.throws(() => service.updateBatch(admin, { id: batch.id, expiry: '2028-06-30', batch_no: 'B-2', location_id: 1 }), /already exists/);
+  service.addStock(admin, medicine.id, { quantity: 2, expiry: secondBatchExpiry, batch_no: 'B-2' });
+  assert.throws(() => service.updateBatch(admin, { id: batch.id, expiry: correctedExpiry, batch_no: 'B-2', location_id: 1 }), /already exists/);
   // A half-typed date, a missing date and an unknown shelf are refused too.
   assert.throws(() => service.updateBatch(admin, { id: batch.id, expiry: '18-12-2026', location_id: 1 }), /date/i);
   assert.throws(() => service.updateBatch(admin, { id: batch.id, expiry: '', location_id: 1 }), /date/i);
-  assert.throws(() => service.updateBatch(admin, { id: batch.id, expiry: '2028-06-30', location_id: 9999 }), /location/i);
+  assert.throws(() => service.updateBatch(admin, { id: batch.id, expiry: correctedExpiry, location_id: 9999 }), /location/i);
   // The quantity is not part of the correction, whatever a caller sends.
-  service.updateBatch(admin, { id: batch.id, expiry: '2028-06-30', batch_no: 'OPEN-1', location_id: 1, quantity: 999 });
+  service.updateBatch(admin, { id: batch.id, expiry: correctedExpiry, batch_no: 'OPEN-1', location_id: 1, quantity: 999 });
   assert.equal(Number(service.batches(admin, medicine.id).batches.find(row => row.id === batch.id).quantity), 4, 'sending a quantity changes nothing');
 });
 
@@ -82,7 +90,7 @@ test('a cashier without the inventory permission cannot correct a date', (t) => 
   });
   const user = service.get('SELECT * FROM users WHERE id=?', cashier.id);
   const batch = service.batches(admin, medicine.id).batches[0];
-  assert.throws(() => service.updateBatch(user, { id: batch.id, expiry: '2028-06-30', location_id: 1 }), /permission/i);
+  assert.throws(() => service.updateBatch(user, { id: batch.id, expiry: correctedExpiry, location_id: 1 }), /permission/i);
 });
 
 test('the Medicines page offers the correction, and the main process routes it', () => {
