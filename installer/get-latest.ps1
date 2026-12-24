@@ -1,9 +1,9 @@
 # Downloads the newest Pharmacy Setup and License Generator into the folder this
 # script sits in, and names them the way this folder already does:
 #
-#   Pharmacy-Setup-build152.exe
+#   Pharmacy-Setup-build156.exe
 #   Generator-Setup-2.3.12.exe
-#   Pharmacy-Setup-Portable-build152.exe   (only with -WithPortable)
+#   Pharmacy-Setup-Portable-build156.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
@@ -173,7 +173,7 @@ Update-WorkingCopy
 # Ask the working copy first; fall back to the numbers of the release these
 # files came from.
 $pharmacyVersion = '1.0.1'
-$buildLabel = 'build.152'
+$buildLabel = 'build.156'
 $generatorVersion = '2.3.12'
 # The byte count GitHub publishes for the setup of that build. Zero means the
 # repository (not GitHub) answered, and then a copy is only skipped by its name
@@ -194,7 +194,7 @@ if (-not $found -or -not $found.Build) {
     $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
   }
 }
-# build.152 -> 152, so the file is named like the ones already in this folder.
+# build.156 -> 156, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')
 
 # How many bytes this build's setup has, straight from the release. Knowing it is
