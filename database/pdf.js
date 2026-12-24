@@ -200,5 +200,25 @@ async function printReceipt(data,preferences){
   try{await win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html));return await win.webContents.printToPDF({printBackground:true,pageSize,margins});}
   finally{win.destroy();}
 }
-module.exports={renderPDF,receiptHTML};
+
+// Checkout receipts are sent silently to the selected physical printer. This
+// is intentionally separate from renderPDF: reports and exports still use the
+// normal Save PDF flow, while a sale never opens a file or printer dialog.
+async function printReceiptDirect(data,preferences,printer,pageSize){
+  if(!printer||!printer.name)throw new Error('No bill printer is connected. Connect the bill printer in Windows and try again.');
+  const paper=['80mm','58mm','A4'].includes(preferences.receipt_paper)?preferences.receipt_paper:'80mm';
+  const html=`<!doctype html><html><head><meta charset="utf-8"><style>${RECEIPT_CSS}</style></head><body>${receiptHTML(data,preferences)}</body></html>`;
+  const {BrowserWindow}=require('electron');
+  const win=new BrowserWindow({show:false,width:900,height:900,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,javascriptEnabled:false}});
+  const margins=paper==='A4'?{top:0.3,bottom:0.3,left:0.3,right:0.3}:{top:0,bottom:0,left:0,right:0};
+  try{
+    await win.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html));
+    await new Promise((resolve,reject)=>win.webContents.print({silent:true,printBackground:true,deviceName:printer.name,pageSize,margins},(success,failureReason)=>{
+      if(success)resolve();
+      else reject(new Error(failureReason||`Could not print to ${printer.name}. Check that the bill printer is ready.`));
+    }));
+    return {printed:true,printer:printer.name};
+  }finally{if(!win.isDestroyed())win.destroy();}
+}
+module.exports={renderPDF,receiptHTML,printReceiptDirect};
 
