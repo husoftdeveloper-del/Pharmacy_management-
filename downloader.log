@@ -1,0 +1,248 @@
+downloader check 9c88a108f5b02a220e66018bd4c57c8a18c491df
+
+  Folder: D:\a\_temp\checkout\installer\
+  Fetching the newest Pharmacy setup (the License Generator only when it is new) ...
+
+working ...
+GitHub reached (repository updated 2026-12-24T06:00:59Z).
+skip: -NoPull was given, the checkout is not touched
+Pharmacy 1.0.1 build.152   Generator 2.3.10
+Folder: D:\a\_temp\checkout\installer
+Downloading 4 file(s), about 20 MB (the setup is the big one)
+
+downloading Pharmacy-Setup-build152.exe ...
+  65,552 of 100,800 KB  (65%)
+  81,936 of 100,800 KB  (81%)
+  82,298 of 100,800 KB  (82%)
+  87,498 of 100,800 KB  (87%)
+  89,175 of 100,800 KB  (88%)
+  89,191 of 100,800 KB  (88%)
+  100,800 KB  (complete)
+could not verify downloaded Pharmacy-Setup-build152.exe: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+FAILED  Pharmacy-Setup-build152.exe: SHA-256 does not match the GitHub release asset
+downloading Generator-Setup-2.3.10.exe ...
+  20,608 of 100,301 KB  (21%)
+  22,332 of 100,301 KB  (22%)
+  24,672 of 100,301 KB  (25%)
+  25,552 of 100,301 KB  (25%)
+  26,122 of 100,301 KB  (26%)
+  26,372 of 100,301 KB  (26%)
+  26,532 of 100,301 KB  (26%)
+  26,589 of 100,301 KB  (27%)
+  26,685 of 100,301 KB  (27%)
+  26,733 of 100,301 KB  (27%)
+  26,765 of 100,301 KB  (27%)
+  26,799 of 100,301 KB  (27%)
+  26,834 of 100,301 KB  (27%)
+  26,882 of 100,301 KB  (27%)
+  26,946 of 100,301 KB  (27%)
+  27,026 of 100,301 KB  (27%)
+  27,052 of 100,301 KB  (27%)
+  27,084 of 100,301 KB  (27%)
+  27,116 of 100,301 KB  (27%)
+  27,148 of 100,301 KB  (27%)
+  27,180 of 100,301 KB  (27%)
+  27,212 of 100,301 KB  (27%)
+  27,228 of 100,301 KB  (27%)
+  27,260 of 100,301 KB  (27%)
+  27,276 of 100,301 KB  (27%)
+  27,308 of 100,301 KB  (27%)
+  27,340 of 100,301 KB  (27%)
+  27,420 of 100,301 KB  (27%)
+  28,333 of 100,301 KB  (28%)
+  30,308 of 100,301 KB  (30%)
+  92,176 of 100,301 KB  (92%)
+  100,301 KB  (complete)
+could not verify downloaded Generator-Setup-2.3.10.exe: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+FAILED  Generator-Setup-2.3.10.exe: SHA-256 does not match the GitHub release asset
+downloading Pharmacy-Guide-build152.html ...
+  2,476 KB  (complete)
+ok      Pharmacy-Guide-build152.html  2,476 KB
+downloading Pharmacy-Guide-build152.pdf ...
+    380 KB  (complete)
+ok      Pharmacy-Guide-build152.pdf  380 KB
+stopped after 92.5 seconds
+$b=for($i=1;$i -le [int]$env:GETLATEST_PARTS;$i++){[Environment]::GetEnvironmentVariable('GETLATEST_'+$i)}; iex 
+([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b -join ''))) : 2 file(s) did not download. Check the 
+connection, or open https://github.com/husoftdeveloper-del/Pharmacy_management-/releases in a browser.
+At line:414 char:3
++   Write-Error "$failed file(s) did not download. Check the connection ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException
+ 
+
+  Something went wrong. The full report was saved as:
+  D:\a\_temp\checkout\installer\get-latest-log.txt
+
+  Press any key to see the report in this window.
+﻿get-latest report
+PowerShell 5.1.26100.34029 on Microsoft Windows NT 10.0.26100.0
+folder: D:\a\_temp\checkout\installer
+working ...
+GitHub reached (repository updated 2026-12-24T06:00:59Z).
+skip: -NoPull was given, the checkout is not touched
+Pharmacy 1.0.1 build.152   Generator 2.3.10
+Folder: D:\a\_temp\checkout\installer
+Downloading 4 file(s), about 20 MB (the setup is the big one)
+
+downloading Pharmacy-Setup-build152.exe ...
+  65,552 of 100,800 KB  (65%)
+  81,936 of 100,800 KB  (81%)
+  82,298 of 100,800 KB  (82%)
+  87,498 of 100,800 KB  (87%)
+  89,175 of 100,800 KB  (88%)
+  89,191 of 100,800 KB  (88%)
+  100,800 KB  (complete)
+could not verify downloaded Pharmacy-Setup-build152.exe: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+FAILED  Pharmacy-Setup-build152.exe: SHA-256 does not match the GitHub release asset
+downloading Generator-Setup-2.3.10.exe ...
+  20,608 of 100,301 KB  (21%)
+  22,332 of 100,301 KB  (22%)
+  24,672 of 100,301 KB  (25%)
+  25,552 of 100,301 KB  (25%)
+  26,122 of 100,301 KB  (26%)
+  26,372 of 100,301 KB  (26%)
+  26,532 of 100,301 KB  (26%)
+  26,589 of 100,301 KB  (27%)
+  26,685 of 100,301 KB  (27%)
+  26,733 of 100,301 KB  (27%)
+  26,765 of 100,301 KB  (27%)
+  26,799 of 100,301 KB  (27%)
+  26,834 of 100,301 KB  (27%)
+  26,882 of 100,301 KB  (27%)
+  26,946 of 100,301 KB  (27%)
+  27,026 of 100,301 KB  (27%)
+  27,052 of 100,301 KB  (27%)
+  27,084 of 100,301 KB  (27%)
+  27,116 of 100,301 KB  (27%)
+  27,148 of 100,301 KB  (27%)
+  27,180 of 100,301 KB  (27%)
+  27,212 of 100,301 KB  (27%)
+  27,228 of 100,301 KB  (27%)
+  27,260 of 100,301 KB  (27%)
+  27,276 of 100,301 KB  (27%)
+  27,308 of 100,301 KB  (27%)
+  27,340 of 100,301 KB  (27%)
+  27,420 of 100,301 KB  (27%)
+  28,333 of 100,301 KB  (28%)
+  30,308 of 100,301 KB  (30%)
+  92,176 of 100,301 KB  (92%)
+  100,301 KB  (complete)
+could not verify downloaded Generator-Setup-2.3.10.exe: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+FAILED  Generator-Setup-2.3.10.exe: SHA-256 does not match the GitHub release asset
+downloading Pharmacy-Guide-build152.html ...
+  2,476 KB  (complete)
+ok      Pharmacy-Guide-build152.html  2,476 KB
+downloading Pharmacy-Guide-build152.pdf ...
+    380 KB  (complete)
+ok      Pharmacy-Guide-build152.pdf  380 KB
+stopped after 92.5 seconds
+Press any key to continue . . . 
+exit=1
+folder: D:\a\_temp\desktop-folder
+
+  Folder: D:\a\_temp\desktop-folder\
+  Fetching the newest Pharmacy setup (the License Generator only when it is new) ...
+
+working ...
+GitHub reached (repository updated 2026-12-24T06:00:59Z).
+no git checkout next to this file: only the setup files are downloaded
+Pharmacy 1.0.1 build.152   Generator 2.3.10
+Folder: D:\a\_temp\desktop-folder
+Downloading 4 file(s), about 20 MB (the setup is the big one)
+
+downloading Pharmacy-Setup-build152.exe ...
+  100,800 KB  (complete)
+could not verify downloaded Pharmacy-Setup-build152.exe: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+FAILED  Pharmacy-Setup-build152.exe: SHA-256 does not match the GitHub release asset
+downloading Generator-Setup-2.3.10.exe ...
+  100,301 KB  (complete)
+could not verify downloaded Generator-Setup-2.3.10.exe: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+FAILED  Generator-Setup-2.3.10.exe: SHA-256 does not match the GitHub release asset
+downloading Pharmacy-Guide-build152.html ...
+  2,476 KB  (complete)
+ok      Pharmacy-Guide-build152.html  2,476 KB
+downloading Pharmacy-Guide-build152.pdf ...
+    380 KB  (complete)
+ok      Pharmacy-Guide-build152.pdf  380 KB
+stopped after 2.9 seconds
+$b=for($i=1;$i -le [int]$env:GETLATEST_PARTS;$i++){[Environment]::GetEnvironmentVariable('GETLATEST_'+$i)}; iex 
+([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b -join ''))) : 2 file(s) did not download. Check the 
+connection, or open https://github.com/husoftdeveloper-del/Pharmacy_management-/releases in a browser.
+At line:414 char:3
++   Write-Error "$failed file(s) did not download. Check the connection ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException
+ 
+
+  Something went wrong. The full report was saved as:
+  D:\a\_temp\desktop-folder\get-latest-log.txt
+
+  Press any key to see the report in this window.
+﻿get-latest report
+PowerShell 5.1.26100.34029 on Microsoft Windows NT 10.0.26100.0
+folder: D:\a\_temp\desktop-folder
+working ...
+GitHub reached (repository updated 2026-12-24T06:00:59Z).
+no git checkout next to this file: only the setup files are downloaded
+Pharmacy 1.0.1 build.152   Generator 2.3.10
+Folder: D:\a\_temp\desktop-folder
+Downloading 4 file(s), about 20 MB (the setup is the big one)
+
+downloading Pharmacy-Setup-build152.exe ...
+  100,800 KB  (complete)
+could not verify downloaded Pharmacy-Setup-build152.exe: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+FAILED  Pharmacy-Setup-build152.exe: SHA-256 does not match the GitHub release asset
+downloading Generator-Setup-2.3.10.exe ...
+  100,301 KB  (complete)
+could not verify downloaded Generator-Setup-2.3.10.exe: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+FAILED  Generator-Setup-2.3.10.exe: SHA-256 does not match the GitHub release asset
+downloading Pharmacy-Guide-build152.html ...
+  2,476 KB  (complete)
+ok      Pharmacy-Guide-build152.html  2,476 KB
+downloading Pharmacy-Guide-build152.pdf ...
+    380 KB  (complete)
+ok      Pharmacy-Guide-build152.pdf  380 KB
+stopped after 2.9 seconds
+Press any key to continue . . . 
+get-latest report
+PowerShell 5.1.26100.34029 on Microsoft Windows NT 10.0.26100.0
+folder: D:\a\_temp\desktop-folder
+working ...
+GitHub reached (repository updated 2026-12-24T06:00:59Z).
+no git checkout next to this file: only the setup files are downloaded
+Pharmacy 1.0.1 build.152   Generator 2.3.10
+Folder: D:\a\_temp\desktop-folder
+Downloading 4 file(s), about 20 MB (the setup is the big one)
+
+downloading Pharmacy-Setup-build152.exe ...
+  100,800 KB  (complete)
+could not verify downloaded Pharmacy-Setup-build152.exe: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+FAILED  Pharmacy-Setup-build152.exe: SHA-256 does not match the GitHub release asset
+downloading Generator-Setup-2.3.10.exe ...
+  100,301 KB  (complete)
+could not verify downloaded Generator-Setup-2.3.10.exe: The term 'Get-FileHash' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+FAILED  Generator-Setup-2.3.10.exe: SHA-256 does not match the GitHub release asset
+downloading Pharmacy-Guide-build152.html ...
+  2,476 KB  (complete)
+ok      Pharmacy-Guide-build152.html  2,476 KB
+downloading Pharmacy-Guide-build152.pdf ...
+    380 KB  (complete)
+ok      Pharmacy-Guide-build152.pdf  380 KB
+stopped after 2.9 seconds
+exit=1
+
+FullName                                                Length
+--------                                                ------
+D:\a\_temp\desktop-folder\get-latest-log.txt              1531
+D:\a\_temp\desktop-folder\get-latest.bat                 33320
+D:\a\_temp\desktop-folder\Pharmacy-Guide-build152.html 2534921
+D:\a\_temp\desktop-folder\Pharmacy-Guide-build152.pdf   389284
+D:\a\_temp\desktop-folder\Pharmacy-Setup-build85.exe        66
+
+
+github newest: v1.0.1-build.152
+expected: Pharmacy-Setup-build152.exe and Generator-Setup-2.3.12.exe
+problems: the -NoPull run in a checkout failed; get-latest.bat exited with 1; the old build is still in the folder; the old build was not moved into old\; Pharmacy-Setup-build152.exe was not downloaded; Generator-Setup-2.3.12.exe was not downloaded
