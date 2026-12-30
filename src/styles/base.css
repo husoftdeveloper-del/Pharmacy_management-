@@ -48,3 +48,13 @@
 .field[hidden]{display:none!important}
 
 .app-build{display:block;font-size:10px;color:var(--muted);margin-top:4px;letter-spacing:.04em}.auth-privacy .app-build{margin-top:8px}.app-build-info{font-size:11px;color:var(--muted);margin-bottom:12px}
+:root[data-sidebar-style] .sidebar{background:var(--custom-sidebar);color:var(--sidebar-ink)}
+:root[data-sidebar-style] .sidebar-scroll{scrollbar-color:color-mix(in srgb,var(--sidebar-ink) 30%,transparent) transparent}
+:root[data-sidebar-style] .nav-group,:root[data-sidebar-style] .brand-name small,:root[data-sidebar-style] .sidebar-bottom small{color:var(--sidebar-muted-ink)}
+:root[data-sidebar-style] .nav-item{color:var(--sidebar-muted-ink)}
+:root[data-sidebar-style] .nav-item:hover{background:color-mix(in srgb,var(--sidebar-ink) 9%,transparent);color:var(--sidebar-ink)}
+:root[data-sidebar-style] .nav-item.active{background:rgba(var(--sidebar-highlight-rgb),.2);color:var(--sidebar-ink)}
+:root[data-sidebar-style] .nav-item.active::before,:root[data-sidebar-style] .nav-dot{background:var(--sidebar-highlight)}
+:root[data-sidebar-style] .nav-item.active svg{color:var(--sidebar-highlight)}
+:root[data-sidebar-style=glass] .app-shell{background:radial-gradient(ellipse at 12% 15%,rgba(var(--sidebar-highlight-rgb),.7),transparent 42%),linear-gradient(160deg,var(--custom-sidebar),var(--bg) 75%)}
+:root[data-sidebar-style=glass] .sidebar{background:linear-gradient(155deg,rgba(var(--sidebar-highlight-rgb),.12),transparent 65%),rgba(var(--sidebar-rgb),var(--sidebar-glass-alpha));backdrop-filter:blur(var(--sidebar-blur));border-inline-end:1px solid rgba(var(--sidebar-highlight-rgb),.28);box-shadow:5px 0 24px #0002}

@@ -27,3 +27,25 @@
 #page-content .settings-card{border-radius:16px}
 #page-content .settings-card-head{padding-bottom:10px;border-bottom:1px solid var(--border)}
 @media(prefers-reduced-motion:reduce){#page-content .stat-card,#page-content .kpi-card{transition:none}}
+
+/* Catalogue and finance details */
+#page-content .page-heading h1{display:flex;align-items:center;gap:11px}
+#page-content .page-heading h1::before{content:'';width:5px;height:26px;flex:none;border-radius:999px;background:linear-gradient(180deg,var(--primary),color-mix(in srgb,var(--primary) 35%,#5ab8ad))}
+#page-content :is(.sales-toolbar,.returns-toolbar,.customer-search-bar,.table-toolbar,.inventory-filters,.price-list-search-card,.labels-filter,.purchase-search-card,.supplier-search-card,.employees-filter,.salaries-filter,.advances-filter,.filter-bar){background:linear-gradient(120deg,color-mix(in srgb,var(--primary) 4%,var(--surface)),var(--surface) 70%);border-color:var(--border)}
+#page-content :is(.sales-search,.returns-search,.search-field,.inventory-search,.price-list-search,.labels-search,.purchase-search,.supplier-search,.employees-search){background:var(--surface2);border-radius:10px}
+#page-content :is(.sales-summary,.price-list-footer,.inventory-footer,.labels-footer){color:var(--muted);font-variant-numeric:tabular-nums}
+#page-content .sales-summary strong,#page-content .price-value,#page-content .price-total,#page-content .inventory-value-amount{color:var(--primary);font-weight:700}
+#page-content :is(.sales-table-card,.returns-table-card,.inventory-card,.price-list-card,.labels-card,.purchase-card,.supplier-card,.employees-card,.salaries-card,.advances-card){box-shadow:0 3px 12px color-mix(in srgb,var(--text) 4%,transparent)}
+#page-content :is(.sales-table,.returns-table,.inventory-table,.price-list-table,.labels-table,.purchase-table,.supplier-table,.employees-table,.salaries-table,.advances-table) th{padding-block:12px;font-size:11.5px}
+#page-content :is(.sales-table,.returns-table,.inventory-table,.price-list-table,.labels-table,.purchase-table,.supplier-table,.employees-table,.salaries-table,.advances-table) td{padding-block:12px}
+#page-content :is(.sales-table,.returns-table,.inventory-table,.price-list-table,.labels-table,.purchase-table,.supplier-table,.employees-table,.salaries-table,.advances-table) tbody tr:nth-child(even){background:color-mix(in srgb,var(--surface2) 32%,var(--surface))}
+#page-content :is(.sales-table,.returns-table,.inventory-table,.price-list-table,.labels-table,.purchase-table,.supplier-table,.employees-table,.salaries-table,.advances-table) tbody tr:hover{background:var(--primary-soft)}
+#page-content .table-name{font-weight:650;color:var(--text)}
+#page-content :is(.row-icon,.price-edit){border-radius:8px;transition:background .15s,border-color .15s,color .15s}
+#page-content .row-icon:hover{background:var(--primary-soft);color:var(--primary)}
+#page-content .row-icon.danger:hover{background:var(--red-soft);color:var(--red)}
+#page-content .settings-card{background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 4%,var(--surface)),var(--surface) 65%)}
+#page-content .settings-card-head{border-color:color-mix(in srgb,var(--primary) 18%,var(--border))}
+#page-content .settings-card-head .settings-icon{background:var(--primary-soft);color:var(--primary);border-radius:11px}
+@media(max-width:650px){#page-content .page-heading h1{font-size:24px}#page-content .page-heading h1::before{height:22px}}
+@media(prefers-reduced-motion:reduce){#page-content :is(.row-icon,.price-edit){transition:none}}

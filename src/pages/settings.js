@@ -6,6 +6,7 @@ import {APP_LABEL,APP_BUILD,APP_VERSION} from '../scripts/version.js';
 import {alertEnabled,desktopPermission,requestDesktopPermission,playSaleSound,notifyDesktop} from '../scripts/alerts.js';
 import {amountInWords} from '../scripts/words.js';
 import {countdown,countdownText} from '../scripts/licence-countdown.js';
+import {SIDEBAR_DEFAULTS,sidebarAppearance,sidebarVariables} from '../scripts/sidebar-appearance.js';
 
 /* Settings: eight tabs in one page — Profile, Pharmacy, Receipt, Notifications,
    Appearance, Users, Data and License. Each tab owns its card and its own save
@@ -18,7 +19,8 @@ const TABS=[
   {key:'appearance',label:'tabAppearance',symbol:'sun'},
   {key:'users',label:'tabUsers',symbol:'shield'},
   {key:'data',label:'tabData',symbol:'download'},
-  {key:'license',label:'tabLicense',symbol:'lock'}
+  {key:'license',label:'tabLicense',symbol:'lock'},
+  {key:'sidebar',label:'sidebarDesign',symbol:'grid'}
 ];
 
 export async function render(root,params={}){
@@ -342,6 +344,22 @@ export async function render(root,params={}){
     {key:'fa-AF',native:'دری',english:'Dari'}
   ];
   const currentTheme=()=>THEMES.some(item=>item.key===state.preferences.theme)?state.preferences.theme:'light';
+  const paintSidebar=()=>{
+    const p=sidebarAppearance(state.preferences);
+    return `<div class="settings-grid sidebar-design-grid">
+      <section class="card settings-card"><header class="settings-card-head">${icon('grid',18)}<div><h2>${e(t('sidebarDesign'))}</h2><p>${e(t('sidebarDesignHint'))}</p></div></header>
+        <form id="sidebar-design-form" class="record-form">
+          <label class="field"><span>${e(t('sidebarStyle'))}</span><select name="sidebar_style"><option value="solid" ${p.sidebar_style==='solid'?'selected':''}>${e(t('sidebarSolid'))}</option><option value="glass" ${p.sidebar_style==='glass'?'selected':''}>${e(t('sidebarGlass'))}</option></select></label>
+          <div class="sidebar-color-fields">${[['sidebar_color','sidebarBaseColor'],['sidebar_glass_color','sidebarGlassColor'],['sidebar_accent','sidebarAccent']].map(([key,label])=>`<label class="sidebar-color-field"><span>${e(t(label))}</span><input type="color" name="${key}" value="${p[key]}"></label>`).join('')}</div>
+          <label class="field"><span>${e(t('sidebarOpacity'))} <b data-value="sidebar_glass_opacity">${p.sidebar_glass_opacity}%</b></span><input type="range" name="sidebar_glass_opacity" min="35" max="100" value="${p.sidebar_glass_opacity}"></label>
+          <label class="field"><span>${e(t('sidebarBlur'))} <b data-value="sidebar_blur">${p.sidebar_blur}px</b></span><input type="range" name="sidebar_blur" min="0" max="30" value="${p.sidebar_blur}"></label>
+          <div class="form-footer"><button class="btn btn-secondary" type="button" data-sidebar-reset>${e(t('sidebarReset'))}</button><button class="btn btn-primary" type="submit">${e(t('save'))}</button></div>
+        </form>
+      </section>
+      <section class="card settings-card"><header class="settings-card-head">${icon('monitor',18)}<div><h2>${e(t('sidebarPreview'))}</h2></div></header>
+        <div class="sidebar-preview-stage"><div class="sidebar-preview" id="sidebar-preview"><strong>${e(t('dashboard'))}</strong><span>${e(t('medicines'))}</span><span>${e(t('settings'))}</span></div></div>
+      </section></div>`;
+  };
   const paintAppearance=()=>{
     const theme=currentTheme();
     const language=state.preferences.language||'en';
@@ -608,6 +626,27 @@ export async function render(root,params={}){
 
   const bind=()=>{
     const body=root.querySelector('#settings-body');
+    if(tab==='sidebar'){
+      const form=body.querySelector('#sidebar-design-form');
+      const preview=body.querySelector('#sidebar-preview');
+      const update=()=>{
+        const values=Object.fromEntries(new FormData(form));
+        sidebarVariables(preview,values);
+        for(const [key,suffix] of [['sidebar_glass_opacity','%'],['sidebar_blur','px']])body.querySelector(`[data-value="${key}"]`).textContent=values[key]+suffix;
+      };
+      form.oninput=update;
+      form.querySelector('[data-sidebar-reset]').onclick=()=>{
+        for(const [key,value] of Object.entries(SIDEBAR_DEFAULTS))form.elements.namedItem(key).value=value;
+        update();
+      };
+      form.onsubmit=event=>{event.preventDefault();run(async()=>{
+        const values=Object.fromEntries(new FormData(form));
+        await saveSettings(values);
+        sidebarVariables(document.documentElement,state.preferences);
+      });};
+      update();
+      return;
+    }
     if(tab==='profile'){
       body.querySelector('#profile-form').onsubmit=async event=>{
         event.preventDefault();
@@ -987,6 +1026,8 @@ export async function render(root,params={}){
       body.innerHTML=paintReceipt();
     }else if(tab==='notifications'){
       body.innerHTML=paintNotifications();
+    }else if(tab==='sidebar'){
+      body.innerHTML=paintSidebar();
     }else{
       body.innerHTML=paintAppearance();
     }

@@ -5,6 +5,7 @@ import {navigation,pageDescriptions} from './navigation.js';
 import {APP_BUILD,APP_LABEL} from './version.js';
 import {dailySummary} from './alerts.js';
 import {recoveryScreen} from './recovery.js';
+import {sidebarVariables} from './sidebar-appearance.js';
 // A "system" theme follows the Windows setting, so the windows light/dark
 // preference wins until the user picks a fixed theme.
 const systemDark=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
@@ -69,7 +70,7 @@ async function startSession(result){
   state.preferences=await api('preferences');
   // Whether this account already has a way back in, shown by the Profile tab.
   try{state.recovery=await api('recoveryStatus');}catch{state.recovery=null;}
-  setLanguage(state.preferences.language);applyTheme(state.preferences.theme);
+  setLanguage(state.preferences.language);applyTheme(state.preferences.theme);sidebarVariables(document.documentElement,state.preferences);
   try{await refreshOptions();}catch{}
   renderShell();
   const landing=state.permissions.includes('dashboard')?'dashboard':state.permissions[0];
