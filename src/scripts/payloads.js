@@ -15,6 +15,7 @@ export function purchasePayload(data, lines) {
       batchNo: line.batch_no,
       expiry: line.expiry,
       quantity: line.quantity,
+      ...(line.unit ? {unit:line.unit} : {}),
       cost: line.cost,
       price: line.price
     }))

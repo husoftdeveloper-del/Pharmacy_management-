@@ -20,6 +20,20 @@ function migrate(db) {
   for (const [table, column, definition] of additions) {
     if (!columns(table).includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
+  const unitColumns = [
+    ['conversion_enabled', 'INTEGER NOT NULL DEFAULT 0'],
+    ['purchase_unit', "TEXT NOT NULL DEFAULT ''"], ['sale_unit', "TEXT NOT NULL DEFAULT ''"],
+    ['smallest_unit', "TEXT NOT NULL DEFAULT ''"], ['purchase_to_sale', 'INTEGER NOT NULL DEFAULT 1'],
+    ['sale_to_smallest', 'INTEGER NOT NULL DEFAULT 1']
+  ];
+  for (const [column, definition] of unitColumns)
+    if (!columns('medicines').includes(column)) db.exec(`ALTER TABLE medicines ADD COLUMN ${column} ${definition}`);
+  for (const table of ['sale_items', 'purchase_items']) {
+    for (const [column, definition] of [
+      ['entered_unit', "TEXT NOT NULL DEFAULT ''"], ['unit_factor', 'REAL NOT NULL DEFAULT 1'],
+      ['entered_quantity', 'REAL']
+    ]) if (!columns(table).includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
 }
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');

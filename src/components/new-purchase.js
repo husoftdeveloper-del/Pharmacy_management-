@@ -3,6 +3,7 @@ import {t} from '../scripts/i18n.js';
 import {icon, button, modal, toast, run, refreshOptions, optionsFor} from './ui.js';
 import {purchasePayload} from '../scripts/payloads.js';
 import {bindPaymentAccount} from './payment-fields.js';
+import {unitChoices,unitChoice} from '../scripts/unit-labels.js';
 
 /* New Purchase, rebuilt to the approved screen: supplier and invoice number on
    one line, then one row per medicine (medicine, quantity, purchase price,
@@ -132,6 +133,7 @@ export async function newPurchase(onSaved) {
           <input name="batch_no" maxlength="80" required aria-label="${e(t('batchNo'))}" placeholder="${e(t('batchNo'))}">
           ${multiLocation ? `<select name="location_id" aria-label="${e(t('stockLocation'))}">${locations.map(l => `<option value="${l.id}">${e(l.name)}</option>`).join('')}</select>` : `<input type="hidden" name="location_id" value="${locations[0]?.id || 1}">`}
         </div>
+        <select name="unit" hidden aria-label="${e(t('unit'))}"></select>
       </div>
       <input name="qty" type="number" min="1" step="1" value="1" required aria-label="${e(t('qty'))}">
       <input name="cost" type="number" min="0" step="0.01" value="0" required aria-label="${e(t('purchasePrice'))}">
@@ -153,10 +155,18 @@ export async function newPurchase(onSaved) {
     // delivery can be received without retyping them. Both stay editable.
     line.querySelector('[name=medicine_id]').onchange = event => {
       const chosen = medicines.find(option => String(option.id) === String(event.target.value));
+      const units=line.querySelector('[name=unit]');
+      units.hidden=!chosen?.conversion_enabled;
+      units.innerHTML=unitChoices(chosen).map(unit=>`<option value="${unit.key}">${e(unit.name)}</option>`).join('');
       if (chosen) {
-        if (chosen.cost !== undefined) line.querySelector('[name=cost]').value = round(chosen.cost);
+        if (chosen.cost !== undefined) line.querySelector('[name=cost]').value = round(Number(chosen.cost)*unitChoice(chosen,'purchase').factor/unitChoice(chosen,'sale').factor);
         if (chosen.price !== undefined) line.querySelector('[name=price]').value = round(chosen.price);
       }
+      paint();
+    };
+    line.querySelector('[name=unit]').onchange=event=>{
+      const chosen=medicines.find(option=>String(option.id)===line.querySelector('[name=medicine_id]').value);
+      if(chosen)line.querySelector('[name=cost]').value=round(Number(chosen.cost)*unitChoice(chosen,event.target.value).factor/unitChoice(chosen,'sale').factor);
       paint();
     };
     // Adding a medicine from the delivery row. The small panel saves it in the

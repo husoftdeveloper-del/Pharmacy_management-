@@ -1,5 +1,6 @@
 import {api,money,escapeHTML as e} from '../scripts/api.js';
 import {t} from '../scripts/i18n.js';
+import {stockText} from '../scripts/unit-labels.js';
 import {icon,run} from '../components/ui.js';
 import {openInventoryValue} from '../components/inventory-value.js';
 
@@ -44,7 +45,7 @@ export async function render(root){
     root.querySelector('#inventory-rows').innerHTML=visible.length?visible.map(row=>`<tr>
         <td><span class="table-name">${e(row.name)}</span>${row.generic_name?`<small class="table-sub">${e(row.generic_name)}</small>`:''}</td>
         <td class="mono">${row.barcode?e(row.barcode):'<span class="muted">—</span>'}</td>
-        <td><span class="badge ${row.out?'muted':row.low?'warn':'good'} stock-badge">${row.stock} ${e(t(row.unit))}</span></td>
+        <td><span class="badge ${row.out?'muted':row.low?'warn':'good'} stock-badge">${row.conversion_enabled?e(stockText(row,row.stock)):`${row.stock} ${e(t(row.unit))}`}</span></td>
         <td class="nowrap">${row.expiry?e(row.expiry):'<span class="muted">—</span>'}</td>
       </tr>`).join(''):`<tr><td colspan="4" class="inventory-empty-cell"><div class="inventory-empty"><div class="inventory-empty-icon">${icon('box',26)}</div><h3>${e(t('noInventoryMatch'))}</h3><p>${e(t('noInventoryMatchHint'))}</p></div></td></tr>`;
     root.querySelector('#inventory-count').textContent=`${t('showingAll')} ${visible.length}`;

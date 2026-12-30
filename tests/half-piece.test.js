@@ -65,11 +65,12 @@ test('a half piece can be returned as well', (t) => {
 test('the cart moves by half and the quantity can be typed', () => {
   const pos = fs.readFileSync(path.join(root, 'src/pages/pos.js'), 'utf8');
   assert.match(pos, /const STEP=0\.5/, 'the step is half a piece');
-  assert.match(pos, /line\.quantity=roundQty\(line\.quantity-STEP\)/, 'minus takes half');
-  assert.match(pos, /line\.quantity=roundQty\(line\.quantity\+STEP\)/, 'plus adds half');
+  assert.match(pos, /const stepFor=line=>line\.product\?\.conversion_enabled\?1:STEP/, 'legacy medicines use half pieces');
+  assert.match(pos, /line\.quantity=roundQty\(line\.quantity-stepFor\(line\)\)/, 'minus uses the selected step');
+  assert.match(pos, /line\.quantity=roundQty\(line\.quantity\+stepFor\(line\)\)/, 'plus uses the selected step');
   assert.match(pos, /class="quantity-input" data-qty="\$\{index\}" type="number"/, 'the number can be typed in the row');
-  assert.match(pos, /step="\$\{STEP\}"/, 'and its arrows follow the same half');
-  assert.match(pos, /wanted<STEP\|\|wanted>line\.stock/, 'nothing below half a piece or above the stock is accepted');
+  assert.match(pos, /step="\$\{stepFor\(line\)\}"/, 'and its arrows follow the selected step');
+  assert.match(pos, /wanted<STEP\)\|\|wanted>line\.stock/, 'legacy quantities cannot be below half a piece or above stock');
   // A receipt line and the cart badge must not print 1.5000000000000002.
   assert.match(pos, /const qtyText=value=>String\(roundQty\(value\)\)/);
   const css = fs.readFileSync(path.join(root, 'src/styles/pages.css'), 'utf8');

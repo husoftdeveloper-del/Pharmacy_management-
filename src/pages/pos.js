@@ -1,5 +1,6 @@
 import {api,state,escapeHTML as e} from '../scripts/api.js';
 import {t} from '../scripts/i18n.js';
+import {unitChoices,unitChoice,stockText} from '../scripts/unit-labels.js';
 import {icon,button,toast,run,modal,refreshOptions,optionsFor} from '../components/ui.js';
 import {playSaleSound} from '../scripts/alerts.js';
 
@@ -76,7 +77,8 @@ export async function render(root){
   // takes one and a half gets one and a half — the stock, the bill and the
   // receipt all carry the same number.
   const STEP=0.5;
-  const roundQty=value=>Math.round(Number(value)*1000)/1000;
+  const roundQty=value=>Math.round(Number(value)*1000000)/1000000;
+  const stepFor=line=>line.product?.conversion_enabled?1:STEP;
   const qtyText=value=>String(roundQty(value));
 
   // The cart table: one line per medicine with the quantity stepper, unit price
@@ -85,22 +87,31 @@ export async function render(root){
     const lines=$('#cart-items');
     $('#cart-count').textContent=qtyText(cart.reduce((sum,line)=>sum+line.quantity,0));
     lines.innerHTML=cart.length?cart.map((line,index)=>`<div class="cart-item">
-        <div class="cart-item-name"><strong>${e(line.name)}</strong><small>${e(line.sku||'')}${line.sku?' · ':''}${line.stock} ${e(t('available'))}</small></div>
-        <div class="quantity-control"><button type="button" data-minus="${index}" aria-label="${e(t('decrease'))}">−</button><input class="quantity-input" data-qty="${index}" type="number" min="${STEP}" max="${line.stock}" step="${STEP}" value="${qtyText(line.quantity)}" inputmode="decimal" aria-label="${e(t('quantity'))}"><button type="button" data-plus="${index}" aria-label="${e(t('increase'))}" ${line.quantity>=line.stock?'disabled':''}>+</button></div>
+        <div class="cart-item-name"><strong>${e(line.name)}</strong><small>${e(stockText(line.product,line.baseStock))} · ${e(t('available'))}</small>
+          ${line.product?.conversion_enabled?`<select data-unit="${index}" aria-label="${e(t('unit'))}">${unitChoices(line.product).map(unit=>`<option value="${unit.key}" ${unit.key===line.unit?'selected':''}>${e(unit.name)}</option>`).join('')}</select>`:''}</div>
+        <div class="quantity-control"><button type="button" data-minus="${index}" aria-label="${e(t('decrease'))}">−</button><input class="quantity-input" data-qty="${index}" type="number" min="${stepFor(line)}" max="${line.stock}" step="${stepFor(line)}" value="${qtyText(line.quantity)}" inputmode="decimal" aria-label="${e(t('quantity'))}"><button type="button" data-plus="${index}" aria-label="${e(t('increase'))}" ${line.quantity>=line.stock?'disabled':''}>+</button></div>
         <div class="cart-price">${e(amount(line.price))}</div>
         <div class="cart-line-total">${e(amount(line.price*line.quantity))}</div>
         <button type="button" class="icon-btn cart-remove" data-remove="${index}" aria-label="${e(t('remove'))}" title="${e(t('remove'))}">${icon('close',14)}</button>
       </div>`).join(''):`<div class="pos-empty">${e(t('posCartEmpty'))}</div>`;
     lines.querySelectorAll('[data-remove]').forEach(node=>node.onclick=()=>{cart.splice(Number(node.dataset.remove),1);paidTouched=false;drawCart();});
+    lines.querySelectorAll('[data-unit]').forEach(node=>node.onchange=()=>{
+      const line=cart[Number(node.dataset.unit)], choice=unitChoice(line.product,node.value);
+      line.unit=choice.key;
+      line.stock=line.baseStock/choice.factor;
+      line.price=Number(line.product.price)*choice.factor/unitChoice(line.product,'sale').factor;
+      line.quantity=Math.min(1,line.stock);
+      paidTouched=false;drawCart();
+    });
     lines.querySelectorAll('[data-minus]').forEach(node=>node.onclick=()=>{
       const index=Number(node.dataset.minus),line=cart[index];
-      line.quantity=roundQty(line.quantity-STEP);
-      if(line.quantity<STEP)cart.splice(index,1);
+      line.quantity=roundQty(line.quantity-stepFor(line));
+      if(line.quantity<=0)cart.splice(index,1);
       paidTouched=false;drawCart();
     });
     lines.querySelectorAll('[data-plus]').forEach(node=>node.onclick=()=>{
       const line=cart[Number(node.dataset.plus)];
-      if(roundQty(line.quantity+STEP)<=line.stock)line.quantity=roundQty(line.quantity+STEP);
+      if(roundQty(line.quantity+stepFor(line))<=line.stock)line.quantity=roundQty(line.quantity+stepFor(line));
       else toast(`${t('error')}: ${t('stock')}`,'error');
       paidTouched=false;drawCart();
     });
@@ -112,7 +123,7 @@ export async function render(root){
         const index=Number(node.dataset.qty),line=cart[index];
         if(!line)return;
         const wanted=roundQty(node.value);
-        if(!Number.isFinite(wanted)||wanted<STEP||wanted>line.stock){
+        if(!Number.isFinite(wanted)||wanted<=0||(!line.product?.conversion_enabled&&wanted<STEP)||wanted>line.stock){
           toast(`${t('error')}: ${t('quantityError')}`,'error');
           node.value=qtyText(line.quantity);
           return;
@@ -128,8 +139,8 @@ export async function render(root){
           event.preventDefault();
           const line=cart[Number(node.dataset.qty)];
           if(!line)return;
-          const moved=event.key==='ArrowUp'?roundQty(line.quantity+STEP):roundQty(line.quantity-STEP);
-          node.value=qtyText(Math.min(line.stock,Math.max(STEP,moved)));
+          const moved=event.key==='ArrowUp'?roundQty(line.quantity+stepFor(line)):roundQty(line.quantity-stepFor(line));
+          node.value=qtyText(Math.min(line.stock,Math.max(stepFor(line),moved)));
           apply();
         }
       };
@@ -154,9 +165,12 @@ export async function render(root){
   const add=product=>{
     if(!product)return;
     const line=cart.find(item=>item.medicineId===product.id);
-    if((line?.quantity||0)>=product.stock){toast(`${t('error')}: ${t('stock')}`,'error');return;}
-    if(line)line.quantity+=1;
-    else cart.push({medicineId:product.id,name:product.name,sku:product.sku,price:Number(product.price),stock:Number(product.stock),quantity:1,rx:Number(product.rx_required)===1});
+    if(line&&line.quantity>=line.stock){toast(`${t('error')}: ${t('stock')}`,'error');return;}
+    if(line)line.quantity=Math.min(line.stock,line.quantity+1);
+    else {
+      const stock=Number(product.stock)/unitChoice(product,'sale').factor;
+      cart.push({medicineId:product.id,product,unit:'sale',baseStock:Number(product.stock),name:product.name,sku:product.sku,price:Number(product.price),stock,quantity:Math.min(1,stock),rx:Number(product.rx_required)===1});
+    }
     paidTouched=false;
     drawCart();
   };
@@ -266,7 +280,7 @@ export async function render(root){
     busy=true;drawCart();
     try{
       const result=await api('sale',{
-        items:cart.map(line=>({medicineId:line.medicineId,quantity:roundQty(line.quantity)})),
+        items:cart.map(line=>({medicineId:line.medicineId,quantity:roundQty(line.quantity),unit:line.unit})),
         customerId,
         patientId:$('#pos-patient').value||null,
         prescriptionId:$('#pos-prescription').value||null,

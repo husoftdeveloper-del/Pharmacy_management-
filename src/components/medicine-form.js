@@ -36,6 +36,14 @@ export function medicineForm(record={},editing=false){
       ${select('category_id',t('category'),categories,record.category_id,t('none'))}
       ${select('dosage_form',t('dosageForm'),dosageForms,record.dosage_form||'')}
       ${select('unit',t('unit'),withCurrent(units,record.unit),record.unit||'piece')}
+      <label class="mf-field"><span>${e(t('unitConversion'))}</span><select name="conversion_enabled"><option value="0" ${!record.conversion_enabled?'selected':''}>${e(t('disabled'))}</option><option value="1" ${record.conversion_enabled?'selected':''}>${e(t('enabled'))}</option></select></label>
+      <div class="mf-grid mf-full" data-unit-fields ${record.conversion_enabled?'':'hidden'}>
+        ${input('purchase_unit',t('purchaseUnit'),record.purchase_unit||'Box')}
+        ${input('sale_unit',t('saleUnit'),record.sale_unit||'Strip')}
+        ${input('smallest_unit',t('smallestUnit'),record.smallest_unit||'Tablet')}
+        ${input('purchase_to_sale',t('saleUnitsPerPurchase'),record.purchase_to_sale||1,'number','')}
+        ${input('sale_to_smallest',t('smallestUnitsPerSale'),record.sale_to_smallest||1,'number','')}
+      </div>
       <label class="mf-field"><span>${e(t('reorderLevel'))}</span><input name="reorder_level" type="number" min="0" step="1" value="${e(record.reorder_level??0)}"><small>${e(t('reorderLevelHint'))}</small></label>
       ${input('reorder_qty',t('reorderQty'),record.reorder_qty??0,'number')}
       ${editing?input('cost',t('purchasePrice'),record.cost??0,'number')+input('price',t('sellingPrice'),record.price??'','number','required'):''}
@@ -77,9 +85,16 @@ function readForm(form){
     barcode_type:value('barcode_type')||'internal',dosage_form:value('dosage_form'),
     category_id:value('category_id')||null,manufacturer_id:value('manufacturer_id')||null,
     unit:value('unit')||'piece',cost:opening?opening.cost:numeric('cost'),price:opening?opening.price:numeric('price'),
-    reorder_level:numeric('reorder_level'),reorder_qty:numeric('reorder_qty'),storage:value('storage')
+    reorder_level:numeric('reorder_level'),reorder_qty:numeric('reorder_qty'),storage:value('storage'),
+    conversion_enabled:numeric('conversion_enabled'),purchase_unit:value('purchase_unit'),
+    sale_unit:value('sale_unit'),smallest_unit:value('smallest_unit'),
+    purchase_to_sale:numeric('purchase_to_sale'),sale_to_smallest:numeric('sale_to_smallest')
   };
-  if(opening&&opening.quantity>0)record.opening_stock={quantity:opening.quantity,expiry:opening.expiry,cost:opening.cost};
+  if(record.conversion_enabled){
+    record.unit=record.sale_unit;
+    if(opening)record.cost=Math.round(opening.cost/record.purchase_to_sale*100)/100;
+  }
+  if(opening&&opening.quantity>0)record.opening_stock={quantity:opening.quantity,expiry:opening.expiry,cost:opening.cost,unit:'purchase'};
   // The edit form can also book extra stock: a positive quantity becomes a new
   // batch with its own expiry, stored as a stock adjustment.
   const addition=form.querySelector('[name=add_quantity]')?{
@@ -126,6 +141,9 @@ export async function openBatchForm(record={},done){
       <button class="btn btn-primary" type="submit">${e(t('save'))}</button>
     </footer></form>`);
   const form=m.root.querySelector('form');
+  const toggleUnits=()=>{form.querySelector('[data-unit-fields]').hidden=form.querySelector('[name=conversion_enabled]').value!=='1';};
+  form.querySelector('[name=conversion_enabled]').onchange=toggleUnits;
+  toggleUnits();
   const error=form.querySelector('.form-error');
   const submit=form.querySelector('[type=submit]');
   // Choosing another batch fills the three fields from that batch, so the
@@ -174,6 +192,9 @@ export function openMedicineForm(record={},done){
     for(const field of form.querySelectorAll('input,select'))field.value='';
     form.querySelector('[name=barcode_type]').value='internal';
     form.querySelector('[name=unit]').value='piece';
+    form.querySelector('[name=conversion_enabled]').value='0';
+    for(const [key,value] of Object.entries({purchase_unit:'Box',sale_unit:'Strip',smallest_unit:'Tablet',purchase_to_sale:1,sale_to_smallest:1}))form.querySelector(`[name=${key}]`).value=value;
+    toggleUnits();
     form.querySelector('[name=reorder_level]').value='0';
     form.querySelector('[name=reorder_qty]').value='0';
     for(const name of ['opening_quantity','opening_expiry','opening_cost','opening_price','add_quantity','add_expiry','add_cost','add_price'])if(form.querySelector(`[name=${name}]`))form.querySelector(`[name=${name}]`).value='';

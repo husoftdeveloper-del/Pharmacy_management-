@@ -1,5 +1,6 @@
 import {api,state,money,escapeHTML as e,today} from '../scripts/api.js';
 import {t} from '../scripts/i18n.js';
+import {stockText} from '../scripts/unit-labels.js';
 import {icon,button,run,toast,confirmAction} from '../components/ui.js';
 import {openMedicineForm,openBatchForm} from '../components/medicine-form.js';
 
@@ -78,7 +79,7 @@ export async function render(root,params={}){
         <td><div class="medicine-name"><span class="medicine-mark">${icon('pill',15)}</span><div><span class="table-name">${e(row.name)}</span>${row.generic_name?`<small class="table-sub">${e(row.generic_name)}</small>`:''}</div></div></td>
         <td class="mono">${row.barcode?e(row.barcode):'<span class="muted">—</span>'}</td>
         <td>${row.category?e(row.category):'<span class="muted">—</span>'}</td>
-        <td><div class="medicine-stock"><span class="badge ${Number(row.stock)<=Number(row.reorder_level)?'warn':'good'}">${row.stock}</span>${unit?`<span class="unit-pill">${e(t(unit))}</span>`:''}</div></td>
+        <td><div class="medicine-stock"><span class="badge ${Number(row.stock)<=Number(row.reorder_level)?'warn':'good'}">${row.conversion_enabled?e(stockText(row,row.stock)):row.stock}</span>${!row.conversion_enabled&&unit?`<span class="unit-pill">${e(t(unit))}</span>`:''}</div></td>
         <td class="nowrap">${cost?money(cost):'<span class="muted">—</span>'}</td>
         <td class="nowrap">${price?money(price):'<span class="muted">—</span>'}</td>
         <td class="nowrap">${row.expiry?`<span class="badge ${expiryTone(row.expiry)}">${e(row.expiry)}</span>`:'<span class="muted">—</span>'}</td>

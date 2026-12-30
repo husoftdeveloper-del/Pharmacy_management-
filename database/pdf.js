@@ -131,8 +131,9 @@ function receiptHTML(data,preferences,options={}){
   const buyer=filled(data.patientName||data.party?.name||data.customer,'Walk-in');
   const doctor=filled(data.doctor,'General');
   const rows=items.map(item=>{
-    const qty=Number(item.quantity||0),price=Number(item.price||0),line=Number(item.total??qty*price)||0;
-    return `<tr><td>${e(item.name||'')}</td><td class="num">${qty}</td><td class="num">${money(price)}</td><td class="num">${money(line)}</td></tr>`;
+    const factor=Number(item.unit_factor)||1;
+    const qty=Number(item.quantity||0)/factor,price=Number(item.price||0)*factor,line=Number(item.total??qty*price)||0;
+    return `<tr><td>${e(item.name||'')}${item.entered_unit?` (${e(item.entered_unit)})`:''}</td><td class="num">${Number(qty.toFixed(6))}</td><td class="num">${money(price)}</td><td class="num">${money(line)}</td></tr>`;
   }).join('');
   const block=`
   <section class="receipt t-${template} p-${paper}">

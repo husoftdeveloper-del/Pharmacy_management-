@@ -1,6 +1,7 @@
 'use strict';
 const { entities, modules, rolePermissions, cleanEntity } = require('./catalog');
 const { hashPassword, verifyPassword, transaction, audit } = require('./database');
+const { unitSettings, unitInfo, unitQuantity } = require('./units');
 const crypto = require('node:crypto');
 const round = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const fail = message => { throw new Error(message); };
@@ -424,6 +425,15 @@ class PharmacyService {
     const recordId = input.id ? id(input.id) : null;
     const old = recordId ? this.get(`SELECT * FROM ${entity} WHERE id=?`, recordId) : null;
     if (recordId && !old) fail('Record not found.');
+    if (entity === 'medicines') {
+      const keys = ['conversion_enabled','purchase_unit','sale_unit','smallest_unit','purchase_to_sale','sale_to_smallest'];
+      input = { ...input };
+      for (const key of keys) if (input[key] === undefined && old) input[key] = old[key];
+      Object.assign(input, unitSettings(input));
+      if (old && keys.some(key => String(old[key]) !== String(input[key])) &&
+          this.get('SELECT id FROM batches WHERE medicine_id=? LIMIT 1', recordId))
+        fail('Unit conversion cannot change after stock has been recorded. Create a new medicine for a different unit configuration.');
+    }
     const data = cleanEntity(entity, input, !!old);
     if (old && ['customers','suppliers'].includes(entity) && old.opening_balance !== data.opening_balance) fail('Opening balances cannot be edited after creation. Use a payment or accounting adjustment.');
     if (entity === 'accounts' && old?.system && (old.code !== data.code || old.type !== data.type || !data.active)) fail('System accounts cannot be renamed, disabled or reclassified.');
@@ -446,7 +456,7 @@ class PharmacyService {
   // the profit made on a single unit.
   priceList(user) {
     this.require(user, 'pricelist');
-    const rows = this.all(`SELECT m.id,m.name,m.generic_name,m.unit,m.cost,m.price,
+    const rows = this.all(`SELECT m.id,m.name,m.generic_name,m.unit,m.cost,m.price,m.conversion_enabled,m.sale_to_smallest,
         COALESCE(SUM(b.quantity),0) AS stock
       FROM medicines m LEFT JOIN batches b ON b.medicine_id=m.id
       WHERE m.active=1 GROUP BY m.id ORDER BY m.name`).map(row => {
@@ -459,14 +469,14 @@ class PharmacyService {
           // Profit on one unit and, as the shopkeeper counts it, the profit
           // locked in the stock on the shelf: 2 per tablet × 10 tablets = 20.
           profit,
-          totalProfit: round(profit * (Number(row.stock) || 0))
+          totalProfit: round(profit * (Number(row.stock) || 0) / (row.conversion_enabled?row.sale_to_smallest:1))
         };
       });
     return {
       rows,
       totals: {
         medicines: rows.length,
-        stockValue: round(rows.reduce((sum, row) => sum + Number(row.stock) * Number(row.cost), 0)),
+        stockValue: round(rows.reduce((sum, row) => sum + Number(row.stock) * Number(row.cost) / (row.conversion_enabled?row.sale_to_smallest:1), 0)),
         // Kept for older callers: the sum of the per-unit profits.
         profit: round(rows.reduce((sum, row) => sum + Number(row.profit), 0)),
         // The number the price list totals up: profit on every unit in stock.
@@ -1058,13 +1068,14 @@ class PharmacyService {
     this.require(user, 'inventory', true);
     const medicine = this.get('SELECT * FROM medicines WHERE id=?', id(medicineId, 'medicine'));
     if (!medicine) fail('Medicine not found.');
-    const quantity = integer(input.quantity, 'quantity');
+    const entered = medicine.conversion_enabled ? unitQuantity(input.quantity, medicine, input.unit || 'purchase') : null;
+    const quantity = entered ? entered.quantity : integer(input.quantity, 'quantity');
     const expiry = date(input.expiry);
     if (expiry <= new Date().toISOString().slice(0, 10)) fail('Opening stock expiry must be in the future.');
     const location = id(input.location_id || 1, 'location');
     if (!this.get('SELECT id FROM locations WHERE id=?', location)) fail('Stock location not found.');
     const batchNo = text(input.batch_no, 'batch number', false, 80) || 'OPEN-1';
-    const cost = round(number(input.cost ?? medicine.cost, 'cost', 0));
+    const cost = entered ? (input.cost === undefined || input.cost === '' ? Number(medicine.cost) / unitInfo(medicine, 'sale').factor : number(input.cost, 'cost', 0) / entered.factor) : round(number(input.cost ?? medicine.cost, 'cost', 0));
     const price = round(number(input.price ?? medicine.price, 'price', 0));
     const value = round(quantity * cost);
     return transaction(this.db, () => {
@@ -1083,7 +1094,8 @@ class PharmacyService {
     this.require(user, 'inventory', true);
     const medicine = this.get('SELECT * FROM medicines WHERE id=?', id(medicineId, 'medicine'));
     if (!medicine) fail('Medicine not found.');
-    const quantity = integer(input.quantity, 'quantity');
+    const entered = medicine.conversion_enabled ? unitQuantity(input.quantity, medicine, input.unit || 'purchase') : null;
+    const quantity = entered ? entered.quantity : integer(input.quantity, 'quantity');
     if (quantity < 1) fail('Enter the quantity you want to add.');
     if (quantity > 1000000) fail('Quantity is too large.');
     const expiry = date(input.expiry);
@@ -1091,7 +1103,9 @@ class PharmacyService {
     const location = id(input.location_id || 1, 'location');
     if (!this.get('SELECT id FROM locations WHERE id=?', location)) fail('Stock location not found.');
     // Prices are optional on the form: the medicine's own prices are the default.
-    const cost = input.cost === undefined || input.cost === '' ? Number(medicine.cost) : round(number(input.cost, 'purchase price', 0));
+    const cost = entered
+      ? (input.cost === undefined || input.cost === '' ? Number(medicine.cost) / unitInfo(medicine, 'sale').factor : number(input.cost, 'purchase price', 0) / entered.factor)
+      : input.cost === undefined || input.cost === '' ? Number(medicine.cost) : round(number(input.cost, 'purchase price', 0));
     const price = input.price === undefined || input.price === '' ? Number(medicine.price) : round(number(input.price, 'selling price', 0));
     const value = round(quantity * cost);
     return transaction(this.db, () => {
@@ -1103,7 +1117,8 @@ class PharmacyService {
       }
       if (this.get('SELECT id FROM batches WHERE medicine_id=? AND batch_no=?', medicine.id, batchNo)) fail('That batch number already exists for this medicine.');
       if (price > 0 && Number(medicine.price) !== price) this.run('UPDATE medicines SET price=? WHERE id=?', price, medicine.id);
-      if (cost > 0 && Number(medicine.cost) !== cost) this.run('UPDATE medicines SET cost=? WHERE id=?', cost, medicine.id);
+      const saleCost = round(cost * unitInfo(medicine, 'sale').factor);
+      if (saleCost > 0 && Number(medicine.cost) !== saleCost) this.run('UPDATE medicines SET cost=? WHERE id=?', saleCost, medicine.id);
       const r = this.run('INSERT INTO batches(medicine_id,location_id,batch_no,expiry,cost,quantity) VALUES(?,?,?,?,?,?)', medicine.id, location, batchNo, expiry, cost, quantity);
       const batchId = Number(r.lastInsertRowid);
       this.run("INSERT INTO stock_movements(batch_id,quantity,reason,reference,user_id) VALUES(?,?,'adjustment',?,?)", batchId, quantity, `ADJ-MED-${medicine.id}`, user.id);
@@ -1156,9 +1171,9 @@ class PharmacyService {
   options(user) {
     this.requireSession(user);
     const result = {};
-    for (const [key, table, permission] of [['categories','categories','categories'],['manufacturers','manufacturers','manufacturers'],['customers','customers','customers'],['suppliers','suppliers','suppliers'],['patients','patients','patients'],['staff','staff',['staff','employees','salaries','advances']],['locations','locations','inventory'],['medicines','medicines',['medicines','inventory']]]) {
+    for (const [key, table, permission] of [['categories','categories','categories'],['manufacturers','manufacturers','manufacturers'],['customers','customers','customers'],['suppliers','suppliers','suppliers'],['patients','patients','patients'],['staff','staff',['staff','employees','salaries','advances']],['locations','locations','inventory'],['medicines','medicines',['medicines','inventory','purchases']]]) {
       const can = Array.isArray(permission) ? permission.some(name => this.permissions(user).includes(name)) : this.permissions(user).includes(permission);
-      if (can) result[key] = this.all(`SELECT id,name FROM ${table} WHERE active=1 ORDER BY name LIMIT 1000`);
+      if (can) result[key] = this.all(`SELECT ${key==='medicines'?'*':'id,name'} FROM ${table} WHERE active=1 ORDER BY name LIMIT 1000`);
     }
     result.accounts = this.all("SELECT id,name,code,type FROM accounts WHERE active=1 AND (code='1000' OR code LIKE '101%') ORDER BY code");
     result.batches = this.all('SELECT b.id,m.name,b.batch_no,b.expiry,b.quantity,b.cost,l.name AS location FROM batches b JOIN medicines m ON m.id=b.medicine_id JOIN locations l ON l.id=b.location_id WHERE b.quantity>0 ORDER BY b.expiry LIMIT 2000');
@@ -1205,13 +1220,15 @@ class PharmacyService {
       const prepared = input.items.map(item => {
         const medicine = this.get('SELECT * FROM medicines WHERE id=? AND active=1', id(item.medicineId));
         if (!medicine) fail('Medicine is unavailable.');
-        const quantity = pieces(item.quantity, 'quantity');
+        const entered = medicine.conversion_enabled ? unitQuantity(item.quantity, medicine, item.unit || 'sale') : null;
+        const quantity = entered ? entered.quantity : pieces(item.quantity, 'quantity');
+        const price = Number(medicine.price) / unitInfo(medicine, 'sale').factor;
         if (medicine.rx_required && (!prescription || prescription.patient_id !== Number(input.patientId))) fail('A matching patient prescription is required for prescription-only medicines.');
         const batches = item.batchId ? this.all("SELECT * FROM batches WHERE id=? AND medicine_id=? AND expiry>=date('now') AND quantity>0",id(item.batchId),medicine.id) : this.all("SELECT * FROM batches WHERE medicine_id=? AND expiry>=date('now') AND quantity>0 ORDER BY expiry,id",medicine.id);
         if (sum(batches,'quantity') < quantity) fail(`Insufficient unexpired stock for ${medicine.name}.`);
-        return { medicine, quantity, batches };
+        return { medicine, quantity, batches, entered, price };
       });
-      const subtotal = round(prepared.reduce((a,p) => a + p.medicine.price*p.quantity,0));
+      const subtotal = round(prepared.reduce((a,p) => a + p.price*p.quantity,0));
       let discount = round(number(input.discount || 0,'discount'));
       if (input.offerId) {
         const offer = this.get("SELECT * FROM offers WHERE id=? AND active=1 AND date('now') BETWEEN starts AND ends",id(input.offerId));
@@ -1239,7 +1256,9 @@ class PharmacyService {
           if (!remaining) break;
           const qty = Math.min(remaining,batch.quantity);
           this.move(batch.id,-qty,'sale',invoice,user);
-          this.run('INSERT INTO sale_items(sale_id,medicine_id,batch_id,quantity,price,cost) VALUES(?,?,?,?,?,?)',saleId,p.medicine.id,batch.id,qty,p.medicine.price,batch.cost);
+          this.run('INSERT INTO sale_items(sale_id,medicine_id,batch_id,quantity,price,cost,entered_unit,unit_factor,entered_quantity) VALUES(?,?,?,?,?,?,?,?,?)',
+            saleId,p.medicine.id,batch.id,qty,p.price,batch.cost,p.entered?.name || p.medicine.unit,
+            p.entered?.factor || 1,qty/(p.entered?.factor || 1));
           cogs += qty*batch.cost; remaining -= qty;
         }
       }
@@ -1309,7 +1328,8 @@ class PharmacyService {
     if (!Array.isArray(input.items)||!input.items.length||input.items.length>100) fail('Add purchase items.');
     return transaction(this.db,()=>{
       const purchaseDiscount=round(number(input.discount||0,'discount'));
-      const purchaseSubtotal=round(input.items.reduce((a,i)=>a+integer(i.quantity,'quantity')*round(number(i.cost,'cost',0.01)),0));
+      const purchaseSubtotal=round(input.items.reduce((a,i)=>a+number(i.quantity,'quantity',0.000001,1000000)*round(number(i.cost,'cost',0.01)),0));
+      if(purchaseSubtotal<=0)fail('Purchase total must be greater than zero.');
       if(purchaseDiscount>purchaseSubtotal)fail('Discount exceeds subtotal.');
       const items = input.items.map(item=>{
         const medicine=this.get('SELECT * FROM medicines WHERE id=? AND active=1',id(item.medicineId,'medicine'));
@@ -1318,9 +1338,13 @@ class PharmacyService {
         // The shelf price belongs to receiving: what this delivery will be sold
         // for. The medicine's price follows the newest delivery.
         const price=item.price===undefined||item.price===null||item.price===''?undefined:round(number(item.price,'price',0.01));
-        return {medicine,location:id(item.locationId||1,'location'),batch:text(item.batchNo,'batch number',true,80),expiry,quantity:integer(item.quantity,'quantity'),grossCost:round(number(item.cost,'cost',0.01)),cost:round(number(item.cost,'cost',0.01)*(1-purchaseDiscount/purchaseSubtotal)),price};
+        const entered=medicine.conversion_enabled ? unitQuantity(item.quantity,medicine,item.unit||'purchase') : null;
+        const factor=entered?.factor||1, gross=round(number(item.cost,'cost',0.01));
+        return {medicine,location:id(item.locationId||1,'location'),batch:text(item.batchNo,'batch number',true,80),expiry,
+          quantity:entered?.quantity??integer(item.quantity,'quantity'),entered,factor,grossCost:gross/factor,
+          cost:gross/factor*(1-purchaseDiscount/purchaseSubtotal),price};
       });
-      const subtotal=round(items.reduce((a,i)=>a+i.quantity*i.cost,0));
+      const subtotal=purchaseSubtotal;
       const discount=round(number(input.discount||0,'discount')); if(discount>subtotal) fail('Discount exceeds subtotal.');
       // A supplier bill may be paid in part: the rest stays owed and is the
       // balance due on the purchases list. Credit means nothing was paid now.
@@ -1342,8 +1366,9 @@ class PharmacyService {
         this.run('INSERT INTO batches(medicine_id,location_id,batch_no,expiry,cost,quantity) VALUES(?,?,?,?,?,0) ON CONFLICT(medicine_id,location_id,batch_no,expiry) DO UPDATE SET cost=excluded.cost',item.medicine.id,item.location,item.batch,item.expiry,item.cost);
         const batch=this.get('SELECT * FROM batches WHERE medicine_id=? AND location_id=? AND batch_no=? AND expiry=?',item.medicine.id,item.location,item.batch,item.expiry);
         this.move(batch.id,item.quantity,'purchase',invoice,user);
-        this.run('INSERT INTO purchase_items(purchase_id,medicine_id,batch_id,quantity,cost) VALUES(?,?,?,?,?)',purchaseId,item.medicine.id,batch.id,item.quantity,item.grossCost);
-        this.run('UPDATE medicines SET cost=? WHERE id=?',round(item.cost),item.medicine.id);
+        this.run('INSERT INTO purchase_items(purchase_id,medicine_id,batch_id,quantity,cost,entered_unit,unit_factor,entered_quantity) VALUES(?,?,?,?,?,?,?,?)',
+          purchaseId,item.medicine.id,batch.id,item.quantity,item.grossCost,item.entered?.name||item.medicine.unit,item.factor,item.quantity/item.factor);
+        this.run('UPDATE medicines SET cost=? WHERE id=?',round(item.cost*unitInfo(item.medicine,'sale').factor),item.medicine.id);
         if(item.price!==undefined)this.run('UPDATE medicines SET price=? WHERE id=?',item.price,item.medicine.id);
       }
       this.journal(user,'Inventory purchase',[[4,total],[account?.id,0,paid],[6,0,total-paid]],`PUR-${purchaseId}`);
@@ -1359,10 +1384,17 @@ class PharmacyService {
       const doc=this.get(`SELECT * FROM ${type==='sale'?'sales':'purchases'} WHERE id=?`,id(input.documentId));
       if(!doc) fail('Original invoice not found.');
       const selected=new Map();
-      for(const item of input.items){const itemId=id(item.itemId);if(selected.has(itemId)) fail('Duplicate return item.');selected.set(itemId,{quantity:pieces(item.quantity,'return quantity'),restock:type==='sale'?bool(item.restock):1});}
+      for(const item of input.items){const itemId=id(item.itemId);if(selected.has(itemId)) fail('Duplicate return item.');selected.set(itemId,{quantity:item.quantity,entered:!!item.entered,restock:type==='sale'?bool(item.restock):1});}
       let total=0; const prepared=[];
       for(const [itemId,choice] of selected){
         const item=this.get(`SELECT * FROM ${type}_items WHERE id=? AND ${type}_id=?`,itemId,doc.id);
+        if(!item)fail('Return item not found.');
+        const converted=this.get('SELECT conversion_enabled FROM medicines WHERE id=?',item.medicine_id)?.conversion_enabled;
+        if(choice.entered && converted && item.entered_unit){
+          const base=number(choice.quantity,'return quantity',0.000001,1000000)*item.unit_factor;
+          if(Math.abs(base-Math.round(base))>0.000001)fail('Return must contain whole smallest units.');
+          choice.quantity=Math.round(base);
+        }else choice.quantity=pieces(choice.quantity,'return quantity');
         if(!item||item.returned_qty+choice.quantity>item.quantity) fail('Return exceeds the original unreturned quantity.');
         const amount=type==='sale'?round(item.price*choice.quantity*(doc.subtotal?doc.total/doc.subtotal:0)):round(item.cost*choice.quantity*(doc.total/doc.subtotal));
         total+=amount;prepared.push({item,...choice,amount});
@@ -1385,7 +1417,7 @@ class PharmacyService {
         this.run(`UPDATE ${type}_items SET returned_qty=returned_qty+? WHERE id=?`,p.quantity,p.item.id);
         this.run(`INSERT INTO ${type}_return_items(return_id,${type}_item_id,quantity${type==='sale'?',restock':''}) VALUES(?,?,?${type==='sale'?',?':''})`,returnId,p.item.id,p.quantity,...(type==='sale'?[p.restock]:[]));
         const batch=this.get('SELECT * FROM batches WHERE id=?',p.item.batch_id);
-        const unitCost=type==='sale'?p.item.cost:round(p.item.cost*doc.total/doc.subtotal);
+        const unitCost=type==='sale'?p.item.cost:p.item.cost*doc.total/doc.subtotal;
         if(type==='purchase'||p.restock){this.move(batch.id,type==='sale'?p.quantity:-p.quantity,`${type}_return`,String(returnId),user);inventoryValue+=p.quantity*unitCost;}
         else writeoff+=p.quantity*unitCost;
       }
@@ -1738,7 +1770,7 @@ class PharmacyService {
       result.inventoryValue=this.get('SELECT COALESCE(SUM(quantity*cost),0) AS n FROM batches WHERE quantity>0').n;
       // What those same units would sell for at today's price. The difference is
       // the profit sitting on the shelf, and it is what the box explains.
-      result.retailValue=this.get('SELECT COALESCE(SUM(b.quantity*m.price),0) AS n FROM batches b JOIN medicines m ON m.id=b.medicine_id WHERE b.quantity>0').n;
+      result.retailValue=this.get('SELECT COALESCE(SUM(b.quantity*m.price/(CASE WHEN m.conversion_enabled=1 THEN m.sale_to_smallest ELSE 1 END)),0) AS n FROM batches b JOIN medicines m ON m.id=b.medicine_id WHERE b.quantity>0').n;
       const monthProfit=this.get(`SELECT COALESCE(SUM(si.quantity*si.price - si.quantity*si.cost),0) AS n
         FROM sale_items si JOIN sales s ON s.id=si.sale_id
         WHERE strftime('%Y-%m',date(s.date))=strftime('%Y-%m','now')`).n;
@@ -1756,7 +1788,7 @@ class PharmacyService {
   }
   medicineBook(user) {
     this.require(user,['medicines','inventory']);
-    const rows = this.all(`SELECT m.id,m.name,m.generic_name,m.sku,m.barcode,m.unit,m.cost,m.price,m.reorder_level,m.active,m.category_id,c.name AS category,
+    const rows = this.all(`SELECT m.id,m.name,m.generic_name,m.sku,m.barcode,m.unit,m.cost,m.price,m.reorder_level,m.active,m.category_id,m.conversion_enabled,m.purchase_unit,m.sale_unit,m.smallest_unit,m.purchase_to_sale,m.sale_to_smallest,c.name AS category,
         u.name AS recorded_by, COALESCE(SUM(b.quantity),0) AS stock,
         (SELECT MIN(b2.expiry) FROM batches b2 WHERE b2.medicine_id=m.id AND b2.quantity>0) AS expiry
       FROM medicines m LEFT JOIN categories c ON c.id=m.category_id LEFT JOIN users u ON u.id=m.created_by LEFT JOIN batches b ON b.medicine_id=m.id
@@ -1767,7 +1799,7 @@ class PharmacyService {
         medicines: rows.length,
         active: rows.filter(row => Number(row.active) === 1).length,
         lowStock: rows.filter(row => Number(row.active) === 1 && Number(row.stock) <= Number(row.reorder_level)).length,
-        value: round(rows.reduce((sum,row) => sum + Number(row.stock)*Number(row.cost),0))
+        value: round(rows.reduce((sum,row) => sum + Number(row.stock)*Number(row.cost)/(row.conversion_enabled?row.sale_to_smallest:1),0))
       },
       currency: this.setting('currency')
     };
@@ -1784,7 +1816,7 @@ class PharmacyService {
     this.require(user,['inventory','reports','finance']);
     const live = 'FROM batches b JOIN medicines m ON m.id=b.medicine_id WHERE b.quantity>0';
     const sums = this.get(`SELECT COALESCE(SUM(b.quantity*b.cost),0) AS cost,
-        COALESCE(SUM(b.quantity*m.price),0) AS retail,
+        COALESCE(SUM(b.quantity*m.price/(CASE WHEN m.conversion_enabled=1 THEN m.sale_to_smallest ELSE 1 END)),0) AS retail,
         COALESCE(SUM(b.quantity),0) AS units,
         COUNT(*) AS batches ${live}`);
     const expired = this.get(`SELECT COALESCE(SUM(b.quantity*b.cost),0) AS cost
@@ -1849,9 +1881,9 @@ class PharmacyService {
     //   retailValue    - what the same shelves would bring in at the selling
     //                    price, so the owner sees the margin locked in stock.
     const money = this.get(`SELECT COALESCE(SUM(b.quantity*b.cost),0) AS cost,
-        COALESCE(SUM(b.quantity*m.price),0) AS retail
+        COALESCE(SUM(b.quantity*m.price/(CASE WHEN m.conversion_enabled=1 THEN m.sale_to_smallest ELSE 1 END)),0) AS retail
       FROM batches b JOIN medicines m ON m.id=b.medicine_id WHERE b.quantity>0`);
-    const rows = this.all(`SELECT m.id,m.name,m.generic_name,m.sku,m.barcode,m.unit,m.reorder_level,
+    const rows = this.all(`SELECT m.id,m.name,m.generic_name,m.sku,m.barcode,m.unit,m.reorder_level,m.conversion_enabled,m.purchase_unit,m.sale_unit,m.smallest_unit,m.purchase_to_sale,m.sale_to_smallest,
         COALESCE(SUM(b.quantity),0) AS stock,
         (SELECT MIN(b2.expiry) FROM batches b2 WHERE b2.medicine_id=m.id AND b2.quantity>0) AS expiry
       FROM medicines m LEFT JOIN batches b ON b.medicine_id=m.id
