@@ -1,6 +1,6 @@
 import {api,state,escapeHTML as e} from '../scripts/api.js';
 import {t} from '../scripts/i18n.js';
-import {unitChoices,unitChoice,stockText} from '../scripts/unit-labels.js';
+import {unitChoices,unitChoice,stockText,unitSellingPrice} from '../scripts/unit-labels.js';
 import {icon,button,toast,run,modal,refreshOptions,optionsFor} from '../components/ui.js';
 import {playSaleSound} from '../scripts/alerts.js';
 
@@ -85,6 +85,11 @@ export async function render(root){
   // and the line total, exactly as the design's Item / Qty / Price / Total row.
   const drawCart=()=>{
     const lines=$('#cart-items');
+    for(const line of cart){
+      const used=cart.filter(other=>other!==line&&other.medicineId===line.medicineId)
+        .reduce((sum,other)=>sum+other.quantity*unitChoice(other.product,other.unit).factor,0);
+      line.stock=Math.max(0,(line.baseStock-used)/unitChoice(line.product,line.unit).factor);
+    }
     $('#cart-count').textContent=qtyText(cart.reduce((sum,line)=>sum+line.quantity,0));
     lines.innerHTML=cart.length?cart.map((line,index)=>`<div class="cart-item">
         <div class="cart-item-name"><strong>${e(line.name)}</strong><small>${e(stockText(line.product,line.baseStock))} · ${e(t('available'))}</small>
@@ -97,9 +102,12 @@ export async function render(root){
     lines.querySelectorAll('[data-remove]').forEach(node=>node.onclick=()=>{cart.splice(Number(node.dataset.remove),1);paidTouched=false;drawCart();});
     lines.querySelectorAll('[data-unit]').forEach(node=>node.onchange=()=>{
       const line=cart[Number(node.dataset.unit)], choice=unitChoice(line.product,node.value);
+      const used=cart.filter(other=>other!==line&&other.medicineId===line.medicineId)
+        .reduce((sum,other)=>sum+other.quantity*unitChoice(other.product,other.unit).factor,0);
       line.unit=choice.key;
-      line.stock=line.baseStock/choice.factor;
-      line.price=Number(line.product.price)*choice.factor/unitChoice(line.product,'sale').factor;
+      line.stock=Math.max(0,(line.baseStock-used)/choice.factor);
+      if(!line.stock){cart.splice(Number(node.dataset.unit),1);drawCart();return;}
+      line.price=unitSellingPrice(line.product,choice.key);
       line.quantity=Math.min(1,line.stock);
       paidTouched=false;drawCart();
     });
@@ -164,11 +172,15 @@ export async function render(root){
 
   const add=product=>{
     if(!product)return;
-    const line=cart.find(item=>item.medicineId===product.id);
+    const line=cart.find(item=>item.medicineId===product.id&&item.unit==='sale');
+    const used=cart.filter(item=>item.medicineId===product.id&&item!==line)
+      .reduce((sum,item)=>sum+item.quantity*unitChoice(item.product,item.unit).factor,0);
+    const available=Math.max(0,(Number(product.stock)-used)/unitChoice(product,'sale').factor);
+    if(!available){toast(`${t('error')}: ${t('stock')}`,'error');return;}
     if(line&&line.quantity>=line.stock){toast(`${t('error')}: ${t('stock')}`,'error');return;}
     if(line)line.quantity=Math.min(line.stock,line.quantity+1);
     else {
-      const stock=Number(product.stock)/unitChoice(product,'sale').factor;
+      const stock=available;
       cart.push({medicineId:product.id,product,unit:'sale',baseStock:Number(product.stock),name:product.name,sku:product.sku,price:Number(product.price),stock,quantity:Math.min(1,stock),rx:Number(product.rx_required)===1});
     }
     paidTouched=false;

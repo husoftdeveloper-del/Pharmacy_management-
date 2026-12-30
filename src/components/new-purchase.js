@@ -3,7 +3,7 @@ import {t} from '../scripts/i18n.js';
 import {icon, button, modal, toast, run, refreshOptions, optionsFor} from './ui.js';
 import {purchasePayload} from '../scripts/payloads.js';
 import {bindPaymentAccount} from './payment-fields.js';
-import {unitChoices,unitChoice} from '../scripts/unit-labels.js';
+import {unitChoices,unitChoice,unitPurchaseCost} from '../scripts/unit-labels.js';
 
 /* New Purchase, rebuilt to the approved screen: supplier and invoice number on
    one line, then one row per medicine (medicine, quantity, purchase price,
@@ -40,7 +40,7 @@ export async function newPurchase(onSaved) {
 
   <div class="pf-lines-wrap">
     <div class="pf-lines-head">
-      <span>${e(t('medicine'))}</span><span>${e(t('qty'))}</span><span>${e(t('purchasePrice'))}</span><span>${e(t('sellingPrice'))}</span><span>${e(t('expiry'))}</span><span class="pf-num">${e(t('lineTotal'))}</span><span></span>
+      <span>${e(t('medicine'))}</span><span>${e(t('qty'))}</span><span>${e(t('purchasePrice'))}</span><span>${e(t('saleUnitSellingPrice'))}</span><span>${e(t('expiry'))}</span><span class="pf-num">${e(t('lineTotal'))}</span><span></span>
     </div>
     <div class="pf-lines" id="pf-lines"></div>
     <button type="button" class="btn btn-secondary pf-add" id="pf-add">${icon('plus',15)}<span>${e(t('addLine'))}</span></button>
@@ -136,7 +136,7 @@ export async function newPurchase(onSaved) {
         <select name="unit" hidden aria-label="${e(t('unit'))}"></select>
       </div>
       <input name="qty" type="number" min="1" step="1" value="1" required aria-label="${e(t('qty'))}">
-      <input name="cost" type="number" min="0" step="0.01" value="0" required aria-label="${e(t('purchasePrice'))}">
+      <input name="cost" type="number" min="0" step="0.00000001" value="0" required aria-label="${e(t('purchasePrice'))}">
       <input name="price" type="number" min="0" step="0.01" value="0" aria-label="${e(t('sellingPrice'))}">
       <input name="expiry" type="date" min="${today}" required aria-label="${e(t('expiry'))}">
       <span class="pf-line-total">0.00</span>
@@ -159,14 +159,14 @@ export async function newPurchase(onSaved) {
       units.hidden=!chosen?.conversion_enabled;
       units.innerHTML=unitChoices(chosen).map(unit=>`<option value="${unit.key}">${e(unit.name)}</option>`).join('');
       if (chosen) {
-        if (chosen.cost !== undefined) line.querySelector('[name=cost]').value = round(Number(chosen.cost)*unitChoice(chosen,'purchase').factor/unitChoice(chosen,'sale').factor);
+        if (chosen.cost !== undefined) line.querySelector('[name=cost]').value = unitPurchaseCost(chosen,'purchase');
         if (chosen.price !== undefined) line.querySelector('[name=price]').value = round(chosen.price);
       }
       paint();
     };
     line.querySelector('[name=unit]').onchange=event=>{
       const chosen=medicines.find(option=>String(option.id)===line.querySelector('[name=medicine_id]').value);
-      if(chosen)line.querySelector('[name=cost]').value=round(Number(chosen.cost)*unitChoice(chosen,event.target.value).factor/unitChoice(chosen,'sale').factor);
+      if(chosen)line.querySelector('[name=cost]').value=unitPurchaseCost(chosen,event.target.value);
       paint();
     };
     // Adding a medicine from the delivery row. The small panel saves it in the

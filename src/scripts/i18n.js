@@ -58,6 +58,9 @@ Object.assign(fa,{unitConversion:'تبدیل واحد',enabled:'فعال',disabl
 Object.assign(dictionaries.en,{unitConversionExample:'Example: 1 Box = 10 Strips, 1 Strip = 10 Tablets. Stock is counted in tablets.'});
 Object.assign(ps,{unitConversionExample:'بېلګه: ۱ بکس = ۱۰ سټریپونه، ۱ سټریپ = ۱۰ ګولۍ. سټاک په ګولیو حسابېږي.'});
 Object.assign(fa,{unitConversionExample:'مثال: ۱ جعبه = ۱۰ ورق، ۱ ورق = ۱۰ قرص. موجودی به قرص حساب می‌شود.'});
+Object.assign(dictionaries.en,{purchaseUnitCost:'Purchase price per purchase unit',purchaseUnitSellingPrice:'Selling price per purchase unit',saleUnitSellingPrice:'Selling price per sale unit',smallestUnitSellingPrice:'Selling price per smallest unit'});
+Object.assign(ps,{purchaseUnitCost:'د پېر واحد د اخیستلو قیمت',purchaseUnitSellingPrice:'د پېر واحد د پلور قیمت',saleUnitSellingPrice:'د پلور واحد قیمت',smallestUnitSellingPrice:'د کوچني واحد د پلور قیمت'});
+Object.assign(fa,{purchaseUnitCost:'قیمت خرید هر واحد خرید',purchaseUnitSellingPrice:'قیمت فروش هر واحد خرید',saleUnitSellingPrice:'قیمت فروش هر واحد فروش',smallestUnitSellingPrice:'قیمت فروش هر واحد کوچک'});
 let language='en';
 export function setLanguage(value){language=Object.hasOwn(dictionaries,value)?value:'en';document.documentElement.lang=language;document.documentElement.dir=language==='en'?'ltr':'rtl';}
 export function t(key){return dictionaries[language][key]||dictionaries.en[key]||key.replaceAll('_',' ');}

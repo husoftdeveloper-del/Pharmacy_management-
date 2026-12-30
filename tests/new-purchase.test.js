@@ -34,7 +34,7 @@ test('the dialog lays out the approved screen, and keeps the fields the database
   assert.match(form, /name="invoice_no"[\s\S]{0,120}invoiceAutoNumber/, 'the invoice number says it can be left blank');
   // The row columns of the design, in order.
   const head = form.slice(form.indexOf('pf-lines-head'), form.indexOf('pf-lines-head') + 700);
-  for (const key of ['medicine', 'qty', 'purchasePrice', 'sellingPrice', 'expiry', 'lineTotal']) {
+  for (const key of ['medicine', 'qty', 'purchasePrice', 'saleUnitSellingPrice', 'expiry', 'lineTotal']) {
     assert.match(head, new RegExp(`t\\('${key}'\\)`), `${key} is a column`);
   }
   // The two fields with no column: batch number and stock location.

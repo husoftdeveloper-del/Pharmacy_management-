@@ -8,6 +8,18 @@ export function unitChoices(medicine) {
   ];
 }
 export const unitChoice = (medicine,key) => unitChoices(medicine).find(unit=>unit.key===key)||unitChoices(medicine)[0];
+export function unitSellingPrice(medicine,key) {
+  const choice=unitChoice(medicine,key);
+  if(!medicine?.conversion_enabled)return Number(medicine?.price)||0;
+  const configured=key==='purchase'?medicine.purchase_unit_price:key==='smallest'?medicine.smallest_unit_price:medicine.price;
+  return configured==null?Number(medicine.price)*choice.factor/unitChoice(medicine,'sale').factor:Number(configured);
+}
+export function unitPurchaseCost(medicine,key) {
+  const choice=unitChoice(medicine,key);
+  if(!medicine?.conversion_enabled)return Number(medicine?.cost)||0;
+  const purchase=unitChoice(medicine,'purchase');
+  return Number(medicine.purchase_unit_cost??Number(medicine.cost)*Number(medicine.purchase_to_sale))*choice.factor/purchase.factor;
+}
 export function stockText(medicine,stock) {
   if (!medicine?.conversion_enabled) return `${stock} ${medicine?.unit||''}`.trim();
   return unitChoices(medicine).map(unit=>`${Number((Number(stock)/unit.factor).toFixed(4))} ${unit.name}`).join(' · ');

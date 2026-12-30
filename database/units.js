@@ -47,4 +47,29 @@ function unitQuantity(value, medicine, kind = 'sale') {
   return { quantity: Math.round(base), entered: quantity, name: info.name, factor: info.factor, kind };
 }
 
-module.exports = { unitSettings, unitInfo, unitQuantity };
+function unitPrices(record, previous = {}) {
+  if (!record.conversion_enabled) return {
+    purchase_unit_cost: null, purchase_unit_price: null, smallest_unit_price: null
+  };
+  const price = (key, fallback) => {
+    const value = Number(record[key] ?? previous[key] ?? fallback);
+    if (!Number.isFinite(value) || value < 0 || value > 1e10) throw new Error('Invalid unit price.');
+    return value;
+  };
+  return {
+    price: price('price',Number(previous.price||0)),
+    purchase_unit_cost: price('purchase_unit_cost', Number(record.cost || 0) * record.purchase_to_sale),
+    purchase_unit_price: price('purchase_unit_price', Number(record.price || 0) * record.purchase_to_sale),
+    smallest_unit_price: price('smallest_unit_price', Number(record.price || 0) / record.sale_to_smallest)
+  };
+}
+
+function unitPrice(medicine, kind = 'sale') {
+  const info = unitInfo(medicine, kind);
+  if (!medicine.conversion_enabled) return Number(medicine.price);
+  const value = kind === 'purchase' ? medicine.purchase_unit_price :
+    kind === 'smallest' ? medicine.smallest_unit_price : medicine.price;
+  return value == null ? Number(medicine.price) * info.factor / unitInfo(medicine, 'sale').factor : Number(value);
+}
+
+module.exports = { unitSettings, unitInfo, unitQuantity, unitPrices, unitPrice };

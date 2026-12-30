@@ -43,11 +43,15 @@ export function medicineForm(record={},editing=false){
         ${input('smallest_unit',t('smallestUnit'),record.smallest_unit||'Tablet')}
         ${input('purchase_to_sale',t('saleUnitsPerPurchase'),record.purchase_to_sale||1,'number','')}
         ${input('sale_to_smallest',t('smallestUnitsPerSale'),record.sale_to_smallest||1,'number','')}
+        ${input('purchase_unit_cost',t('purchaseUnitCost'),record.purchase_unit_cost??'','number')}
+        ${input('purchase_unit_price',t('purchaseUnitSellingPrice'),record.purchase_unit_price??'','number')}
+        ${input('unit_sale_price',t('saleUnitSellingPrice'),record.price??'','number')}
+        ${input('smallest_unit_price',t('smallestUnitSellingPrice'),record.smallest_unit_price??'','number')}
         <small class="mf-full">${e(t('unitConversionExample'))}</small>
       </div>
       <label class="mf-field"><span>${e(t('reorderLevel'))}</span><input name="reorder_level" type="number" min="0" step="1" value="${e(record.reorder_level??0)}"><small>${e(t('reorderLevelHint'))}</small></label>
       ${input('reorder_qty',t('reorderQty'),record.reorder_qty??0,'number')}
-      ${editing?input('cost',t('purchasePrice'),record.cost??0,'number')+input('price',t('sellingPrice'),record.price??'','number','required'):''}
+      <div data-legacy-prices>${editing?input('cost',t('purchasePrice'),record.cost??0,'number')+input('price',t('sellingPrice'),record.price??'','number','required'):''}</div>
       ${input('storage',t('storage'),record.storage??'')}
     </div>
     ${editing?`<details class="opening-stock add-stock"><summary><span class="opening-stock-icon">${icon('box',17)}</span><span>${e(t('addStock'))}</span>${icon('chevron',16)}</summary>
@@ -61,8 +65,7 @@ export function medicineForm(record={},editing=false){
       <div class="mf-grid opening-grid">
         ${input('opening_quantity',t('quantity'),'','number')}
         <label class="mf-field"><span>${e(t('expiry'))}</span><input name="opening_expiry" type="date" min="${e(today())}" value=""></label>
-        ${input('opening_cost',t('purchasePrice'),'','number')}
-        ${input('opening_price',t('sellingPrice'),'','number','required')}
+        <div data-legacy-prices>${input('opening_cost',t('purchasePrice'),'','number')}${input('opening_price',t('sellingPrice'),'','number','required')}</div>
       </div></details>`}
     <div class="form-error" role="alert"></div>
     <footer class="medicine-form-footer">
@@ -89,11 +92,15 @@ function readForm(form){
     reorder_level:numeric('reorder_level'),reorder_qty:numeric('reorder_qty'),storage:value('storage'),
     conversion_enabled:numeric('conversion_enabled'),purchase_unit:value('purchase_unit'),
     sale_unit:value('sale_unit'),smallest_unit:value('smallest_unit'),
-    purchase_to_sale:numeric('purchase_to_sale'),sale_to_smallest:numeric('sale_to_smallest')
+    purchase_to_sale:numeric('purchase_to_sale'),sale_to_smallest:numeric('sale_to_smallest'),
+    purchase_unit_cost:numeric('purchase_unit_cost'),purchase_unit_price:numeric('purchase_unit_price'),
+    smallest_unit_price:numeric('smallest_unit_price')
   };
   if(record.conversion_enabled){
     record.unit=record.sale_unit;
-    if(opening)record.cost=Math.round(opening.cost/record.purchase_to_sale*100)/100;
+    record.price=numeric('unit_sale_price');
+    record.cost=Math.round(record.purchase_unit_cost/record.purchase_to_sale*100)/100;
+    if(opening){opening.cost=record.purchase_unit_cost;opening.price=record.price;}
   }
   if(opening&&opening.quantity>0)record.opening_stock={quantity:opening.quantity,expiry:opening.expiry,cost:opening.cost,unit:'purchase'};
   // The edit form can also book extra stock: a positive quantity becomes a new
@@ -182,7 +189,11 @@ export function openMedicineForm(record={},done){
   const m=modal(t(editing?'editMedicine':'newMedicine'),medicineForm(record,editing));
   m.root.querySelector('.modal').classList.add('modal-medicine');
   const form=m.root.querySelector('form');
-  const toggleUnits=()=>{form.querySelector('[data-unit-fields]').hidden=form.querySelector('[name=conversion_enabled]').value!=='1';};
+  const toggleUnits=()=>{
+    const enabled=form.querySelector('[name=conversion_enabled]').value==='1';
+    form.querySelector('[data-unit-fields]').hidden=!enabled;
+    form.querySelectorAll('[data-legacy-prices]').forEach(node=>node.hidden=enabled);
+  };
   form.querySelector('[name=conversion_enabled]').onchange=toggleUnits;
   toggleUnits();
   const error=form.querySelector('.form-error');
@@ -195,6 +206,7 @@ export function openMedicineForm(record={},done){
     form.querySelector('[name=unit]').value='piece';
     form.querySelector('[name=conversion_enabled]').value='0';
     for(const [key,value] of Object.entries({purchase_unit:'Box',sale_unit:'Strip',smallest_unit:'Tablet',purchase_to_sale:1,sale_to_smallest:1}))form.querySelector(`[name=${key}]`).value=value;
+    for(const key of ['purchase_unit_cost','purchase_unit_price','unit_sale_price','smallest_unit_price'])form.querySelector(`[name=${key}]`).value='';
     toggleUnits();
     form.querySelector('[name=reorder_level]').value='0';
     form.querySelector('[name=reorder_qty]').value='0';

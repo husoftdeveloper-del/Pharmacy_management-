@@ -82,3 +82,25 @@ test('non-even sale ratios retain precision until the invoice total',t=>{
   const sale=s.sale(user,{paymentMethod:'cash',accountId:1,items:[{medicineId:medicine.id,quantity:3,unit:'smallest'}]});
   assert.equal(sale.total,1);
 });
+
+test('each unit has its own selling price and profit uses the actual batch cost',t=>{
+  const {s,user,supplier,quantity,config}=fixture(t);
+  const medicine=s.saveEntity(user,'medicines',{...config,sku:'INDEPENDENT',
+    cost:100,price:10,purchase_unit_cost:1000,purchase_unit_price:1000,smallest_unit_price:1});
+  const stock=()=>s.get('SELECT SUM(quantity) AS n FROM batches WHERE medicine_id=?',medicine.id).n;
+  const purchase=s.receivePurchase(user,{supplierId:supplier.id,paymentMethod:'credit',items:[
+    {medicineId:medicine.id,quantity:2,unit:'purchase',cost:1000,batchNo:'PRICE',expiry:'2099-12-31'}]});
+  assert.equal(purchase.total,2000);assert.equal(stock(),200);
+  const sales=[];
+  for(const [unit,total,remaining,profit] of [['purchase',1000,100,0],['sale',10,90,-90],['smallest',1,89,-9]]){
+    const sale=s.sale(user,{paymentMethod:'cash',accountId:1,items:[{medicineId:medicine.id,unit,quantity:1,price:99999}]});
+    assert.equal(sale.total,total);assert.equal(sale.profit,profit);assert.equal(stock(),remaining);sales.push(sale.id);
+  }
+  const lines=s.all('SELECT quantity,price,cost FROM sale_items WHERE medicine_id=? ORDER BY id',medicine.id);
+  assert.deepEqual(lines.map(x=>x.quantity),[100,10,1]);
+  assert.deepEqual(lines.map(x=>x.price),[10,1,1]);
+  assert.deepEqual(lines.map(x=>Math.round(x.quantity*(x.price-x.cost))),[0,-90,-9]);
+  assert.throws(()=>s.sale(user,{paymentMethod:'cash',accountId:1,items:[
+    {medicineId:medicine.id,unit:'sale',quantity:5},{medicineId:medicine.id,unit:'smallest',quantity:50}]}),/Insufficient/);
+  assert.equal(stock(),89,'a rejected multi-line sale rolls back all deductions');
+});

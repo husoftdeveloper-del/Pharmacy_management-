@@ -28,6 +28,18 @@ function migrate(db) {
   ];
   for (const [column, definition] of unitColumns)
     if (!columns('medicines').includes(column)) db.exec(`ALTER TABLE medicines ADD COLUMN ${column} ${definition}`);
+  // Preserve the old per-sale-unit prices when upgrading conversion-enabled
+  // medicines. Each new price is independently editable after this migration.
+  for (const [column, expression] of [
+    ['purchase_unit_cost','cost * purchase_to_sale'],
+    ['purchase_unit_price','price * purchase_to_sale'],
+    ['smallest_unit_price','price / CAST(sale_to_smallest AS REAL)']
+  ]) {
+    if (!columns('medicines').includes(column)) {
+      db.exec(`ALTER TABLE medicines ADD COLUMN ${column} REAL`);
+      db.exec(`UPDATE medicines SET ${column}=${expression} WHERE conversion_enabled=1`);
+    }
+  }
   for (const table of ['sale_items', 'purchase_items']) {
     for (const [column, definition] of [
       ['entered_unit', "TEXT NOT NULL DEFAULT ''"], ['unit_factor', 'REAL NOT NULL DEFAULT 1'],

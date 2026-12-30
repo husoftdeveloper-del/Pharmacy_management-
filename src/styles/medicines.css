@@ -109,3 +109,5 @@
 .expiry-chip.is-expired.active b{background:var(--red);color:#fff}
 @media(max-width:950px){.medicines-expiry{flex:1 1 100%}}
 .medicine-form [data-unit-fields][hidden]{display:none!important}
+.medicine-form [data-legacy-prices]{display:contents}
+.medicine-form [data-legacy-prices][hidden]{display:none!important}
