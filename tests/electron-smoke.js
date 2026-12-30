@@ -24,6 +24,9 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(fn,label){let last;for(let i=0;i<100;i++){try{if(await fn())return;}catch(error){last=error.message;}await pause(100);}let body='';try{body=await BrowserWindow.getAllWindows()[0]?.webContents.executeJavaScript('document.body.innerText')}catch{}throw new Error('Timed out: '+label+'; '+last+'; '+body);}
 app.whenReady().then(async()=>{
   let win;await until(async()=>{win=BrowserWindow.getAllWindows()[0];return win&&await win.webContents.executeJavaScript('!!window.pharmacy');},'preload');
+  // The smoke runner can have no foreground display. Keep UI debounce timers
+  // running while the test drives the renderer in that environment.
+  win.webContents.setBackgroundThrottling(false);
   const run=code=>win.webContents.executeJavaScript(`(async()=>{${code}})()`);
   const errors=[];win.webContents.on('did-fail-load',(event,code,description,url)=>errors.push(url+' '+code+' '+description));win.webContents.on('console-message',event=>{const message=event.message||'';if(/TypeError|ReferenceError|SyntaxError|Failed to load module/.test(message))errors.push(message);});
   await until(()=>win.webContents.executeJavaScript("!!document.querySelector('#auth-form')"),'setup form');
@@ -81,14 +84,17 @@ app.whenReady().then(async()=>{
     await until(()=>run("return !document.querySelector('.loading-state')"),'page '+page);
     const text=await run("return document.querySelector('#page-content').innerText");
     assert.ok(!text.includes('Something went wrong'),page+': '+text);
-    if(['dashboard','pos','inventory','reports'].includes(page)){const image=await win.webContents.capturePage();fs.writeFileSync(path.join(artifacts,`electron-${page}.png`),image.toPNG());}
+    if(['dashboard','pos','inventory','reports'].includes(page)){
+      try{const image=await win.webContents.capturePage();fs.writeFileSync(path.join(artifacts,`electron-${page}.png`),image.toPNG());}
+      catch(error){if(!String(error.message).includes('Current display surface not available'))throw error;console.warn('Screenshot unavailable:',page);}
+    }
   }
-  // Settings rebuild: eight tabs, two profile cards, working profile and password forms.
+  // Settings tabs, profile cards and forms.
   await run("document.querySelector('[data-page=settings]').click();return true;");
   await until(()=>run("return !!document.querySelector('.settings-tabs')"),'settings page');
-  assert.equal(await run("return document.querySelectorAll('.settings-tab').length"),8,'settings shows eight tabs');
-  assert.equal(await run("return [...document.querySelectorAll('.settings-tab')].map(x=>x.dataset.tab).join(',')"),'profile,pharmacy,receipt,notifications,appearance,users,data,license','settings tab order');
-  assert.equal(await run("return [...document.querySelectorAll('.settings-tab')].map(x=>x.textContent.trim()).join('|')"),'Profile|Pharmacy|Receipt|Notifications|Appearance|Users|Data|License','settings tab labels');
+  assert.equal(await run("return document.querySelectorAll('.settings-tab').length"),9,'settings shows nine tabs');
+  assert.equal(await run("return [...document.querySelectorAll('.settings-tab')].map(x=>x.dataset.tab).join(',')"),'profile,pharmacy,receipt,notifications,appearance,users,data,license,sidebar','settings tab order');
+  assert.equal(await run("return [...document.querySelectorAll('.settings-tab')].map(x=>x.textContent.trim()).join('|')"),'Profile|Pharmacy|Receipt|Notifications|Appearance|Users|Data|License|Sidebar Design','settings tab labels');
   assert.equal(await run("return document.querySelector('#page-content h1').textContent"),'Settings','settings heading');
   assert.ok(await run("return document.querySelector('.settings-heading p').textContent.includes('preferences')"),'settings hint sits under the heading');
   assert.equal(await run("return document.querySelectorAll('.settings-card').length"),3,'profile tab: your profile, change password, and the way back in');
@@ -105,10 +111,10 @@ app.whenReady().then(async()=>{
   await run("const f=document.querySelector('#password-form');f.querySelector('[name=currentPassword]').value='SmokeTestPassword123!';f.querySelector('[name=newPassword]').value='AnotherPassword123';f.querySelector('[name=confirmPassword]').value='MismatchPassword123';f.requestSubmit();return true;");
   await until(()=>run("return document.querySelector('#password-form .form-error').textContent.length>0"),'password mismatch message');
   assert.ok(await run("return /do not match/i.test(document.querySelector('#password-form .form-error').textContent)"),'mismatched passwords are rejected');
-  for(const [tabKey,needle] of [['pharmacy','Pharmacy details'],['receipt','Receipt Template'],['notifications','Alerts & Notifications'],['appearance','Theme'],['users','Users'],['data','Automatic local backups'],['license','Registered to']]){
+  for(const [tabKey,needle] of [['pharmacy','Pharmacy details'],['receipt','Receipt Template'],['notifications','Alerts & Notifications'],['appearance','Theme'],['users','Users'],['data','Automatic local backups'],['license','Registered to'],['sidebar','Live preview']]){
     await run(`document.querySelector('[data-tab=${tabKey}]').click();return true;`);
-    await pause(200);
-    const tabText=await run("return document.querySelector('#settings-body').innerText");
+    await until(()=>run(`return !!document.querySelector('.settings-tab[data-tab=${tabKey}].active') && (document.querySelector('#settings-body')?.innerText||'').toLowerCase().includes(${JSON.stringify(needle.toLowerCase())})`),'settings '+tabKey);
+    const tabText=await run("return document.querySelector('#settings-body')?.innerText||''");
     assert.ok(tabText.toLowerCase().includes(needle.toLowerCase()),tabKey+' tab renders '+needle+': '+tabText.slice(0,160));
   }
   // Data tab: emptying the books, with a live count of each, sits under the backups.
@@ -444,8 +450,7 @@ app.whenReady().then(async()=>{
   await pause(250);
   assert.ok(await run("return document.querySelector('#customer-rows').innerText.includes('Form Customer')"),'search keeps the match');
   await run("document.querySelector('#customer-search').value='nothing-matches';document.querySelector('#customer-search').dispatchEvent(new Event('input'));return true;");
-  await pause(250);
-  assert.ok(!(await run("return document.querySelector('#customer-rows').innerText.includes('Form Customer')")),'search filters rows');
+  await until(()=>run("return !!document.querySelector('#customer-rows') && !document.querySelector('#customer-rows').innerText.includes('Form Customer')"),'customer search filters rows');
   await run("document.querySelector('#customer-search').value='';document.querySelector('#customer-search').dispatchEvent(new Event('input'));return true;");
   await pause(250);
   // A customer with an opening balance: the statement must show it as the first
@@ -478,8 +483,7 @@ app.whenReady().then(async()=>{
   assert.ok(await run("return /^Showing all \\d+$/.test(document.querySelector('#medicine-count').textContent.trim())"),'the footer counts the catalogue');
   assert.ok(!(await run("return document.querySelector('#medicine-rows').innerText.includes('B-1001')")),'catalogue does not list batch numbers');
   await run("document.querySelector('#medicine-search').value='nothing-matches';document.querySelector('#medicine-search').dispatchEvent(new Event('input'));return true;");
-  await pause(250);
-  assert.ok(await run("return document.querySelector('#medicine-rows').innerText.toLowerCase().includes('no medicines match')"),'no-match state for the medicine search');
+  await until(()=>run("return document.querySelector('#medicine-rows')?.innerText.toLowerCase().includes('no medicines match')"),'no-match state for the medicine search');
   await run("document.querySelector('#medicine-search').value='';document.querySelector('#medicine-search').dispatchEvent(new Event('input'));return true;");
   await pause(250);
   // New Medicine form: the reference layout, opening stock and Save & New.
@@ -584,8 +588,7 @@ app.whenReady().then(async()=>{
   await run("document.querySelector('[data-filter=all]').click();return true;");
   await pause(200);
   await run("document.querySelector('#inventory-search').value='zzz-none';document.querySelector('#inventory-search').dispatchEvent(new Event('input'));return true;");
-  await pause(250);
-  assert.ok(await run("return document.querySelector('#inventory-rows').innerText.toLowerCase().includes('nothing in this view')"),'empty state for a search with no match');
+  await until(()=>run("return document.querySelector('#inventory-rows')?.innerText.toLowerCase().includes('nothing in this view')"),'empty inventory search');
   await run("const box=document.querySelector('#inventory-search');box.value='PAR50001';box.dispatchEvent(new Event('input'));box.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));return true;");
   await pause(250);
   assert.ok(await run("return document.querySelector('#inventory-rows').innerText.includes('Paracetamol 500mg')"),'a scanned barcode finds its medicine');
