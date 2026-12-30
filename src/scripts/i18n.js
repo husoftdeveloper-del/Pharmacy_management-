@@ -55,6 +55,9 @@ dictionaries.ps=ps;dictionaries['fa-AF']=fa;
 Object.assign(dictionaries.en,{unitConversion:'Unit conversion',enabled:'Enabled',disabled:'Disabled',purchaseUnit:'Purchase unit',saleUnit:'Sale unit',smallestUnit:'Smallest unit',saleUnitsPerPurchase:'Sale units per purchase unit',smallestUnitsPerSale:'Smallest units per sale unit'});
 Object.assign(ps,{unitConversion:'د واحدونو بدلون',enabled:'فعال',disabled:'غیرفعال',purchaseUnit:'د پېر واحد',saleUnit:'د پلور واحد',smallestUnit:'تر ټولو کوچنی واحد',saleUnitsPerPurchase:'په پېر واحد کې د پلور واحدونه',smallestUnitsPerSale:'په پلور واحد کې کوچني واحدونه'});
 Object.assign(fa,{unitConversion:'تبدیل واحد',enabled:'فعال',disabled:'غیرفعال',purchaseUnit:'واحد خرید',saleUnit:'واحد فروش',smallestUnit:'کوچکترین واحد',saleUnitsPerPurchase:'واحد فروش در هر واحد خرید',smallestUnitsPerSale:'واحد کوچک در هر واحد فروش'});
+Object.assign(dictionaries.en,{unitConversionExample:'Example: 1 Box = 10 Strips, 1 Strip = 10 Tablets. Stock is counted in tablets.'});
+Object.assign(ps,{unitConversionExample:'بېلګه: ۱ بکس = ۱۰ سټریپونه، ۱ سټریپ = ۱۰ ګولۍ. سټاک په ګولیو حسابېږي.'});
+Object.assign(fa,{unitConversionExample:'مثال: ۱ جعبه = ۱۰ ورق، ۱ ورق = ۱۰ قرص. موجودی به قرص حساب می‌شود.'});
 let language='en';
 export function setLanguage(value){language=Object.hasOwn(dictionaries,value)?value:'en';document.documentElement.lang=language;document.documentElement.dir=language==='en'?'ltr':'rtl';}
 export function t(key){return dictionaries[language][key]||dictionaries.en[key]||key.replaceAll('_',' ');}

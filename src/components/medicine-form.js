@@ -43,6 +43,7 @@ export function medicineForm(record={},editing=false){
         ${input('smallest_unit',t('smallestUnit'),record.smallest_unit||'Tablet')}
         ${input('purchase_to_sale',t('saleUnitsPerPurchase'),record.purchase_to_sale||1,'number','')}
         ${input('sale_to_smallest',t('smallestUnitsPerSale'),record.sale_to_smallest||1,'number','')}
+        <small class="mf-full">${e(t('unitConversionExample'))}</small>
       </div>
       <label class="mf-field"><span>${e(t('reorderLevel'))}</span><input name="reorder_level" type="number" min="0" step="1" value="${e(record.reorder_level??0)}"><small>${e(t('reorderLevelHint'))}</small></label>
       ${input('reorder_qty',t('reorderQty'),record.reorder_qty??0,'number')}
