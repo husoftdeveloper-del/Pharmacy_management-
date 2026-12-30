@@ -38,6 +38,13 @@ export function medicineForm(record={},editing=false){
       ${select('unit',t('unit'),withCurrent(units,record.unit),record.unit||'piece')}
       <label class="mf-field"><span>${e(t('unitConversion'))}</span><select name="conversion_enabled"><option value="0" ${!record.conversion_enabled?'selected':''}>${e(t('disabled'))}</option><option value="1" ${record.conversion_enabled?'selected':''}>${e(t('enabled'))}</option></select></label>
       <div class="mf-grid mf-full" data-unit-fields ${record.conversion_enabled?'':'hidden'}>
+        <div class="unit-setup-intro mf-full">
+          <strong>${e(t('unitQuickSetup'))}</strong><small>${e(t('unitQuickSetupHint'))}</small>
+          <div class="unit-setup-presets">
+            <button type="button" data-unit-preset="strips">Box · Strip · Tablet</button>
+            <button type="button" data-unit-preset="tablets">Box · Tablet</button>
+          </div>
+        </div>
         ${input('purchase_unit',t('purchaseUnit'),record.purchase_unit||'Box')}
         ${input('sale_unit',t('saleUnit'),record.sale_unit||'Strip')}
         ${input('smallest_unit',t('smallestUnit'),record.smallest_unit||'Tablet')}
@@ -47,7 +54,7 @@ export function medicineForm(record={},editing=false){
         ${input('purchase_unit_price',t('purchaseUnitSellingPrice'),record.purchase_unit_price??'','number')}
         ${input('unit_sale_price',t('saleUnitSellingPrice'),record.price??'','number')}
         ${input('smallest_unit_price',t('smallestUnitSellingPrice'),record.smallest_unit_price??'','number')}
-        <small class="mf-full">${e(t('unitConversionExample'))}</small>
+        <div class="unit-setup-preview mf-full" data-unit-preview aria-live="polite"></div>
       </div>
       <label class="mf-field"><span>${e(t('reorderLevel'))}</span><input name="reorder_level" type="number" min="0" step="1" value="${e(record.reorder_level??0)}"><small>${e(t('reorderLevelHint'))}</small></label>
       ${input('reorder_qty',t('reorderQty'),record.reorder_qty??0,'number')}
@@ -196,6 +203,28 @@ export function openMedicineForm(record={},done){
   };
   form.querySelector('[name=conversion_enabled]').onchange=toggleUnits;
   toggleUnits();
+  const field=name=>form.querySelector(`[name=${name}]`);
+  const updateUnitPreview=()=>{
+    const purchase=field('purchase_unit').value.trim()||t('purchaseUnit');
+    const sale=field('sale_unit').value.trim()||t('saleUnit');
+    const smallest=field('smallest_unit').value.trim()||t('smallestUnit');
+    const perPurchase=Number(field('purchase_to_sale').value)||0;
+    const perSale=Number(field('sale_to_smallest').value)||0;
+    form.querySelector('[data-unit-preview]').textContent=`1 ${purchase} = ${perPurchase} ${sale} = ${perPurchase*perSale} ${smallest} · 1 ${sale} = ${perSale} ${smallest}`;
+    field('purchase_to_sale').parentElement.querySelector('span').textContent=`1 ${purchase} = … ${sale}`;
+    field('sale_to_smallest').parentElement.querySelector('span').textContent=`1 ${sale} = … ${smallest}`;
+    for(const [name,label,unit] of [
+      ['purchase_unit_cost','purchasePrice',purchase],['purchase_unit_price','sellingPrice',purchase],
+      ['unit_sale_price','sellingPrice',sale],['smallest_unit_price','sellingPrice',smallest]
+    ])field(name).parentElement.querySelector('span').textContent=`${t(label)} · ${unit}`;
+  };
+  for(const name of ['purchase_unit','sale_unit','smallest_unit','purchase_to_sale','sale_to_smallest'])field(name).addEventListener('input',updateUnitPreview);
+  form.querySelectorAll('[data-unit-preset]').forEach(button=>button.onclick=()=>{
+    const tablets=button.dataset.unitPreset==='tablets';
+    for(const [name,value] of Object.entries({purchase_unit:'Box',sale_unit:tablets?'Tablet':'Strip',smallest_unit:'Tablet',purchase_to_sale:10,sale_to_smallest:tablets?1:10}))field(name).value=value;
+    updateUnitPreview();
+  });
+  updateUnitPreview();
   const error=form.querySelector('.form-error');
   const submit=form.querySelector('[type=submit]');
   let busy=false;
@@ -208,6 +237,7 @@ export function openMedicineForm(record={},done){
     for(const [key,value] of Object.entries({purchase_unit:'Box',sale_unit:'Strip',smallest_unit:'Tablet',purchase_to_sale:1,sale_to_smallest:1}))form.querySelector(`[name=${key}]`).value=value;
     for(const key of ['purchase_unit_cost','purchase_unit_price','unit_sale_price','smallest_unit_price'])form.querySelector(`[name=${key}]`).value='';
     toggleUnits();
+    updateUnitPreview();
     form.querySelector('[name=reorder_level]').value='0';
     form.querySelector('[name=reorder_qty]').value='0';
     for(const name of ['opening_quantity','opening_expiry','opening_cost','opening_price','add_quantity','add_expiry','add_cost','add_price'])if(form.querySelector(`[name=${name}]`))form.querySelector(`[name=${name}]`).value='';
@@ -220,7 +250,7 @@ export function openMedicineForm(record={},done){
       const record=readForm(form);
       if(editingId)record.id=editingId;
       if(!record.name){error.textContent=t('nameRequired');return;}
-      if(!editing&&!(record.price>0)){error.textContent=t('priceRequired');form.querySelector('.opening-stock').open=true;form.querySelector('[name=opening_price]').focus();return;}
+      if(!editing&&!(record.price>0)){error.textContent=t('priceRequired');if(record.conversion_enabled){field('unit_sale_price').focus();}else{form.querySelector('.opening-stock').open=true;field('opening_price').focus();}return;}
       if(record.opening_stock&&!record.opening_stock.expiry){form.querySelector('.opening-stock').open=true;error.textContent=t('openingExpiryRequired');return;}
       if(record.add_stock&&!record.add_stock.expiry){
         const stockSection=form.querySelector('.add-stock');

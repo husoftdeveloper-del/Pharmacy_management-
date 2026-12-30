@@ -1,6 +1,6 @@
 import {api,state,escapeHTML as e} from '../scripts/api.js';
 import {t} from '../scripts/i18n.js';
-import {unitChoices,unitChoice,stockText,unitSellingPrice} from '../scripts/unit-labels.js';
+import {unitChoices,unitChoice,stockParts,unitSellingPrice} from '../scripts/unit-labels.js';
 import {icon,button,toast,run,modal,refreshOptions,optionsFor} from '../components/ui.js';
 import {playSaleSound} from '../scripts/alerts.js';
 
@@ -92,16 +92,18 @@ export async function render(root){
     }
     $('#cart-count').textContent=qtyText(cart.reduce((sum,line)=>sum+line.quantity,0));
     lines.innerHTML=cart.length?cart.map((line,index)=>`<div class="cart-item">
-        <div class="cart-item-name"><strong>${e(line.name)}</strong><small>${e(stockText(line.product,line.baseStock))} · ${e(t('available'))}</small>
-          ${line.product?.conversion_enabled?`<select data-unit="${index}" aria-label="${e(t('unit'))}">${unitChoices(line.product).map(unit=>`<option value="${unit.key}" ${unit.key===line.unit?'selected':''}>${e(unit.name)}</option>`).join('')}</select>`:''}</div>
+        <div class="cart-item-name"><div class="cart-item-title"><span class="cart-medicine-icon">${icon('pill',18)}</span><strong>${e(line.name)}</strong></div>
+          <div class="cart-stock"><span class="cart-stock-label">${e(t('available'))}</span><div class="cart-stock-parts">${stockParts(line.product,line.baseStock).map(part=>`<span>${e(qtyText(part.quantity))} ${e(part.name)}</span>`).join('')}</div></div>
+          ${line.product?.conversion_enabled?`<div class="pos-unit-buttons" role="group" aria-label="${e(t('unit'))}">${unitChoices(line.product).map(unit=>`<button type="button" class="pos-unit-button" data-unit="${index}" data-unit-key="${unit.key}" aria-pressed="${unit.key===line.unit}" title="${e(unit.name)}">${icon(unit.key==='purchase'?'box':unit.key==='sale'?'grid':'pill',12)}<span>${e(unit.name)}</span></button>`).join('')}</div>`:''}</div>
         <div class="quantity-control"><button type="button" data-minus="${index}" aria-label="${e(t('decrease'))}">−</button><input class="quantity-input" data-qty="${index}" type="number" min="${stepFor(line)}" max="${line.stock}" step="${stepFor(line)}" value="${qtyText(line.quantity)}" inputmode="decimal" aria-label="${e(t('quantity'))}"><button type="button" data-plus="${index}" aria-label="${e(t('increase'))}" ${line.quantity>=line.stock?'disabled':''}>+</button></div>
-        <div class="cart-price">${e(amount(line.price))}</div>
-        <div class="cart-line-total">${e(amount(line.price*line.quantity))}</div>
+        <div class="cart-price"><small class="cart-mobile-label">${e(t('price'))}</small>${e(amount(line.price))}</div>
+        <div class="cart-line-total"><small class="cart-mobile-label">${e(t('total'))}</small>${e(amount(line.price*line.quantity))}</div>
         <button type="button" class="icon-btn cart-remove" data-remove="${index}" aria-label="${e(t('remove'))}" title="${e(t('remove'))}">${icon('close',14)}</button>
       </div>`).join(''):`<div class="pos-empty">${e(t('posCartEmpty'))}</div>`;
     lines.querySelectorAll('[data-remove]').forEach(node=>node.onclick=()=>{cart.splice(Number(node.dataset.remove),1);paidTouched=false;drawCart();});
-    lines.querySelectorAll('[data-unit]').forEach(node=>node.onchange=()=>{
-      const line=cart[Number(node.dataset.unit)], choice=unitChoice(line.product,node.value);
+    lines.querySelectorAll('[data-unit]').forEach(node=>node.onclick=()=>{
+      const index=Number(node.dataset.unit), line=cart[index], choice=unitChoice(line.product,node.dataset.unitKey);
+      if(line.unit===choice.key)return;
       const used=cart.filter(other=>other!==line&&other.medicineId===line.medicineId)
         .reduce((sum,other)=>sum+other.quantity*unitChoice(other.product,other.unit).factor,0);
       line.unit=choice.key;
@@ -110,6 +112,7 @@ export async function render(root){
       line.price=unitSellingPrice(line.product,choice.key);
       line.quantity=Math.min(1,line.stock);
       paidTouched=false;drawCart();
+      lines.querySelector(`[data-unit="${index}"][data-unit-key="${choice.key}"]`)?.focus();
     });
     lines.querySelectorAll('[data-minus]').forEach(node=>node.onclick=()=>{
       const index=Number(node.dataset.minus),line=cart[index];

@@ -3,7 +3,7 @@ import {t} from '../scripts/i18n.js';
 import {icon, button, modal, toast, run, refreshOptions, optionsFor} from './ui.js';
 import {purchasePayload} from '../scripts/payloads.js';
 import {bindPaymentAccount} from './payment-fields.js';
-import {unitChoices,unitChoice,unitPurchaseCost} from '../scripts/unit-labels.js';
+import {unitChoices,unitChoice,unitPurchaseCost,unitSellingPrice} from '../scripts/unit-labels.js';
 
 /* New Purchase, rebuilt to the approved screen: supplier and invoice number on
    one line, then one row per medicine (medicine, quantity, purchase price,
@@ -138,9 +138,11 @@ export async function newPurchase(onSaved) {
       <input name="qty" type="number" min="1" step="1" value="1" required aria-label="${e(t('qty'))}">
       <input name="cost" type="number" min="0" step="0.00000001" value="0" required aria-label="${e(t('purchasePrice'))}">
       <input name="price" type="number" min="0" step="0.01" value="0" aria-label="${e(t('sellingPrice'))}">
+      <span class="pf-price-display" hidden></span>
       <input name="expiry" type="date" min="${today}" required aria-label="${e(t('expiry'))}">
       <span class="pf-line-total">0.00</span>
-      <button type="button" class="icon-btn pf-remove" aria-label="${e(t('remove'))}">${icon('close',15)}</button>`;
+      <button type="button" class="icon-btn pf-remove" aria-label="${e(t('remove'))}">${icon('close',15)}</button>
+      <div class="pf-unit-prices" hidden></div>`;
     lines.append(line);
 
     const paint = () => {
@@ -158,9 +160,24 @@ export async function newPurchase(onSaved) {
       const units=line.querySelector('[name=unit]');
       units.hidden=!chosen?.conversion_enabled;
       units.innerHTML=unitChoices(chosen).map(unit=>`<option value="${unit.key}">${e(unit.name)}</option>`).join('');
+      const rates=line.querySelector('.pf-unit-prices');
+      const priceInput=line.querySelector('[name=price]');
+      const display=line.querySelector('.pf-price-display');
+      rates.hidden=!chosen?.conversion_enabled;
+      priceInput.hidden=!!chosen?.conversion_enabled;
+      display.hidden=!chosen?.conversion_enabled;
+      rates.innerHTML=chosen?.conversion_enabled?unitChoices(chosen).map(unit=>`
+        <label><span>${e(t('sellingPrice'))} · ${e(unit.name)}</span>
+          <input type="number" name="sell_${unit.key}" min="0" step="any" value="${unitSellingPrice(chosen,unit.key)}" required>
+        </label>`).join(''):'';
+      rates.querySelectorAll('input').forEach(input=>input.oninput=()=>{
+        priceInput.value=String(Number(rates.querySelector('[name=sell_sale]').value)||0);
+        display.textContent=money(Number(priceInput.value));
+      });
       if (chosen) {
         if (chosen.cost !== undefined) line.querySelector('[name=cost]').value = unitPurchaseCost(chosen,'purchase');
-        if (chosen.price !== undefined) line.querySelector('[name=price]').value = round(chosen.price);
+        if (chosen.price !== undefined) priceInput.value = chosen.price;
+        display.textContent=money(Number(priceInput.value));
       }
       paint();
     };

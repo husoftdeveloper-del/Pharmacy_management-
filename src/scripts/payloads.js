@@ -17,7 +17,8 @@ export function purchasePayload(data, lines) {
       quantity: line.quantity,
       ...(line.unit ? {unit:line.unit} : {}),
       cost: line.cost,
-      price: line.price
+      price: line.price,
+      ...(line.sell_purchase !== undefined ? {unitPrices:{purchase:line.sell_purchase,sale:line.sell_sale,smallest:line.sell_smallest}} : {})
     }))
   };
 }

@@ -106,6 +106,10 @@ function loadPageStyles(page){
  if(!link){link=document.createElement('link');link.id='page-styles';link.rel='stylesheet';document.head.append(link);}
  const href=`../styles/${page}.css`;
  if(link.getAttribute('href')!==href)link.setAttribute('href',href);
+ const polishedPages=new Set(['sales','returns','customers','customerpayments','inventory','pricelist','printlabels','purchases','suppliers','supplierpayments','employees','salaries','advances','audit','settings']);
+ let polish=document.querySelector('#workspace-polish');
+ if(!polish){polish=document.createElement('link');polish.id='workspace-polish';polish.rel='stylesheet';polish.href='../styles/workspace-polish.css';document.head.append(polish);}
+ polish.disabled=!polishedPages.has(page);
 }
 export async function navigate(page,params={}){
  if(!state.permissions.includes(page)){toast(t('noAccess'),'error');return;}
@@ -130,9 +134,8 @@ export async function navigate(page,params={}){
    the shell, and only the clock is re-read, so the rest of the window is never
    touched. */
 const STATUS_DEVELOPERS='Hafiz Ullah, Muslim Yar';
-// Two ways to reach the makers: the person who wrote it, and the institute that
-// sells and supports it. A click starts a call on a machine with a calling app.
-const STATUS_CONTACTS=[['Developer-Contact','+93772693122'],['Institute-Contact','+93782626294']];
+// A click opens the developer's contact in the computer's calling app.
+const STATUS_CONTACTS=[['Developer-Contact','+93772693122']];
 let statusTimer=null;
 const statusPad=number=>String(number).padStart(2,'0');
 // The two figures on the right end: the day the window is open, and the clock

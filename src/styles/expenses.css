@@ -36,3 +36,23 @@
 .expense-detail p{font-size:12.5px;color:var(--text);line-height:1.7;border-top:1px solid var(--border);padding-top:14px}
 @media(max-width:900px){.expense-select,.expense-date{flex:1 1 45%}}
 @media(max-width:650px){.expense-stats{grid-template-columns:1fr}.expense-heading{align-items:flex-start}.expense-heading .btn{width:100%}}
+
+/* Expense page presentation */
+.expense-heading{border:0;padding-bottom:8px;margin-bottom:12px}
+.expense-heading h1{font-size:28px;font-weight:700;letter-spacing:-.8px}
+.expense-heading .btn{border-radius:10px;box-shadow:0 2px 7px color-mix(in srgb,var(--primary) 20%,transparent)}
+.expense-stats .stat-card{--expense-accent:#4969d8;position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--expense-accent) 25%,var(--border));border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--expense-accent) 11%,var(--surface)),var(--surface) 80%);box-shadow:0 3px 10px color-mix(in srgb,var(--expense-accent) 7%,transparent)}
+.expense-stats .stat-card:nth-child(2){--expense-accent:#008a70}
+.expense-stats .stat-card:nth-child(3){--expense-accent:#d16a4b}
+.expense-stats .stat-card::before{content:'';position:absolute;inset-block-start:0;inset-inline-start:0;width:100%;height:3px;background:linear-gradient(90deg,var(--expense-accent),color-mix(in srgb,var(--expense-accent) 35%,var(--surface)))}
+.expense-stats .stat-icon{background:color-mix(in srgb,var(--expense-accent) 15%,var(--surface));color:var(--expense-accent);border:1px solid color-mix(in srgb,var(--expense-accent) 20%,var(--border));border-radius:11px}
+.expense-stats .stat-label{color:color-mix(in srgb,var(--expense-accent) 55%,var(--text));font-weight:650;letter-spacing:.03em}
+.expense-stats .stat-value{font-variant-numeric:tabular-nums;letter-spacing:-.6px}
+.expense-filter,.expense-card{border:1px solid var(--border);border-radius:14px}
+.expense-search,.expense-select select,.expense-date input{background:var(--surface2);border-radius:10px}
+.expense-search:focus-within,.expense-select select:focus-visible,.expense-date input:focus-visible{border-color:var(--primary);outline:0}
+.expense-table thead{background:linear-gradient(110deg,var(--primary-soft),var(--surface2) 38%)}
+.expense-table th{font-size:11px;font-weight:650;letter-spacing:.025em;padding:12px 16px}
+.expense-table td{padding:12px 16px;font-variant-numeric:tabular-nums}
+.expense-table tbody tr:hover{background:color-mix(in srgb,var(--primary-soft) 55%,var(--surface))}
+.expense-table td .badge{border-radius:7px}

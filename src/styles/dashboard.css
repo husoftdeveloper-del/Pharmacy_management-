@@ -94,3 +94,21 @@ tr.row-focus td{font-weight:600}
 .iv-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-end;margin-top:16px}
 @media(max-width:760px){.iv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.iv-grid{grid-template-columns:1fr}.iv-hero-amount{font-size:23px}}
+
+/* Dashboard card colors */
+.dashboard-stat,.insight-card{--dash-accent:#4969d8;position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--dash-accent) 25%,var(--border));border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--dash-accent) 11%,var(--surface)),var(--surface) 80%);box-shadow:0 3px 10px color-mix(in srgb,var(--dash-accent) 7%,transparent)}
+.dashboard-stat:nth-child(1){--dash-accent:#008a70}
+.dashboard-stat:nth-child(2){--dash-accent:#4969d8}
+.dashboard-stat:nth-child(3){--dash-accent:#8654c7}
+.dashboard-stat:nth-child(4){--dash-accent:#2583a8}
+.insight-card:has(.insight-icon.amber){--dash-accent:#b7791f}
+.insight-card:has(.insight-icon.red){--dash-accent:#d16a4b}
+.insight-card:has(.insight-icon.blue){--dash-accent:#4969d8}
+.insight-card:has(.insight-icon.teal){--dash-accent:#008a70}
+.dashboard-stat::before,.insight-card::before{content:'';position:absolute;inset-block-start:0;inset-inline-start:0;width:100%;height:3px;background:linear-gradient(90deg,var(--dash-accent),color-mix(in srgb,var(--dash-accent) 35%,var(--surface)))}
+.dashboard-stat .stat-icon,.insight-card .insight-icon{background:color-mix(in srgb,var(--dash-accent) 15%,var(--surface));color:var(--dash-accent);border:1px solid color-mix(in srgb,var(--dash-accent) 20%,var(--border));border-radius:11px}
+.dashboard-stat .stat-label,.insight-card .insight-title strong{color:color-mix(in srgb,var(--dash-accent) 55%,var(--text));font-weight:650}
+.insight-card .insight-chip{background:color-mix(in srgb,var(--dash-accent) 12%,var(--surface));border-color:color-mix(in srgb,var(--dash-accent) 20%,var(--border));color:var(--text)}
+.insight-card .insight-foot{color:color-mix(in srgb,var(--dash-accent) 70%,var(--text));border-color:color-mix(in srgb,var(--dash-accent) 18%,var(--border))}
+.insight-card:hover,.dashboard-stat.is-link:hover{border-color:color-mix(in srgb,var(--dash-accent) 48%,var(--border))}
+.trend-card{border:1px solid var(--border);border-radius:15px}

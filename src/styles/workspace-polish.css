@@ -1,0 +1,29 @@
+/* Shared presentation for the catalogue, finance, staff and settings pages. */
+#page-content .page-heading{border-bottom:0;padding-bottom:8px;margin-bottom:16px}
+#page-content .page-heading h1{font-size:28px;font-weight:700;letter-spacing:-.8px}
+#page-content .page-heading p{color:var(--muted);line-height:1.5}
+#page-content .page-heading .btn{border-radius:10px}
+#page-content .card{border:1px solid var(--border);border-radius:15px}
+#page-content .stat-card,#page-content .kpi-card{--panel-accent:#4969d8;position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--panel-accent) 25%,var(--border));border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--panel-accent) 11%,var(--surface)),var(--surface) 80%);box-shadow:0 3px 10px color-mix(in srgb,var(--panel-accent) 7%,transparent)}
+#page-content .stat-card:nth-child(4n+2),#page-content .kpi-card:nth-child(4n+2){--panel-accent:#008a70}
+#page-content .stat-card:nth-child(4n+3),#page-content .kpi-card:nth-child(4n+3){--panel-accent:#d16a4b}
+#page-content .stat-card:nth-child(4n),#page-content .kpi-card:nth-child(4n){--panel-accent:#8654c7}
+#page-content .stat-card::before,#page-content .kpi-card::before{content:'';position:absolute;inset-block-start:0;inset-inline-start:0;width:100%;height:3px;background:linear-gradient(90deg,var(--panel-accent),color-mix(in srgb,var(--panel-accent) 35%,var(--surface)))}
+#page-content .stat-icon,#page-content .kpi-icon{background:color-mix(in srgb,var(--panel-accent) 15%,var(--surface));color:var(--panel-accent);border:1px solid color-mix(in srgb,var(--panel-accent) 20%,var(--border));border-radius:11px}
+#page-content .stat-label,#page-content .kpi-label{color:color-mix(in srgb,var(--panel-accent) 55%,var(--text));font-weight:650;letter-spacing:.03em}
+#page-content .stat-value,#page-content .kpi-value{font-variant-numeric:tabular-nums;letter-spacing:-.6px}
+#page-content .tabs,#page-content .settings-tabs,#page-content .inventory-filters{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:5px;gap:4px}
+#page-content .tab.active,#page-content .settings-tab.active,#page-content .inventory-chip.active{background:var(--primary-soft);border-color:color-mix(in srgb,var(--primary) 22%,var(--border));color:var(--primary);box-shadow:none;font-weight:650}
+#page-content .settings-tab.active svg,#page-content .inventory-chip.active svg{color:var(--primary)}
+#page-content .table-scroll thead,#page-content .sales-table thead,#page-content .returns-table thead{background:linear-gradient(110deg,var(--primary-soft),var(--surface2) 45%)}
+#page-content th{font-weight:650;letter-spacing:.025em;color:var(--muted)}
+#page-content td{font-variant-numeric:tabular-nums}
+#page-content tbody tr:hover{background:color-mix(in srgb,var(--primary-soft) 50%,var(--surface))}
+#page-content .badge{border-radius:7px}
+#page-content .filter-bar,#page-content .sales-toolbar,#page-content .returns-toolbar{border-radius:14px}
+#page-content input[type=search],#page-content select,#page-content input[type=date],#page-content input[type=month]{border-radius:9px}
+#page-content input:focus-visible,#page-content select:focus-visible,#page-content button:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 70%,transparent);outline-offset:2px}
+#page-content .row-icon{border-radius:8px}
+#page-content .settings-card{border-radius:16px}
+#page-content .settings-card-head{padding-bottom:10px;border-bottom:1px solid var(--border)}
+@media(prefers-reduced-motion:reduce){#page-content .stat-card,#page-content .kpi-card{transition:none}}

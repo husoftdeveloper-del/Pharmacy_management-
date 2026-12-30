@@ -17,9 +17,10 @@ const app = read('src/scripts/app.js');
 const flat = app.replace(/\s+/g, ' ');
 const css = read('src/styles/base.css');
 
-test('one line at the bottom of the window carries the developers and both phones', () => {
+test('one line at the bottom of the window carries the developers and their contact', () => {
   assert.match(flat, /const STATUS_DEVELOPERS='Hafiz Ullah, Muslim Yar'/);
-  assert.match(flat, /const STATUS_CONTACTS=\[\['Developer-Contact','\+93772693122'\],\['Institute-Contact','\+93782626294'\]\]/);
+  assert.match(flat, /const STATUS_CONTACTS=\[\['Developer-Contact','\+93772693122'\]\]/);
+  assert.doesNotMatch(flat, /Institute-Contact|\+93782626294/);
   // The line is part of the shell, so it is under the page on every screen.
   assert.match(flat, /<main class="content" id="page-content"><\/main>\$\{statusBarHTML\(\)\}/);
   const bar = flat.slice(flat.indexOf('function statusBarHTML()'));
@@ -27,7 +28,7 @@ test('one line at the bottom of the window carries the developers and both phone
   assert.match(bar, /class="status-made"/, 'the left end');
   assert.match(bar, /class="status-items"/, 'the right end');
   assert.match(bar, /<b>\$\{e\(STATUS_DEVELOPERS\)\}<\/b>/, 'the names are printed');
-  // Both numbers are labelled and tappable on a machine with a calling app,
+  // The number is labelled and tappable on a machine with a calling app,
   // and readable everywhere else.
   assert.match(bar, /STATUS_CONTACTS\.map\(\(\[label,phone\]\)=>/, 'each number is drawn from the list');
   assert.match(bar, /<span>\$\{e\(label\)\}<\/span><a href="tel:\$\{e\(phone\)\}">\$\{e\(phone\)\}<\/a>/, 'label, then the number');

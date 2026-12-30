@@ -24,3 +24,16 @@ export function stockText(medicine,stock) {
   if (!medicine?.conversion_enabled) return `${stock} ${medicine?.unit||''}`.trim();
   return unitChoices(medicine).map(unit=>`${Number((Number(stock)/unit.factor).toFixed(4))} ${unit.name}`).join(' · ');
 }
+export function stockParts(medicine,stock) {
+  if(!medicine?.conversion_enabled)return [{name:medicine?.unit||'',quantity:Number(stock)||0}];
+  let remaining=Math.max(0,Number(stock)||0);
+  const parts=[],seen=new Set();
+  for(const unit of unitChoices(medicine)){
+    if(seen.has(unit.factor))continue;
+    seen.add(unit.factor);
+    const quantity=Math.floor(remaining/unit.factor);
+    remaining-=quantity*unit.factor;
+    if(quantity)parts.push({name:unit.name,quantity});
+  }
+  return parts.length?parts:[{name:medicine.smallest_unit,quantity:0}];
+}

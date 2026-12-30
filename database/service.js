@@ -1348,9 +1348,14 @@ class PharmacyService {
         const price=item.price===undefined||item.price===null||item.price===''?undefined:
           medicine.conversion_enabled?number(item.price,'price',0):round(number(item.price,'price',0.01));
         const entered=medicine.conversion_enabled ? unitQuantity(item.quantity,medicine,item.unit||'purchase') : null;
+        const unitPricesInput=medicine.conversion_enabled && item.unitPrices ? {
+          purchase:number(item.unitPrices.purchase,'purchase unit selling price',0),
+          sale:number(item.unitPrices.sale,'sale unit selling price',0),
+          smallest:number(item.unitPrices.smallest,'smallest unit selling price',0)
+        } : null;
         const factor=entered?.factor||1, gross=number(item.cost,'cost',0.00000001);
         return {medicine,location:id(item.locationId||1,'location'),batch:text(item.batchNo,'batch number',true,80),expiry,
-          quantity:entered?.quantity??integer(item.quantity,'quantity'),entered,factor,grossCost:gross/factor,
+          quantity:entered?.quantity??integer(item.quantity,'quantity'),entered,factor,unitPricesInput,grossCost:gross/factor,
           cost:gross/factor*(1-purchaseDiscount/purchaseSubtotal),price};
       });
       const subtotal=purchaseSubtotal;
@@ -1382,7 +1387,10 @@ class PharmacyService {
           const purchaseCost=item.grossCost*unitInfo(item.medicine,'purchase').factor;
           this.run('UPDATE medicines SET purchase_unit_cost=? WHERE id=?',purchaseCost,item.medicine.id);
         }
-        if(item.price!==undefined)this.run('UPDATE medicines SET price=? WHERE id=?',item.price,item.medicine.id);
+        if(item.unitPricesInput) {
+          const prices=item.unitPricesInput;
+          this.run('UPDATE medicines SET purchase_unit_price=?,price=?,smallest_unit_price=? WHERE id=?',prices.purchase,prices.sale,prices.smallest,item.medicine.id);
+        } else if(item.price!==undefined)this.run('UPDATE medicines SET price=? WHERE id=?',item.price,item.medicine.id);
       }
       this.journal(user,'Inventory purchase',[[4,total],[account?.id,0,paid],[6,0,total-paid]],`PUR-${purchaseId}`);
       audit(this.db,user,'receive','purchases',purchaseId,{invoice,total}); return {id:purchaseId,total};

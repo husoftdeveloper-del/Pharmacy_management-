@@ -23,6 +23,13 @@ function fixture(t){
   return {s,user,medicine,supplier,quantity,config};
 }
 
+test('POS stock breakdown shows whole packages and remaining units',async()=>{
+  const {stockParts}=await import('../src/scripts/unit-labels.js');
+  assert.deepEqual(stockParts({conversion_enabled:1,purchase_unit:'Box',sale_unit:'Strip',smallest_unit:'Tablet',
+    purchase_to_sale:10,sale_to_smallest:10},2299),[
+    {name:'Box',quantity:22},{name:'Strip',quantity:9},{name:'Tablet',quantity:9}]);
+});
+
 test('boxes received, strips and tablets sold, and returns use smallest units',t=>{
   const {s,user,medicine,supplier,quantity}=fixture(t);
   const purchase=s.receivePurchase(user,{supplierId:supplier.id,paymentMethod:'credit',items:[
@@ -103,4 +110,16 @@ test('each unit has its own selling price and profit uses the actual batch cost'
   assert.throws(()=>s.sale(user,{paymentMethod:'cash',accountId:1,items:[
     {medicineId:medicine.id,unit:'sale',quantity:5},{medicineId:medicine.id,unit:'smallest',quantity:50}]}),/Insufficient/);
   assert.equal(stock(),89,'a rejected multi-line sale rolls back all deductions');
+});
+
+test('receiving can update all three selling rates independently',t=>{
+  const {s,user,supplier,medicine}=fixture(t);
+  const item={medicineId:medicine.id,quantity:1,unit:'purchase',cost:1000,batchNo:'RATES',expiry:'2099-12-31',
+    unitPrices:{purchase:1200,sale:125,smallest:13}};
+  s.receivePurchase(user,{supplierId:supplier.id,paymentMethod:'credit',items:[item]});
+  const row=s.get('SELECT * FROM medicines WHERE id=?',medicine.id);
+  assert.deepEqual([row.purchase_unit_price,row.price,row.smallest_unit_price],[1200,125,13]);
+  assert.throws(()=>s.receivePurchase(user,{supplierId:supplier.id,paymentMethod:'credit',items:[
+    {...item,batchNo:'INVALID',unitPrices:{purchase:1200,sale:-1,smallest:13}}]}));
+  assert.equal(s.get('SELECT SUM(quantity) AS n FROM batches WHERE medicine_id=?',medicine.id).n,100);
 });
