@@ -1,4 +1,6 @@
 'use strict';
+// Receipt clock assertions use UTC fixtures.
+process.env.TZ = 'UTC';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

@@ -1,4 +1,6 @@
 'use strict';
+// Receipt clock assertions use UTC fixtures.
+process.env.TZ = 'UTC';
 /* "pade bill rata da bill pa 12 hours ke add kawa ao da Pharmacy name" and
    "za dalta name change kam che da Pharmaca MANAGEMENT SYSTEM — da name khom
    warsara change kege" — the printed bill shows the time on a 12-hour clock,
