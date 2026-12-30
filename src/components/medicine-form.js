@@ -142,9 +142,6 @@ export async function openBatchForm(record={},done){
       <button class="btn btn-primary" type="submit">${e(t('save'))}</button>
     </footer></form>`);
   const form=m.root.querySelector('form');
-  const toggleUnits=()=>{form.querySelector('[data-unit-fields]').hidden=form.querySelector('[name=conversion_enabled]').value!=='1';};
-  form.querySelector('[name=conversion_enabled]').onchange=toggleUnits;
-  toggleUnits();
   const error=form.querySelector('.form-error');
   const submit=form.querySelector('[type=submit]');
   // Choosing another batch fills the three fields from that batch, so the
@@ -185,6 +182,9 @@ export function openMedicineForm(record={},done){
   const m=modal(t(editing?'editMedicine':'newMedicine'),medicineForm(record,editing));
   m.root.querySelector('.modal').classList.add('modal-medicine');
   const form=m.root.querySelector('form');
+  const toggleUnits=()=>{form.querySelector('[data-unit-fields]').hidden=form.querySelector('[name=conversion_enabled]').value!=='1';};
+  form.querySelector('[name=conversion_enabled]').onchange=toggleUnits;
+  toggleUnits();
   const error=form.querySelector('.form-error');
   const submit=form.querySelector('[type=submit]');
   let busy=false;
