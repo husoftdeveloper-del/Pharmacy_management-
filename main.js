@@ -35,7 +35,8 @@ const { PharmacyService, issueResetTicket } = requireLocal('./database/service')
 const autoBackup = requireLocal('./database/autobackup');
 const licence = requireLocal('./license');
 const { escapeXml } = requireLocal('./database/barcode');
-const { renderPDF } = requireLocal('./database/pdf');
+const { renderPDF, printReceiptDirect } = requireLocal('./database/pdf');
+const { selectReceiptPrinter, receiptPageSize } = requireLocal('./database/printer');
 const rendererTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.ico':'image/x-icon'};
 function rendererType(filename){return rendererTypes[path.extname(filename).toLowerCase()]||'application/octet-stream';}
 let db, service, mainWindow;
@@ -498,12 +499,23 @@ async function dispatch(event, request) {
   if(c==='report')return service.report(user,p);
   if(c==='generateBarcode')return service.generateBarcode(user);
   if(c==='barcode')return service.barcode(user,p);
-  if(c==='pdf'||c==='receipt'||c==='printBarcode'||c==='printLabels'){
+  if(c==='receipt'){
+    service.require(user,'sales');
+    const data=service.document(user,'sale',p.id);
+    const win=senderWindow(event);
+    const printers=await win.webContents.getPrintersAsync();
+    const printer=selectReceiptPrinter(printers);
+    if(!printer)throw new Error('No bill printer is connected. Connect the bill printer in Windows and try again. Fax and PDF destinations are not used for bills.');
+    const preferences=service.preferences(user);
+    const result=await printReceiptDirect(data,preferences,printer,receiptPageSize(preferences.receipt_paper,data));
+    transaction(db,()=>audit(db,user,'print_receipt','sale',p.id||'',printer.name));
+    return result;
+  }
+  if(c==='pdf'||c==='printBarcode'||c==='printLabels'){
     const isPriceList=c==='pdf'&&p.kind==='pricelist';
-    service.require(user,c==='printLabels'?'printlabels':isPriceList?'pricelist':c==='receipt'?'sales':c==='printBarcode'?'barcodes':'reports');
+    service.require(user,c==='printLabels'?'printlabels':isPriceList?'pricelist':c==='printBarcode'?'barcodes':'reports');
     let data;
-    if(c==='receipt')data=service.document(user,'sale',p.id);
-    else if(c==='printBarcode')data=service.barcode(user,p);
+    if(c==='printBarcode')data=service.barcode(user,p);
     else if(c==='printLabels')data=service.printLabels(user,p);
     else if(isPriceList)data=service.priceListDocument(user);
     else { service.require(user,['profit','balances'].includes(p.kind)?'finance':'reports');data=service.report(user,p); }

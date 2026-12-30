@@ -512,8 +512,8 @@ jobs:
           # What GitHub says is the newest build, to compare with what arrived.
           $newest = $null
           try {
-            $releases = Invoke-RestMethod -Uri 'https://api.github.com/repos/husoftdeveloper-del/Pharmacy_management-/releases?per_page=30' -UseBasicParsing -Headers @{ 'User-Agent' = 'ci' }
-            $newest = ($releases | Where-Object { $_.tag_name -match '^v\d+\.\d+\.\d+-build\.\d+$' } | Sort-Object { [int]($_.tag_name -replace '^.*build\.', '') } -Descending | Select-Object -First 1).tag_name
+            $latestRelease = Invoke-RestMethod -Uri 'https://api.github.com/repos/husoftdeveloper-del/Pharmacy_management-/releases/latest' -UseBasicParsing -Headers @{ 'User-Agent' = 'ci' }
+            $newest = $latestRelease.tag_name
             "github newest: $newest" | Out-File -FilePath $log -Append
           } catch {
             "could not read the release list: $($_.Exception.Message)" | Out-File -FilePath $log -Append
@@ -547,8 +547,8 @@ jobs:
             $report = Join-Path $folder 'get-latest-log.txt'
             $seconds = [math]::Round($clock.Elapsed.TotalSeconds, 1)
             "second double-click: $seconds seconds" | Out-File -FilePath $log -Append
-            if (-not (Select-String -Path $report -Pattern 'already here, complete' -Quiet)) {
-              $problems += 'the second run fetched the setup again instead of keeping the build it already had'
+            if (-not (Select-String -Path $report -Pattern 'already here, verified SHA-256' -Quiet)) {
+              $problems += 'the second run did not verify and keep the exact release asset already present'
             }
             if ($seconds -gt 25) { $problems += "the second run took $seconds seconds" }
             if ((Get-Item $setupFile).LastWriteTimeUtc -ne $before) { $problems += 'the setup file was written again' }

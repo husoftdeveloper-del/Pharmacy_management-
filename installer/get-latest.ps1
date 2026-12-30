@@ -1,9 +1,9 @@
 # Downloads the newest Pharmacy Setup and License Generator into the folder this
 # script sits in, and names them the way this folder already does:
 #
-#   Pharmacy-Setup-build152.exe
+#   Pharmacy-Setup-build157.exe
 #   Generator-Setup-2.3.12.exe
-#   Pharmacy-Setup-Portable-build152.exe   (only with -WithPortable)
+#   Pharmacy-Setup-Portable-build157.exe   (only with -WithPortable)
 #
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1
 #   powershell -ExecutionPolicy Bypass -File .\get-latest.ps1 -WithPortable
@@ -173,24 +173,28 @@ Update-WorkingCopy
 # Ask the working copy first; fall back to the numbers of the release these
 # files came from.
 $pharmacyVersion = '1.0.1'
-$buildLabel = 'build.152'
+$buildLabel = 'build.157'
 $generatorVersion = '2.3.12'
 # The byte count GitHub publishes for the setup of that build. Zero means the
 # repository (not GitHub) answered, and then a copy is only skipped by its name
 # and its minimum size - the cautious way.
 $setupSize = 0
 
-$versionFile = Join-Path $repoRoot 'src/scripts/version.js'
-if (Test-Path $versionFile) {
-  $text = Get-Content $versionFile -Raw
-  if ($text -match "APP_VERSION='([^']+)'") { $pharmacyVersion = $Matches[1] }
-  if ($text -match "APP_BUILD='(build\.\d+)'") { $buildLabel = $Matches[1] }
+# A published GitHub release wins over a stale checkout. The checkout only
+# supplies numbers when the release lookup was unavailable.
+if (-not $found -or -not $found.Build) {
+  $versionFile = Join-Path $repoRoot 'src/scripts/version.js'
+  if (Test-Path $versionFile) {
+    $text = Get-Content $versionFile -Raw
+    if ($text -match "APP_VERSION='([^']+)'") { $pharmacyVersion = $Matches[1] }
+    if ($text -match "APP_BUILD='(build\.\d+)'") { $buildLabel = $Matches[1] }
+  }
+  $generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json'
+  if (Test-Path $generatorPackage) {
+    $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
+  }
 }
-$generatorPackage = Join-Path $repoRoot 'TopInTech-LicenseGenerator/package.json'
-if (Test-Path $generatorPackage) {
-  $generatorVersion = (Get-Content $generatorPackage -Raw | ConvertFrom-Json).version
-}
-# build.152 -> 152, so the file is named like the ones already in this folder.
+# build.157 -> 157, so the file is named like the ones already in this folder.
 $buildNumber = ($buildLabel -replace '^build\.', '')
 
 # How many bytes this build's setup has, straight from the release. Knowing it is
@@ -215,17 +219,17 @@ $files = @(
     Kind = 'setup'
     MinSize = 10MB
     ExpectSize = $setupSize
+    ExpectDigest = $setupDigest
   },
-  # The generator never changes without a new version number, so a copy of the
-  # same version that is already in this folder is kept: it is 44 MB, and fetching
-  # it again on every double-click only makes the wait longer. A new version is
-  # always fetched, and -Clean still forces everything.
+  # The generator is checked by its release asset digest as well, so republishing
+  # the same version with changes is detected without another needless download.
   @{
     Name = "Generator-Setup-$generatorVersion.exe"
     Url  = "$base/generator-v$generatorVersion/Top-In-Tech-License-Generator-Setup-$generatorVersion.exe"
     Kind = 'generator'
     MinSize = 10MB
-    KeepIfSame = $true
+    ExpectSize = $generatorSize
+    ExpectDigest = $generatorDigest
   },
   # The picture guide for the customer, as a web page and as a printable PDF.
   # They are small, so a smaller minimum, and a release made before the guide
@@ -278,26 +282,41 @@ if ($Check) {
   exit 0
 }
 
+# Use .NET directly for Windows PowerShell compatibility: Get-FileHash is not
+# available in every stripped-down Windows installation.
+function Get-Sha256 {
+  param([string]$Path)
+  $algorithm = [Security.Cryptography.SHA256]::Create()
+  $stream = [IO.File]::OpenRead($Path)
+  try {
+    return ([BitConverter]::ToString($algorithm.ComputeHash($stream))).Replace('-', '').ToLowerInvariant()
+  } finally {
+    $stream.Dispose()
+    $algorithm.Dispose()
+  }
+}
+
 $failed = 0
 $downloaded = @()
 
 foreach ($file in $files) {
   $target = Join-Path $folder $file.Name
-  # Already here, same version, right size: nothing to fetch. This is what keeps a
-  # second double-click short - it finds the new build and stops instead of
-  # pulling tens of megabytes down the line again.
-  # The same build, already complete in this folder: fetching 103 MB again only
-  # makes a second double-click slow, and the byte count from GitHub proves it is
-  # the right file and not a half download. -Force overrules this.
-  if (-not $Force -and $file.ExpectSize -gt 0 -and (Test-Path $target) -and ((Get-Item $target).Length -eq $file.ExpectSize)) {
-    Write-Report "ok      $($file.Name)  (already here, complete: $([math]::Round($file.ExpectSize / 1MB)) MB)"
-    $downloaded += $target
-    continue
-  }
-  if ($file.KeepIfSame -and (Test-Path $target) -and ((Get-Item $target).Length -ge $file.MinSize)) {
-    Write-Report "ok      $($file.Name)  (already here, same version)"
-    $downloaded += $target
-    continue
+  # Reuse a complete copy only when its SHA-256 matches GitHub's current asset.
+  # This catches a same-tag, same-size rebuild after code changes; if GitHub has
+  # no digest, download rather than risk keeping an older binary. -Force always
+  # downloads again.
+  if (-not $Force -and $file.ExpectDigest -and (Test-Path $target)) {
+    try {
+      $existing = Get-Item $target
+      $existingDigest = (Get-Sha256 -Path $target)
+      if (($file.ExpectSize -le 0 -or $existing.Length -eq $file.ExpectSize) -and $existingDigest -eq $file.ExpectDigest) {
+        Write-Report "ok      $($file.Name)  (already here, verified SHA-256: $([math]::Round($existing.Length / 1MB)) MB)"
+        $downloaded += $target
+        continue
+      }
+    } catch {
+      Write-Report "could not verify local $($file.Name); downloading the latest copy"
+    }
   }
   Write-Report "downloading $($file.Name) ..."
   # The file is always fetched again: a copy already in the folder may be an old
@@ -332,10 +351,19 @@ foreach ($file in $files) {
     continue
   }
   $size = (Get-Item $part).Length
+  $downloadDigest = ''
+  if ($file.ExpectDigest) {
+    try { $downloadDigest = (Get-Sha256 -Path $part) }
+    catch { Write-Report "could not verify downloaded $($file.Name): $($_.Exception.Message)" }
+  }
   # A real setup is tens of megabytes. A tiny file means the download broke, or
   # (the usual mistake) a browser saved the release page instead of the program.
   if ($size -lt $file.MinSize) {
     Write-Report "FAILED  $($file.Name): only $size bytes, the download is incomplete"
+    Remove-Item $part -Force -ErrorAction SilentlyContinue
+    $failed += 1
+  } elseif ($file.ExpectDigest -and $downloadDigest -ne $file.ExpectDigest) {
+    Write-Report "FAILED  $($file.Name): SHA-256 does not match the GitHub release asset"
     Remove-Item $part -Force -ErrorAction SilentlyContinue
     $failed += 1
   } else {

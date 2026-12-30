@@ -282,13 +282,12 @@ export async function render(root){
       playSaleSound();
       const onAccount=Math.max(0,result.total-Number(result.paid||0));
       toast(`${t('success')} · ${result.invoice} · ${cashLabel(result.total)}${onAccount?` · ${t('posBalanceOnAccount')} ${cashLabel(onAccount)}`:''}`);
+      try{
+        await api('receipt',{id:result.id});
+      }catch(error){toast(`${t('saleSavedPdfFailed')}: ${error.message}`,'error');}
       await refreshOptions();
       await search();
       drawCart();
-      try{
-        const pdf=await api('receipt',{id:result.id});
-        if(!pdf.cancelled)toast(pdf.path);
-      }catch(error){toast(`${t('saleSavedPdfFailed')}: ${error.message}`,'error');}
     }finally{busy=false;drawCart();}
   };
   $('#checkout').onclick=()=>run(complete);
